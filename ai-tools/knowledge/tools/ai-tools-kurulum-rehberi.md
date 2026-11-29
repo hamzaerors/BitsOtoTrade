@@ -171,8 +171,8 @@ Her aşamanın sonunda durulur, yazılanlar özetlenir ve devam için onay alın
 
 | Aşama | İçerik | Durum |
 |---|---|---|
-| 1 | `ai-tools\` iskeleti, `README.md`, kök `AGENTS.md` + `CLAUDE.md`, `ai-tools\AGENTS.md`, `.gitignore` | Bu teslimde |
-| 2 | `rules\INDEX.md`, 11 kural dosyası, rol tablosu | Onay bekliyor |
+| 1 | `ai-tools\` iskeleti, `README.md`, kök `AGENTS.md` + `CLAUDE.md`, `ai-tools\AGENTS.md`, `.gitignore` | Tamam |
+| 2 | `rules\INDEX.md`, 11 kural dosyası, rol tablosu | Tamam |
 | 3 | 7 çekirdek skill, `registry.yaml`, keşif bağlantıları (`setup.ps1`), skill sözleşmesi | Onay bekliyor |
 | 4 | `knowledge\INDEX.md`, `kb-slice.py`, mimari ve sözlük, `kb-impact.py`, `kb-audit.py` | Onay bekliyor |
 | 5 | `strategy\bitsoto-platform\01-08`, `backlog\`, `projects\`, plan biçimi | Onay bekliyor |
