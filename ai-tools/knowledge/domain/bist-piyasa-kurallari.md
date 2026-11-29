@@ -75,6 +75,6 @@ netleşmez. Aracı kurumun bu paylarda gün içi satışa izin verip vermediği 
 | Gün sonu | Son alım 17:30, kapatma 17:45 korunur; 17:45'ten sonra devre kesici ya da EBDKS pozisyonu kapanışa kilitleyebilir. | Onaylı kural |
 | Yarım gün | Sürekli işlem 12:30'da biter: son alım 12:00, kapatma 12:15. | Onaylı kuraldan (kapanıştan 30/15 dk önce) |
 | Fiyat limiti | Tavana yakınlık pazarın marjıyla hesaplanır (Yıldız %20, Ana %15, Alt %10); "tavana %1'den yakınsa alım yok" kuralı aynı kalır. | Düzeltme (doküman ±%10 yazıyordu) |
-| Devre kesici | Sıra tek fiyat ya da durdurma durumundaysa yeni alım yok; stop emri dolmayabilir, bu süre kayıp sınırı izlemesinde "satılamayan pozisyon" sayılır. EBDKS'de tüm hesaplarda yeni alım durur. | Öneri, kullanıcı onayı bekliyor |
-| Pazar filtresi | Otomatik işlem yalnız Yıldız ve Ana Pazar paylarında; Alt Pazar (brüt takas), YİP ve PÖİP (tek fiyat) paylarında uyarı gösterilir, otomatik alım yapılmaz. | Öneri, kullanıcı onayı bekliyor |
+| Devre kesici | Sıra tek fiyat ya da durdurma durumundaysa yeni alım yok; stop emri dolmayabilir, bu süre kayıp sınırı izlemesinde "satılamayan pozisyon" sayılır. EBDKS'de tüm hesaplarda yeni alım durur. | Onaylı (K-024) |
+| Pazar filtresi | Otomatik işlem yalnız Yıldız ve Ana Pazar paylarında; Alt Pazar (brüt takas), YİP ve PÖİP (tek fiyat) paylarında uyarı gösterilir, otomatik alım yapılmaz. | Onaylı (K-024) |
 | Fiyat adımı | Fiyatlar Tablo-7'ye yuvarlanır: alım limit fiyatı %0,2 sınırını aşmamak için aşağı adıma, agresif satış fiyatı dolma olasılığını artırmak için aşağı adıma. | Onaylı kuralın ayrıntısı |

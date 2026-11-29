@@ -19,7 +19,6 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | Q-006 | Uygulama sürekli nerede çalışacak: kendi bilgisayar mı, sunucu mu? | Kurulum aşaması | Ertelendi (kullanıcı, 2026-11-29); kod iki ortamda da çalışacak biçimde yazılır |
 | Q-011 | Ürün olarak sunulacaksa yasal çerçeve (SPK, veri lisansı, kişisel veri) ve çok kullanıcılı güvenlik | Yalnız ürünleşme | Ertelendi (ürün aşaması) |
 | Q-012 | SMS sağlayıcısı | SMS kanalı | Ertelendi (SMS kanalı devreye alınırken) |
-| Q-014 | BIST doğrulamasından çıkan iki öneri: (1) devre kesici ya da endeks durdurmasında yeni alım yok, pozisyon son fiyatla izlenir; (2) otomatik işlem yalnız Yıldız ve Ana Pazar paylarında | Piyasa kuralları, teknik analiz | Yeni: kullanıcı onayı bekliyor |
 
 ## Kararlar
 
@@ -48,3 +47,4 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | K-021 | 2026-11-29 | Yalnız eldeki hisse satılır; açığa satış yok | Kullanıcı |
 | K-022 | 2026-11-29 | Demo: kullanıcı sanal tutarı girer; son kullanıcıya en fazla 7 gün, sonra yeniden başlatılabilir; sistem sahibine sınır yok; 1. fazda; gerçek hesapla aynı anda çalışabilir, uyarıları yalnız ekranda | Kullanıcı |
 | K-023 | 2026-11-29 | Uyarı üretim kuralı (puanlı, eşik 60), BIST piyasa kuralları (ilk 15 dk alım yok, son alım 17:30, kapanış 17:45, tavan/tedbir/likidite filtreleri, en fazla 50 hisse) ve R-10–R-14 (ATR stop, %1 risk, 4 pozisyon, 10 alım/gün, limit emir) | Uzman önerisi; kullanıcı onayladı (2026-11-29) |
+| K-024 | 2026-11-29 | Q-014: Devre kesici ya da endeks durdurmasında yeni alım yok, pozisyon kayıp hesabında son fiyatla izlenir; otomatik işlem yalnız Yıldız ve Ana Pazar paylarında (Alt Pazar, YİP, PÖİP'te yalnız uyarı) | Kullanıcı |

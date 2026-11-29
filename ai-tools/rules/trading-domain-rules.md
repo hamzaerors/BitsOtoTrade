@@ -45,6 +45,7 @@ Kaynak: BistBot Analiz Dokümanı (G-01–G-19, R-01–R-15, piyasa kuralları, 
 - Adet = en küçüğü (alım oranı × yatırım tutarı ÷ fiyat; işlem başı risk ÷ (giriş − stop)); aşağı yuvarlanır (R-11). En fazla 4 pozisyon, toplamı yatırım tutarını aşamaz (R-12); günde en fazla 10 alım (R-13).
 - Para ekleme/çekme kâr/zarar sayılmaz; zirve ve gün başı aynı miktarda düzeltilir (R-15).
 - Piyasa kuralları (G-16): ilk 15 dakikada yeni alım yok; son alım 17:30, kapatma 17:45 (yarım günde 12:00 ve 12:15); gece pozisyon yok; tavana %1'den yakın (tavan pazarın marjıyla: Yıldız %20, Ana %15, Alt %10), tedbirli ya da düşük likiditeli hissede otomatik alım yok; emir fiyatı fiyat adımına yuvarlanır. Saatler İstanbul yerel saatidir; değerler ve kaynakları `knowledge/domain/bist-piyasa-kurallari.md` sayfasındadır ve ayar olarak tutulur.
+- Devre kesici ya da endeks durdurması sırasında yeni alım yapılmaz; satılamayan pozisyon kayıp hesabında son fiyatla izlenir. Otomatik alım yalnız Yıldız ve Ana Pazar paylarında; Alt Pazar, YİP ve PÖİP'te yalnız uyarı (K-024).
 - Yeniden başlatmada gün başı tutarı, zirve, koruma çizgisi ve kilitler kayıttan devam eder; geçmiş mumlarla emir verilmez (R-09, N-03).
 - Demo ve gerçek veriler ayrı tutulur ve etiketlenir; Demo uyarıları dış kanala gönderilmez (G-11).
 - 2. faz: her emir göndermeden önce benzersiz istemci emir kimliğiyle kaydedilir (G-14); açılışta mutabakat farkında yeni alım kilitlenir (G-15).
