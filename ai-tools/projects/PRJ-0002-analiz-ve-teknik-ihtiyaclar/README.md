@@ -3,7 +3,7 @@
 ## Proje Hafızası
 - ID: `PRJ-0002` | Ana Task: `KB-0004` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `knowledge`
 - Created / Updated: `2026-11-29 17:40` / `2026-11-29 17:40`. Owner: `product-owner`
-- İlerleme: `Tasks: 3/13`
+- İlerleme: `Tasks: 4/13`
 - 2026-11-29: Açık sorular karara bağlandı (K-006–K-013). Gözden geçirmede 20 öneri dokümana eklendi, kullanıcı kabulü bekliyor.
 - 2026-11-29 (kullanıcı): Kodlamadan önce analiz dokümanı ayrıntılandırılacak, sonra teknik ihtiyaçlar belirlenecek.
 - 2026-11-29 (kullanıcı): Kapsam değişti: 1. faz analiz/uyarı/grafik/Demo, 2. faz otomatik al-sat; 10 madde dokümana işlendi, eski 20 öneri geri çekildi, 8 yeni analiz önerisi eklendi.
@@ -38,7 +38,7 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 |---|---|---|---|---|---|---|---|---|
 | T01 | Açık sorular Q-002–Q-010 karara bağlandı | - | K-006–K-013 dokümanda ve depoda | Düşük | [x] | [x] | [x] | [x] |
 | T02 | Kapsam değişikliği: 10 madde dokümana işlendi (iki faz, göstergeler, kayıp sınırları, Demo) | T01 | Doküman yeni kapsamla yazıldı; eski 20 öneri geri çekildi | Orta | [x] | [x] | [x] | [x] |
-| T03 | Uzman önerileri: uyarı üretim kuralı, BIST piyasa kuralları, R-10–R-14, G-19, kâr/zarar tanımı | T02 | Kullanıcı onayı (Q-013) | Orta | [x] | [ ] | [x] | [ ] |
+| T03 | Uzman önerileri: uyarı üretim kuralı, BIST piyasa kuralları, R-10–R-14, G-19, kâr/zarar tanımı | T02 | Kullanıcı onayı (Q-013) | Orta | [x] | [x] | [x] | [x] |
 | T04 | Netleşmeyen 7 konu karara bağlandı (para hareketi, toplam sınır, alım büyüklüğü, %5'te kısmi satış, tarayıcı bildirimi, Demo ve gerçek, aracı kurum ertelendi) | T03 | Kararlar dokümanda (K-018–K-022) | Düşük | [x] | [x] | [x] | [x] |
 | T05 | Depo senkronu: açık sorular, kararlar, yol haritası | T04 | Pano yeni kapsamı gösteriyor | Düşük | [x] | [x] | [x] | [ ] |
 | T06 | Depo senkronu: amaç, strateji, yetenek haritası, trading kuralı, sözlük | T03 | Validator ve kb-audit temiz | Orta | [ ] | [ ] | [ ] | [ ] |
@@ -53,3 +53,4 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 | T15 | (ertelendi) Uygulamanın sürekli çalışacağı yer | - | Kurulum aşamasında | Düşük | [ ] | [ ] | [ ] | [ ] |
 | T16 | (ertelendi) SMS sağlayıcısı | - | SMS kanalı devreye alınırken | Düşük | [ ] | [ ] | [ ] | [ ] |
 | T17 | (ertelendi) Ürünleşme: yasal çerçeve ve veri lisansı | - | Ürün aşamasında | Düşük | [ ] | [ ] | [ ] | [ ] |
+- 2026-11-29 (kullanıcı): Uzman önerileri onaylandı ("uzman önerilerini onaylıyorum"); Q-013 kapandı, K-023 onaylı.
