@@ -1,0 +1,11 @@
+# Gerçek sırlar repoya girmez; yalnız şablonlar commit edilir.
+.secrets/*
+!.secrets/*.template.json
+!.secrets/README.md
+
+# Geçici çalışma alanı (doğrulama makbuzları, ön kontrol çıktıları)
+.temp/
+
+# Üretilmiş raporlar
+scripts/maintenance/reports/
+**/__pycache__/

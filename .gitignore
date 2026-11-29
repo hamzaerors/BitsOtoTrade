@@ -1,0 +1,10 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+
+# Yerel ayar ve sırlar (bağlantı dizesi dotnet user-secrets ile tutulur)
+appsettings.*.local.json
+.env
