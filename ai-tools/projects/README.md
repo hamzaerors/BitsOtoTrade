@@ -10,7 +10,7 @@ Sütunlar: ID · Proje · Açılış · Workstream · İlerleme · Öncelik · S
 | ID | Proje | Açılış | Workstream | İlerleme | Öncelik | Sıra | Ana Task | Sonraki Adım | Detay |
 |---|---|---|---|---|---|---|---|---|---|
 | PRJ-0001 | ai-tools kurulumu | 2026-11-29 | knowledge | Tasks: 4/9 | P1 | 1 | KB-0001 | Kullanıcıda Aşama 5–6 ve KB-0002 doğrulaması | [defter](PRJ-0001-ai-tools-kurulumu/README.md) |
-| PRJ-0002 | Analiz dokümanı ve teknik ihtiyaçlar | 2026-11-29 | knowledge | Tasks: 1/11 | P1 | 2 | KB-0004 | Gözden geçirme önerilerinin kabulü | [defter](PRJ-0002-analiz-ve-teknik-ihtiyaclar/README.md) |
+| PRJ-0002 | Analiz dokümanı ve teknik ihtiyaçlar | 2026-11-29 | knowledge | Tasks: 2/11 | P1 | 2 | KB-0004 | Yeni analiz önerilerinin kabulü, sonra teknik analiz | [defter](PRJ-0002-analiz-ve-teknik-ihtiyaclar/README.md) |
 
 ## Ready
 

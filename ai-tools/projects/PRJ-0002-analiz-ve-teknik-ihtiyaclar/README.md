@@ -3,9 +3,10 @@
 ## Proje Hafızası
 - ID: `PRJ-0002` | Ana Task: `KB-0004` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `knowledge`
 - Created / Updated: `2026-11-29 17:40` / `2026-11-29 17:40`. Owner: `product-owner`
-- İlerleme: `Tasks: 1/11`
+- İlerleme: `Tasks: 2/11`
 - 2026-11-29: Açık sorular karara bağlandı (K-006–K-013). Gözden geçirmede 20 öneri dokümana eklendi, kullanıcı kabulü bekliyor.
 - 2026-11-29 (kullanıcı): Kodlamadan önce analiz dokümanı ayrıntılandırılacak, sonra teknik ihtiyaçlar belirlenecek.
+- 2026-11-29 (kullanıcı): Kapsam değişti: 1. faz analiz/uyarı/grafik/Demo, 2. faz otomatik al-sat; 10 madde dokümana işlendi, eski 20 öneri geri çekildi, 8 yeni analiz önerisi eklendi.
 
 ## Hedef
 BistBot Analiz Dokümanını kodlanabilir ayrıntıya getirmek ve teknik ihtiyaçları belirlemek; ardından ilk task planını yazmak.
@@ -34,15 +35,16 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 | # | Alt madde | Ön koşul | Kabul kriteri / doğrulama | Risk | A | T | K | D |
 |---|---|---|---|---|---|---|---|---|
 | T01 | Açık sorular Q-002–Q-010 karara bağlandı | - | K-006–K-013 dokümanda ve depoda | Düşük | [x] | [x] | [x] | [x] |
-| T02 | Gözden geçirme: 20 öneri | T01 | Kullanıcı önerileri kabul/ret etti | Düşük | [x] | [ ] | [x] | [ ] |
-| T03 | Risk formülleri (R-04, R-05) ve örnek günler | T02 | Dokümanda bölüm; kullanıcı onayı | Orta | [ ] | [ ] | [ ] | [ ] |
-| T04 | 11 formasyonun kesin tanımı | T02 | Her formasyon için kural, parametre, güven puanı, çizim noktaları | Orta | [ ] | [ ] | [ ] | [ ] |
-| T05 | Gün akışı ve seans ayrıntıları | T02 | Akış çizimi; seans saatleri resmi kaynaktan doğrulandı | Orta | [ ] | [ ] | [ ] | [ ] |
-| T06 | Emir yaşam döngüsü | T02 | Durumlar ve geçişler | Düşük | [ ] | [ ] | [ ] | [ ] |
-| T07 | Hata ve kesinti senaryoları | T02 | Her senaryoda bot davranışı | Orta | [ ] | [ ] | [ ] | [ ] |
-| T08 | Ekranlar ve e-posta içeriği | T02 | Ekran listesi, işlemler, onay pencereleri | Düşük | [ ] | [ ] | [ ] | [ ] |
-| T09 | Teknik ihtiyaçlar | T03-T08 | Kütüphaneler, şema, altyapı, kurulum listesi onaylı | Orta | [ ] | [ ] | [ ] | [ ] |
-| T10 | Yol haritası 1. aşama task planı (PRJ-0003) | T09 | Defter onaylı (T kutusu) | Düşük | [ ] | [ ] | [ ] | [ ] |
-| T11 | Q-001: aracı kurum adı ve API belgesi | - | Kriter tablosu belgeyle dolduruldu | Yüksek | [ ] | [ ] | [ ] | [ ] |
-| T12 | (ertelendi) Q-006: botun çalışma yeri | - | Worker aşamasında karar | Düşük | [ ] | [ ] | [ ] | [ ] |
-| T13 | (ertelendi) Q-011: ürünleşme için yasal analiz | - | Ürün aşamasında | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T02 | Kapsam değişikliği: 10 madde dokümana işlendi (iki faz, göstergeler, kayıp sınırları, Demo) | T01 | Doküman yeni kapsamla yazıldı; eski 20 öneri geri çekildi | Orta | [x] | [x] | [x] | [x] |
+| T03 | Yeniden analiz: 8 öneri (uyarı kuralı, G-19, R-10, R-11, kâr/zarar tanımı, 3 açık soru) | T02 | Kullanıcı önerileri kabul/ret etti | Orta | [x] | [ ] | [x] | [ ] |
+| T04 | Depo senkronu: strateji, kurallar, sözlük yeni kapsama göre (KB-0004) | T03 | Validator ve kb-audit temiz; kullanıcıda ağaç eşleşti | Orta | [x] | [ ] | [ ] | [ ] |
+| T05 | Teknik analiz: bileşenler, veri modeli, kütüphaneler, veri kaynağı, altyapı | T03 | Dokümanda bölüm; kullanıcı onayı | Orta | [ ] | [ ] | [ ] | [ ] |
+| T06 | Ayrıntılandırma: 11 formasyonun kesin tanımı | T03 | Her formasyon için kural, parametre, çizim noktaları | Orta | [ ] | [ ] | [ ] | [ ] |
+| T07 | Ayrıntılandırma: gün akışı, seans ve emir yaşam döngüsü | T03 | Akış çizimi; seans saatleri resmi kaynaktan doğrulandı | Orta | [ ] | [ ] | [ ] | [ ] |
+| T08 | Ayrıntılandırma: hata ve kesinti senaryoları | T03 | Her senaryoda davranış | Orta | [ ] | [ ] | [ ] | [ ] |
+| T09 | Ayrıntılandırma: ekranlar, bildirim içerikleri, Demo akışı | T03 | Ekran listesi, işlemler, onay pencereleri | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T10 | 1. faz task planı (PRJ-0003) | T05-T09 | Defter onaylı (T kutusu) | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T11 | Aracı kurum adı ve API belgesi (1. fazı da engelliyor) | - | Kriter tablosu belgeyle dolduruldu | Yüksek | [ ] | [ ] | [ ] | [ ] |
+| T12 | (ertelendi) Uygulamanın sürekli çalışacağı yer | - | Kurulum aşamasında karar | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T13 | (ertelendi) SMS sağlayıcısı | - | SMS kanalı devreye alınırken | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T14 | (ertelendi) Ürünleşme: yasal çerçeve ve veri lisansı | - | Ürün aşamasında | Düşük | [ ] | [ ] | [ ] | [ ] |
