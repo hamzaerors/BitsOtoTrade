@@ -1,0 +1,5 @@
+{
+ "schema": "bitsoto-red-line-policy/v1",
+ "description": "check_red_lines.py için bilinçli istisnalar. Her istisna kural, tam dosya yolu, dosyanın SHA-256 özeti ve gerekçe taşır; dosya değişirse istisna geçersizleşir ve dosya yeniden incelenir. Özet: py -3 -c \"import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],'rb').read()).hexdigest())\" <dosya>",
+ "exceptions": []
+}

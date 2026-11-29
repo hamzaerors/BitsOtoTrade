@@ -1,0 +1,17 @@
+{
+ "always_loaded": {
+  "AGENTS.md": 577,
+  "CLAUDE.md": 11,
+  "ai-tools/AGENTS.md": 4677
+ },
+ "always_total": 5265,
+ "per_skill_total": {
+  "bitsoto-analysis": 7249,
+  "bitsoto-ask": 7036,
+  "bitsoto-code-review": 6583,
+  "bitsoto-feature": 7787,
+  "bitsoto-kb-writer": 6829,
+  "bitsoto-plan": 7046,
+  "bitsoto-verify": 6759
+ }
+}

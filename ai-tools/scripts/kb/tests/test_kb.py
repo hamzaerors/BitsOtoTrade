@@ -256,6 +256,15 @@ class AuditTestleri(unittest.TestCase):
         kod, out, _ = self.denetle("--strict")
         self.assertEqual((kod, json.loads(out)["warnings"]), (0, []))
 
+    def test_commit_edilmemis_kaynak_degisikligi_de_gorunur(self):
+        self.r.yaz("ai-tools/knowledge/a.md", UST.format(kaynak="src/Risk/**", commit=self.ilk))
+        self.r.commit()
+        self.r.yaz("src/Risk/Kural.cs", "class K { int sahnede; }")
+        self.r.git("add", "-A")
+        kod, out, _ = self.denetle("--strict")
+        self.assertEqual(kod, 1)
+        self.assertIn("src/Risk/Kural.cs", " ".join(json.loads(out)["warnings"]))
+
     def test_commit_edilmemis_sayfa_guncelleniyor_sayilir(self):
         self.r.yaz("ai-tools/knowledge/a.md", UST.format(kaynak="src/Risk/**", commit=self.ilk))
         self.r.commit()

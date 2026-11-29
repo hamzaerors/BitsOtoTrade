@@ -1,0 +1,23 @@
+#!/bin/sh
+# BitsOtoTrade pre-commit. Kurulum: ai-tools/setup.ps1 (git config core.hooksPath ai-tools/git-hooks).
+# 1) geçici dosya  2) kırmızı çizgi  3) ai-tools değiştiyse validator  4) bilgi tabanı değiştiyse kb-audit
+PY=""
+for aday in "py -3" python3 python; do
+  if $aday -c "import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)" >/dev/null 2>&1; then PY="$aday"; break; fi
+done
+if [ -z "$PY" ]; then
+  echo "pre-commit: Python 3.12+ bulunamadı. Kurulum: winget install Python.Python.3.12"
+  exit 1
+fi
+
+$PY -B ai-tools/scripts/maintenance/check_transient_artifacts.py --staged || exit 1
+$PY -B ai-tools/scripts/maintenance/check_red_lines.py --staged || exit 1
+
+DEGISEN=$(git diff --cached --name-only)
+if echo "$DEGISEN" | grep -Eq '^(ai-tools/|AGENTS\.md$|CLAUDE\.md$)'; then
+  $PY -B ai-tools/scripts/maintenance/validate_ai_tools.py . || exit 1
+fi
+if echo "$DEGISEN" | grep -Eq '^(ai-tools/knowledge/|src/)'; then
+  $PY -B ai-tools/scripts/kb/kb-audit.py || exit 1
+fi
+exit 0

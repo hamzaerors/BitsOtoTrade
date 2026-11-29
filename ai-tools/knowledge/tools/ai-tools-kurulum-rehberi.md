@@ -159,10 +159,12 @@ Planlanan modüller: `domain-risk`, `patterns`, `engine`, `broker-adapters`, `pe
 |---|---|
 | `ai-tools\**` yapısı | `py -3 -B ai-tools\scripts\maintenance\validate_ai_tools.py .` |
 | Bakım scriptleri | `py -3 -B -m unittest discover -s ai-tools\scripts\maintenance\tests -p "test_*.py"` |
+| Yönlendirme davranışı (rol, skill, komut, onay) | `py -3 -B ai-tools\scripts\maintenance\evals\validate_behavior_fixtures.py` |
+| Her istekte yüklenen dosyalar | `py -3 -B ai-tools\scripts\maintenance\context_budget.py .` (artış bilinçliyse `--update-baseline`) |
 | `src\**` | `dotnet build` + `dotnet test` + `py -3 ai-tools\scripts\kb\kb-impact.py` |
 | `ai-tools\knowledge\**` | `py -3 ai-tools\scripts\kb\kb-audit.py` |
 | `ai-tools\scripts\kb\**` | `py -3 -B -m unittest discover -s ai-tools\scripts\kb\tests -p "test_*.py"` |
-| Her commit | `ai-tools\git-hooks\pre-commit` (geçici dosya + kırmızı çizgi taraması) |
+| Her commit | `ai-tools\git-hooks\pre-commit`: geçici dosya + kırmızı çizgi; `ai-tools` değiştiyse validator; bilgi tabanı ya da `src` değiştiyse kb-audit. `setup.ps1` etkinleştirir |
 
 Ön koşul: Python 3.12 (`winget install Python.Python.3.12`), .NET 10 SDK, Git, PostgreSQL 17.
 
@@ -177,7 +179,7 @@ Her aşamanın sonunda durulur, yazılanlar özetlenir ve devam için onay alın
 | 3 | 7 çekirdek skill, `registry.yaml`, keşif bağlantıları (`setup.ps1`), skill sözleşmesi | Tamam |
 | 4 | `knowledge\INDEX.md`, `kb-slice.py`, mimari ve sözlük, boşluk envanteri, `kb-impact.py`, `kb-audit.py` ve birim testleri | Tamam |
 | 5 | `strategy\bitsoto-platform\01-08`, `backlog\`, `projects\`, plan biçimi | Tamam |
-| 6 | Validator, birim testler, davranış senaryoları, bağlam bütçesi, pre-commit | Onay bekliyor |
+| 6 | Validator, birim testler, davranış senaryoları, bağlam bütçesi, pre-commit | Tamam |
 | 7 | Çok oturumlu çalışma | Kurulmayacak |
 
 Ürün kodu (`src\`, `tests\`) bu kurulumun parçası değildir; Aşama 5'te açılan task planıyla, analiz dokümanındaki açık sorular yanıtlandıktan sonra yazılır.

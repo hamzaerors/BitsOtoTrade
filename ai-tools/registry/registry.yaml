@@ -41,7 +41,7 @@ core_skill_entrypoints:
   sor:
     skill: ai-tools/skills/bitsoto-ask/SKILL.md
     commands: [ai-tools/skills/bitsoto-ask/flows/ask-flow.md]
-    roles: [architect, backend-specialist, trading-domain-specialist, debugger, product-owner]
+    roles: [architect, backend-specialist, trading-domain-specialist, security-specialist, debugger, product-owner]
   durum:
     skill: ai-tools/skills/bitsoto-ask/SKILL.md
     commands: [ai-tools/skills/bitsoto-ask/flows/ask-flow.md]

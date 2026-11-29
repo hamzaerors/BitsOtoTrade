@@ -90,7 +90,8 @@ def denetle(kok: Path) -> tuple[list[str], list[str], int]:
                 # Sayfa kaynağıyla aynı işte güncellendiyse eskimiş sayılmaz: karşılaştırma tabanı,
                 # last_verified_commit ile sayfanın kendi son commit'inden hangisi daha yeniyse odur.
                 taban = _daha_yeni(kok, commit, _son_commit(kok, yol))
-                kod, cikti = git(kok, "diff", "--name-only", f"{taban}..HEAD", "--", *kaynaklar)
+                # Çalışma ağacıyla karşılaştırılır: commit edilmemiş (pre-commit'te sahnedeki) kaynak değişikliği de görünür.
+                kod, cikti = git(kok, "diff", "--name-only", taban, "--", *kaynaklar)
                 degisen = [s for s in cikti.splitlines() if s and s != yol] if kod == 0 else []
                 if degisen:
                     uyarilar.append(f"{yol}: kaynak, sayfanın son doğrulamasından ({taban[:7]}) sonra değişti; eskimiş olabilir: {', '.join(degisen)}")

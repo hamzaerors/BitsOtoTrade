@@ -1,8 +1,8 @@
 ---
 source_paths:
-  - ai-tools/knowledge/**
+  - ai-tools/rules/knowledge-rules.md
 owner: architect
-last_verified_commit: b54d86e
+last_verified_commit: f753dc9
 last_verified_at: 2026-11-29
 staleness_policy: update-when-source-path-changes
 ---

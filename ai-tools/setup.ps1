@@ -3,6 +3,7 @@
   - .claude\skills ve .agents\skills -> ai-tools\skills keşif bağlantılarını kurar
     (Windows: dizin bağlantısı/junction, yönetici yetkisi gerekmez; diğer sistemler: sembolik bağlantı)
   - BITSOTO_AI_TOOLS_DIR kullanıcı ortam değişkenini tanımlar
+  - git commit öncesi kontrolünü (ai-tools\git-hooks\pre-commit) etkinleştirir
   Gerçek sır üretmez, ağ erişimi yapmaz.
 
   Kullanım (repo kökünde):  powershell -ExecutionPolicy Bypass -File ai-tools\setup.ps1
@@ -54,6 +55,21 @@ if ($env:BITSOTO_AI_TOOLS_DIR -ne $aiTools) {
     Write-Host "[kuruldu] BITSOTO_AI_TOOLS_DIR = $aiTools (yeni açılan pencerelerde geçerli)"
 } else {
     Write-Host "[var]     BITSOTO_AI_TOOLS_DIR = $aiTools"
+}
+
+if (Get-Command git -ErrorAction SilentlyContinue) {
+    $mevcut = (& git -C $repo config --get core.hooksPath) 2>$null
+    if ($mevcut -eq 'ai-tools/git-hooks') {
+        Write-Host "[var]     git core.hooksPath = ai-tools/git-hooks"
+    } elseif ($LASTEXITCODE -ne 0 -and -not (Test-Path (Join-Path $repo '.git'))) {
+        Write-Host "[atlandı] $repo bir git deposu değil; pre-commit etkinleştirilmedi" -ForegroundColor Yellow
+    } else {
+        & git -C $repo config core.hooksPath ai-tools/git-hooks
+        Write-Host "[kuruldu] git core.hooksPath = ai-tools/git-hooks (pre-commit etkin)"
+    }
+} else {
+    Write-Host "[atlandı] git bulunamadı; pre-commit etkinleştirilmedi" -ForegroundColor Yellow
+    $sorun++
 }
 
 $skillSayisi = @(Get-ChildItem -LiteralPath (Join-Path (Join-Path $repo '.claude') 'skills') -Directory -ErrorAction SilentlyContinue).Count
