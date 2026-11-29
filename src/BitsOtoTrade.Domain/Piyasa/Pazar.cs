@@ -30,4 +30,26 @@ public static class PazarKurallari
 
     /// <summary>Otomatik alıma uygun mu. K-024: yalnız Yıldız ve Ana Pazar; diğerlerinde yalnız uyarı.</summary>
     public static bool OtomatikAlimaUygun(Pazar pazar) => pazar is Pazar.YildizPazar or Pazar.AnaPazar;
+
+    /// <summary>
+    /// Pay bazında devre kesicinin tetiklendiği fiyat değişimi (referans fiyattan). Tek fiyatla işlem gören
+    /// YİP ve PÖİP'te devre kesici yoktur (null).
+    /// </summary>
+    public static decimal? DevreKesiciOrani(Pazar pazar) => pazar switch
+    {
+        Pazar.YildizPazar => 0.10m,
+        Pazar.AnaPazar => 0.075m,
+        Pazar.AltPazar => 0.05m,
+        Pazar.YakinIzlemePazari or Pazar.PiyasaOncesiIslemPlatformu => null,
+        _ => throw new ArgumentOutOfRangeException(nameof(pazar), pazar, "Bilinmeyen pazar"),
+    };
+
+    /// <summary>Kapanış seansında sürekli işlemdeki son fiyata uygulanan marj (±%3).</summary>
+    public const decimal KapanisSeansiMarji = 0.03m;
+
+    /// <summary>
+    /// Endekse bağlı devre kesici (EBDKS): BIST 100 önceki kapanışa göre bu oranda ya da daha fazla düşerse
+    /// pay piyasasında işlemler geçici olarak durur.
+    /// </summary>
+    public const decimal EndeksDevreKesiciDususu = 0.06m;
 }

@@ -44,6 +44,7 @@ Analiz dokümanı "Teknik analiz" bölümü ve `knowledge/architecture/overview.
 
 ## Kararlar
 - K-1 (kullanıcı, 2026-11-29): Proje yapısı ve önce-API (K-025, K-026).
+- K-4 (kullanıcı, 2026-11-29): Her görevden sonra ilerleme panosu yeniden üretilir ve yayımlanır (claude.ai pano sayfası).
 - K-3 (kullanıcı, 2026-11-29): Geliştirme bulut oturumunda sürer; her commit ve push'tan önce kullanıcıya sorulur (K-028).
 - K-2 (kullanıcı, 2026-11-29): Kod özel GitHub deposunda; geliştirme `gelistirme` dalında, `main`e merge kullanıcı onayıyla (K-027; K-007'nin yerini aldı).
 
@@ -86,7 +87,7 @@ Her task `bitsoto-feature` akışıyla yapılır, `bitsoto-verify` ile kanıtlan
 | # | Alt madde | Ön koşul | Kabul kriteri / doğrulama | Risk | A | T | K | D |
 |---|---|---|---|---|---|---|---|---|
 | T01 | Çözüm iskeleti: 14 proje (K-026), Directory.Build.props (nullable, uyarılar hata), mimari test (referans izinleri) | - | `dotnet build` uyarısız; mimari test geçiyor; kullanıcıda aynı sonuç | Düşük | [x] | [x] | [x] | [x] |
-| T02 | Domain temelleri: pay, pazar, mum, zaman dilimi, fiyat adımı, fiyat limiti (içe yuvarlama), seans takvimi (tam/yarım gün), ISaat | T01 | Fiyat adımı tablosunun her sınırı, Yıldız/Ana/Alt limitleri, seans saatleri testli | Orta | [x] | [ ] | [x] | [x] |
+| T02 | Domain temelleri: pay, pazar, mum, zaman dilimi, fiyat adımı, fiyat limiti (içe yuvarlama), kapanış seansı aralığı, devre kesici oranları, sıra durumu, seans takvimi (tam/yarım gün), ISaat | T01 | Fiyat adımı tablosunun her sınırı, Yıldız/Ana/Alt limitleri, devre kesici oranları, seans saatleri testli | Orta | [x] | [ ] | [x] | [x] |
 | T03 | Mum toplayıcı: 5 dk'dan saatlik mum, açılış/kapanış seansı fiyatlarının ilk/son muma katılması, geç ve eksik mum | T02 | Örnek gün testlerinde saatlik mumlar elle hesaplananla aynı | Orta | [x] | [ ] | [x] | [x] |
 | T04 | Göstergeler: EMA 50/100/200, RSI 14 (Wilder), MACD 12-26-9, ATR 14, hacim ortalaması; ısınma | T02 | Bilinen referans değerlerle eşleşme (tolerans belgelenir); ısınma testleri | Orta | [ ] | [ ] | [ ] | [ ] |
 | T05 | Pivot bulucu; çekiç, yutan boğa/ayı, sabah/akşam yıldızı | T04 | Her formasyon için en az 2 bulur, 2 bulmaz testi; geleceğe bakmama testi | Orta | [ ] | [ ] | [ ] | [ ] |
@@ -124,6 +125,7 @@ Her task'ın ayrıntılı alt adımları task başlarken `bitsoto-feature` akı�
 - Her task: `dotnet build` uyarısız, `dotnet test` geçer, validator ve kb-audit temiz, pre-commit geçer.
 - Her task `gelistirme` dalına gönderilir; kullanıcı `git pull` ile alıp kendi bilgisayarında build ve testleri çalıştırır; T kutusu kullanıcı onayıyla işaretlenir.
 - Kod yalnız yerelde; merge/push kullanıcı onayıyla.
+- Her görevden sonra pano güncellenir: `py -3 ai-tools/scripts/pano/build_pano.py` ve yayım (K-4).
 
 ## Riskler ve Açık Sorular
 - Q-001 (aracı kurum) ertelendi: T19 ve gerçek veriyle uyarı başarısı ölçümü bekler.
@@ -133,3 +135,4 @@ Her task'ın ayrıntılı alt adımları task başlarken `bitsoto-feature` akı�
 - 2026-11-29: T02 tamam: Domain/Piyasa (Pazar ve işlem esasları, Sembol, Pay, PayTedbiri, FiyatAdimi, FiyatLimiti, ZamanDilimi, Mum), Domain/Seans (SeansTakvimi, SeansSaatleri, OtomatikIslemSaatAyarlari, IstanbulSaati), Application ISaat, SanalSaat (Simulation), SistemSaati (Infrastructure). `dotnet build` 0 uyarı; `dotnet test` 79/79 (birim 78, entegrasyon 1, atlanan 0). Kural bozma denemesi: içeri yuvarlama ve K-024 pazar kuralı bozulunca ilgili testler kırıldı. Kullanıcıda doğrulama bekliyor.
 - 2026-11-29 (kullanıcı): T01 onaylandı.
 - 2026-11-29: T03 tamam: SeansIslemi, MumBirlestirici (birleştirme, açılış/kapanış seansı katma), SeansDilimleri (96/30 beş dakikalık, saatlik aralıklar), Application/Mumlar MumToplayici (yeni, aynı tekrar, düzeltme, gecikmiş, red; eksik mum listesi; gün sonu kapatma). `dotnet test` 98/98 (birim 97, entegrasyon 1, atlanan 0). Kural bozma: aralık sonu ve gün sınırı kuralları bozulunca ilgili testler kırıldı. Kullanıcıda doğrulama bekliyor.
+- 2026-11-29 (kullanıcı): T02 onaylanmadı, yeniden kontrol istendi. GitHub'daki kod temiz klonda derlendi ve testleri geçti. Doğrulanmış BIST kurallarıyla karşılaştırmada eksikler tamamlandı: pazar bazında devre kesici oranları (%10/%7,5/%5), EBDKS %6, kapanış seansı ±%3 aralığı, tavana yakınlık eşiği, SiraDurumu (yeni alım yalnız sürekli işlemde, K-024), açılış (09:55) ve kapanış (18:05/12:35) fiyat belirleme saatleri. 15 yeni test; toplam 113/113.

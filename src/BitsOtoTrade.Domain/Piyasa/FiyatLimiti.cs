@@ -17,6 +17,20 @@ public readonly record struct FiyatLimiti(decimal Taban, decimal Tavan)
         return new FiyatLimiti(taban, tavan);
     }
 
+    /// <summary>Kapanış seansında geçerli aralık: sürekli işlemdeki son fiyatın ±%3'ü, içeri yuvarlanmış ve günlük limitle sınırlı.</summary>
+    public FiyatLimiti KapanisSeansiAraligi(decimal surekliIslemSonFiyati)
+    {
+        if (surekliIslemSonFiyati < FiyatAdimi.EnDusukFiyat)
+            throw new ArgumentOutOfRangeException(nameof(surekliIslemSonFiyati), surekliIslemSonFiyati, "Son fiyat en az 0,01 TL olmalı.");
+        var m = PazarKurallari.KapanisSeansiMarji;
+        var tavan = Math.Min(Tavan, FiyatAdimi.Yuvarla(surekliIslemSonFiyati * (1 + m), YuvarlamaYonu.Asagi));
+        var taban = Math.Max(Taban, FiyatAdimi.Yuvarla(surekliIslemSonFiyati * (1 - m), YuvarlamaYonu.Yukari));
+        return new FiyatLimiti(taban, tavan);
+    }
+
+    /// <summary>Fiyat tavana verilen eşikten daha yakın mı. Piyasa kuralı: %1'den yakınsa otomatik alım yok.</summary>
+    public bool TavanaYakinMi(decimal fiyat, decimal esik = 0.01m) => TavanaUzaklik(fiyat) < esik;
+
     public bool IcindeMi(decimal fiyat) => fiyat >= Taban && fiyat <= Tavan;
 
     /// <summary>Fiyatın tavana oransal uzaklığı (0,01 = %1). Piyasa kuralı: %1'den yakınsa otomatik alım yok.</summary>

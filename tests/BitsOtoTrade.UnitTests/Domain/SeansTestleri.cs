@@ -18,8 +18,10 @@ public sealed class SeansTestleri
         var s = Takvim().Saatler(Pazartesi)!;
         Assert.Equal(SeansGunuTuru.TamGun, s.Tur);
         Assert.Equal(new TimeOnly(9, 40), s.AcilisEmirToplama);
+        Assert.Equal(new TimeOnly(9, 55), s.AcilisFiyatBelirleme);
         Assert.Equal(new TimeOnly(10, 0), s.SurekliIslemBaslangic);
         Assert.Equal(new TimeOnly(18, 0), s.SurekliIslemBitis);
+        Assert.Equal(new TimeOnly(18, 5), s.KapanisFiyatBelirleme);
         Assert.Equal(new TimeOnly(18, 10), s.KapanisBitis);
         Assert.Equal(new TimeOnly(10, 15), s.IlkOtomatikAlim);
         Assert.Equal(new TimeOnly(17, 30), s.SonOtomatikAlim);
@@ -32,6 +34,7 @@ public sealed class SeansTestleri
         var s = Takvim().Saatler(OrnekYarimGun)!;
         Assert.Equal(SeansGunuTuru.YarimGun, s.Tur);
         Assert.Equal(new TimeOnly(12, 30), s.SurekliIslemBitis);
+        Assert.Equal(new TimeOnly(12, 35), s.KapanisFiyatBelirleme);
         Assert.Equal(new TimeOnly(12, 40), s.KapanisBitis);
         Assert.Equal(new TimeOnly(12, 0), s.SonOtomatikAlim);
         Assert.Equal(new TimeOnly(12, 15), s.PozisyonKapatma);
