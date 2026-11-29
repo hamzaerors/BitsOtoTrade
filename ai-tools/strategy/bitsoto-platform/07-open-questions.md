@@ -19,7 +19,7 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | Q-006 | Uygulama sürekli nerede çalışacak: kendi bilgisayar mı, sunucu mu? | Kurulum aşaması | Ertelendi (kullanıcı, 2026-11-29); kod iki ortamda da çalışacak biçimde yazılır |
 | Q-011 | Ürün olarak sunulacaksa yasal çerçeve (SPK, veri lisansı, kişisel veri) ve çok kullanıcılı güvenlik | Yalnız ürünleşme | Ertelendi (ürün aşaması) |
 | Q-012 | SMS sağlayıcısı | SMS kanalı | Ertelendi (SMS kanalı devreye alınırken) |
-| Q-015 | Teknik analizden iki öneri: (1) `Patterns` projesinin `Analysis` adıyla genişlemesi ve yeni `Adapters.Notifications` projesi (mimari kural tablosu değişir); (2) kurum seçilene kadar kullanıcının geçmiş veriyi CSV ile içe aktarabileceği adaptör | Teknik analiz onayı, 1. faz task planı | Yeni: kullanıcı onayı bekliyor |
+| Q-015 | Teknik analizden öneriler: (1) proje yapısı: `Patterns` → `Analysis`; yeni `Api` (REST /api/v1 + SignalR), `Contracts`, `Ui` (ortak Razor bileşenleri), `Adapters.Notifications`; ileride `Mobile` (.NET MAUI Blazor Hybrid); (2) 1. fazda web + PWA, yerel mobil uygulama sonra; (3) kurum seçilene kadar CSV içe aktarma adaptörü | Teknik analiz onayı, 1. faz task planı | Yeni: kullanıcı onayı bekliyor |
 
 ## Kararlar
 
@@ -49,3 +49,4 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | K-022 | 2026-11-29 | Demo: kullanıcı sanal tutarı girer; son kullanıcıya en fazla 7 gün, sonra yeniden başlatılabilir; sistem sahibine sınır yok; 1. fazda; gerçek hesapla aynı anda çalışabilir, uyarıları yalnız ekranda | Kullanıcı |
 | K-023 | 2026-11-29 | Uyarı üretim kuralı (puanlı, eşik 60), BIST piyasa kuralları (ilk 15 dk alım yok, son alım 17:30, kapanış 17:45, tavan/tedbir/likidite filtreleri, en fazla 50 hisse) ve R-10–R-14 (ATR stop, %1 risk, 4 pozisyon, 10 alım/gün, limit emir) | Uzman önerisi; kullanıcı onayladı (2026-11-29) |
 | K-024 | 2026-11-29 | Q-014: Devre kesici ya da endeks durdurmasında yeni alım yok, pozisyon kayıp hesabında son fiyatla izlenir; otomatik işlem yalnız Yıldız ve Ana Pazar paylarında (Alt Pazar, YİP, PÖİP'te yalnız uyarı) | Kullanıcı |
+| K-025 | 2026-11-29 | Altyapı web ve mobilde çalışabilecek şekilde kurulur: önce API; web ve mobil istemciler aynı API'yi kullanır | Kullanıcı |

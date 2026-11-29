@@ -33,7 +33,9 @@ Piyasa verisi, aracı kurum, bildirim kanalları, veritabanı ve saat değiştir
 | Veri/kurum adaptörü | `BitsOtoTrade.Adapters.<Kurum>` | Gerçek piyasa verisi; 2. fazda emir | Kurum seçilince (Q-001) |
 | Bildirim adaptörleri | Öneri: `BitsOtoTrade.Adapters.Notifications` (T12'de kullanıcı onayı) | Tarayıcı bildirimi, e-posta, SMS; ortak `IBildirimKanali` | Yeni kanal mevcut kodu değiştirmeden eklenir |
 | Arka plan servisi | `BitsOtoTrade.Worker` | Mum kapanışlarında analiz, uyarı, Demo/otomatik işlem; panelden gelen komutlar | Sürekli çalışır; panelden bağımsız |
-| Web paneli | `BitsOtoTrade.Web` | İzleme listesi, uyarılar, grafikler, Demo, ayarlar, profil; ekran içi uyarı | Okur ve ayar yazar; emir vermez |
+| API | Öneri: `BitsOtoTrade.Api` + `Contracts` (Q-015) | Sürümlü REST (/api/v1) ve SignalR hub; giriş ve iki adımlı doğrulama | Web ve mobil istemcilerin tek kapısı (K-025) |
+| Web istemcisi | `BitsOtoTrade.Web` (+ öneri: ortak `Ui` bileşenleri) | İzleme listesi, uyarılar, grafikler, Demo, ayarlar; telefona PWA olarak kurulabilir | Verileri yalnız API'den alır |
+| Mobil (ileride) | Öneri: `BitsOtoTrade.Mobile` (.NET MAUI Blazor Hybrid) | Aynı `Ui` bileşenleri ve aynı API | 1. fazda yok |
 
 Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
 

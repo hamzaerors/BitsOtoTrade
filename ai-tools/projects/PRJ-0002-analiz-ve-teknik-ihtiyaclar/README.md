@@ -60,3 +60,4 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 - 2026-11-29: T08 (11 formasyon: ortak kurallar, pivot, kural, tamamlanma, hedef, çizim noktaları, güven puanı), T09 (uyarı bileşenlerinin puan dağılımı, RSI uyumsuzluğu, hacimli kapanış, üst dilim, ısınma) ve T10 (veri saklama) dokümana yazıldı; kullanıcı onayı bekliyor.
 - 2026-11-29 (kullanıcı): T08–T10 onaylandı ("onaylıyorum").
 - 2026-11-29: T11 mimari çizim yeni kapsama göre yeniden çizildi; T12 teknik analiz bölümü yazıldı (çözüm yapısı, portlar, mum ve zaman, işleme akışı, veri modeli, kütüphaneler, altyapı, teknik riskler). Proje tablosu değişikliği ve CSV adaptörü Q-015 olarak onay bekliyor.
+- 2026-11-29 (kullanıcı): "web ve mobil tarafta çalışabilecek altyapı" (K-025). Teknik analiz önce-API yapısına göre güncellendi (Api, Contracts, Ui, ileride Mobile; N-13; çizim). Ayrıntılar Q-015'te onay bekliyor.

@@ -73,4 +73,5 @@ Otomatik işlemde geçerlidir (Demo ve 2. faz). Değerler ayardır.
 | N-09 | İzlenebilirlik | Yapılandırılmış log, en az 90 gün | planlandı |
 | N-10 | Performans | Bir mum paketi kapanıştan sonra 5 sn içinde analiz | planlandı |
 | N-11 | Test edilebilirlik | Saat ve veri dışarıdan; bir gün saniyeler içinde test | planlandı |
+| N-13 | Çok istemci | Tüm işlevler sürümlü HTTP API ve gerçek zamanlı hub üzerinden; web ve mobil aynı API (K-025) | planlandı |
 | N-12 | Ortam | Geliştirme `C:\Özel Projeler\BitsOtoTrade`; çalışma yeri sonra (Q-006) | planlandı |
