@@ -176,7 +176,7 @@ Her aşamanın sonunda durulur, yazılanlar özetlenir ve devam için onay alın
 | 2 | `rules\INDEX.md`, 11 kural dosyası, rol tablosu | Tamam |
 | 3 | 7 çekirdek skill, `registry.yaml`, keşif bağlantıları (`setup.ps1`), skill sözleşmesi | Tamam |
 | 4 | `knowledge\INDEX.md`, `kb-slice.py`, mimari ve sözlük, boşluk envanteri, `kb-impact.py`, `kb-audit.py` ve birim testleri | Tamam |
-| 5 | `strategy\bitsoto-platform\01-08`, `backlog\`, `projects\`, plan biçimi | Onay bekliyor |
+| 5 | `strategy\bitsoto-platform\01-08`, `backlog\`, `projects\`, plan biçimi | Tamam |
 | 6 | Validator, birim testler, davranış senaryoları, bağlam bütçesi, pre-commit | Onay bekliyor |
 | 7 | Çok oturumlu çalışma | Kurulmayacak |
 

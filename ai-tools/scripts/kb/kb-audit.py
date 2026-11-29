@@ -32,6 +32,23 @@ def repo_dosyalari(kok: Path) -> list[str]:
     return [goreli(p, kok) for p in kok.rglob("*") if p.is_file() and not (set(p.relative_to(kok).parts) & ATLANAN_KLASORLER)]
 
 
+def _son_commit(kok: Path, yol: str) -> str | None:
+    kod, cikti = git(kok, "log", "-1", "--format=%H", "--", yol)
+    return cikti if kod == 0 and cikti else None
+
+
+def _commit_edilmemis(kok: Path, yol: str) -> bool:
+    kod, cikti = git(kok, "status", "--porcelain", "--", yol)
+    return kod == 0 and bool(cikti)
+
+
+def _daha_yeni(kok: Path, a: str, b: str | None) -> str:
+    if b is None:
+        return a
+    kod, _ = git(kok, "merge-base", "--is-ancestor", a, b)
+    return b if kod == 0 else a
+
+
 def denetle(kok: Path) -> tuple[list[str], list[str], int]:
     hatalar: list[str] = []
     uyarilar: list[str] = []
@@ -69,11 +86,14 @@ def denetle(kok: Path) -> tuple[list[str], list[str], int]:
             kod, _ = git(kok, "cat-file", "-e", f"{commit}^{{commit}}")
             if kod != 0:
                 uyarilar.append(f"{yol}: last_verified_commit git'te bulunamadı: {commit}")
-            elif kaynaklar:
-                kod, cikti = git(kok, "diff", "--name-only", f"{commit}..HEAD", "--", *kaynaklar)
+            elif kaynaklar and not _commit_edilmemis(kok, yol):
+                # Sayfa kaynağıyla aynı işte güncellendiyse eskimiş sayılmaz: karşılaştırma tabanı,
+                # last_verified_commit ile sayfanın kendi son commit'inden hangisi daha yeniyse odur.
+                taban = _daha_yeni(kok, commit, _son_commit(kok, yol))
+                kod, cikti = git(kok, "diff", "--name-only", f"{taban}..HEAD", "--", *kaynaklar)
                 degisen = [s for s in cikti.splitlines() if s and s != yol] if kod == 0 else []
                 if degisen:
-                    uyarilar.append(f"{yol}: kaynak {commit} sonrası değişti, eskimiş olabilir: {', '.join(degisen)}")
+                    uyarilar.append(f"{yol}: kaynak, sayfanın son doğrulamasından ({taban[:7]}) sonra değişti; eskimiş olabilir: {', '.join(degisen)}")
 
         for hedef in re.findall(r"\]\(([^)#\s]+)(?:#[^)]*)?\)", metin):
             if hedef.startswith(("http://", "https://", "mailto:")):

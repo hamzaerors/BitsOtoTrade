@@ -247,6 +247,24 @@ class AuditTestleri(unittest.TestCase):
         kod, _, _ = self.denetle("--strict")
         self.assertEqual(kod, 1)
 
+    def test_sayfa_kaynakla_ayni_committe_guncellendiyse_eskimis_degil(self):
+        self.r.yaz("ai-tools/knowledge/a.md", UST.format(kaynak="src/Risk/**", commit=self.ilk))
+        self.r.commit()
+        self.r.yaz("src/Risk/Kural.cs", "class K { int yeni; }")
+        self.r.yaz("ai-tools/knowledge/a.md", UST.format(kaynak="src/Risk/**", commit=self.ilk) + "# yeni davranış")
+        self.r.commit()
+        kod, out, _ = self.denetle("--strict")
+        self.assertEqual((kod, json.loads(out)["warnings"]), (0, []))
+
+    def test_commit_edilmemis_sayfa_guncelleniyor_sayilir(self):
+        self.r.yaz("ai-tools/knowledge/a.md", UST.format(kaynak="src/Risk/**", commit=self.ilk))
+        self.r.commit()
+        self.r.yaz("src/Risk/Kural.cs", "class K { int degisti; }")
+        self.r.commit()
+        self.r.yaz("ai-tools/knowledge/a.md", UST.format(kaynak="src/Risk/**", commit=self.ilk) + "# düzeltiliyor")
+        kod, out, _ = self.denetle("--strict")
+        self.assertEqual((kod, json.loads(out)["warnings"]), (0, []))
+
     def test_eslesmeyen_desen_ve_bilinmeyen_commit_uyari(self):
         self.r.yaz("ai-tools/knowledge/a.md", UST.format(kaynak="src/Yok/**", commit="deadbee"))
         kod, out, _ = self.denetle()

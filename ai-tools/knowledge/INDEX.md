@@ -2,7 +2,7 @@
 source_paths:
   - ai-tools/knowledge/**
 owner: architect
-last_verified_commit: eadfe12
+last_verified_commit: b54d86e
 last_verified_at: 2026-11-29
 staleness_policy: update-when-source-path-changes
 ---
