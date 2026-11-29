@@ -18,6 +18,7 @@ Kurulum rehberi ve aşama durumu: [knowledge/tools/ai-tools-kurulum-rehberi.md](
 | Ürün nereye gidiyor, bu iş ona uyuyor mu? | `strategy/bitsoto-platform/` |
 | Büyük işin planı ve defteri | `projects/PRJ-*/README.md` |
 | Tekil iş ve durumu | `backlog/tasks/<durum>/` ve `backlog/TODO-*.md` |
+| Genel ilerleme görünümü | `py -3 ai-tools/scripts/pano/build_pano.py` → `.temp/pano/index.html` (defterlerden üretilir, elle düzenlenmez) |
 | Ürün gereksinimleri (G-, R-, N- numaraları) | BistBot Analiz Dokümanı; özeti `strategy/bitsoto-platform/05-capability-map.md` |
 
 ## Nereye Ne Yazılır

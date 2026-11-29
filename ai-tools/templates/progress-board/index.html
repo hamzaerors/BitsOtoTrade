@@ -1,0 +1,198 @@
+<title>BitsOtoTrade İlerleme Panosu</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Düzen: üstte künye, tek özet kartı, altında iki sütun (defterler | kararlar ve yol haritası); dar ekranda tek sütun. */
+:root {
+  --zemin: #f1f2ef;
+  --kart: #ffffff;
+  --cizgi: #dfe2dc;
+  --yazi: #16201a;
+  --soluk: #5d6660;
+  --bitti: #3f7a52;
+  --dogrulama: #b8862e;
+  --gelistirme: #b5473a;
+  --ertelendi: #9aa1a3;
+  --rozet-zemin: #e3efe6;
+  --rozet-yazi: #2f6a43;
+  --uyari-zemin: #f6ead2;
+  --uyari-yazi: #8a5f12;
+  --kritik-zemin: #f5e0dc;
+  --kritik-yazi: #96382c;
+  --notr-zemin: #e8eaea;
+  --notr-yazi: #555d60;
+  --govde: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --zemin: #121614; --kart: #1a201d; --cizgi: #2a322e; --yazi: #e6ebe7; --soluk: #9aa49e;
+    --bitti: #5b9c6f; --dogrulama: #c99a45; --gelistirme: #cf6a5c; --ertelendi: #6e7779;
+    --rozet-zemin: #1f3427; --rozet-yazi: #8fcaa2; --uyari-zemin: #3a2f18; --uyari-yazi: #e0b867;
+    --kritik-zemin: #3b211d; --kritik-yazi: #eb9a8e; --notr-zemin: #262d2a; --notr-yazi: #aab3ae;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --zemin: #121614; --kart: #1a201d; --cizgi: #2a322e; --yazi: #e6ebe7; --soluk: #9aa49e;
+  --bitti: #5b9c6f; --dogrulama: #c99a45; --gelistirme: #cf6a5c; --ertelendi: #6e7779;
+  --rozet-zemin: #1f3427; --rozet-yazi: #8fcaa2; --uyari-zemin: #3a2f18; --uyari-yazi: #e0b867;
+  --kritik-zemin: #3b211d; --kritik-yazi: #eb9a8e; --notr-zemin: #262d2a; --notr-yazi: #aab3ae;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--zemin); color: var(--yazi); font-family: var(--govde); font-size: 15px; line-height: 1.5;
+  padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.sayfa { max-width: 1240px; margin: 0 auto; display: grid; gap: 24px; }
+h1 { font-size: clamp(28px, 4.4vw, 40px); line-height: 1.1; margin: 0 0 12px; font-weight: 700; letter-spacing: -0.01em; text-wrap: balance; }
+.kunye { display: grid; gap: 2px; color: var(--soluk); font-size: 14px; }
+.kunye code { font-family: var(--mono); color: var(--yazi); font-size: 13.5px; overflow-wrap: anywhere; }
+.kunye .satir { display: flex; flex-wrap: wrap; column-gap: 22px; }
+.kart { background: var(--kart); border: 1px solid var(--cizgi); border-radius: 10px; }
+.ozet { padding: 22px 24px 18px; display: grid; gap: 16px; }
+.rakamlar { display: flex; flex-wrap: wrap; gap: 14px 44px; }
+.rakam b { display: block; font-size: 32px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.rakam span { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--soluk); }
+.serit { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--notr-zemin); }
+.serit i { display: block; height: 100%; }
+.serit .b { background: var(--bitti); } .serit .d { background: var(--dogrulama); }
+.serit .g { background: var(--gelistirme); } .serit .e { background: var(--ertelendi); }
+.lejant { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; color: var(--soluk); }
+.lejant span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 7px; vertical-align: -1px; background: var(--renk); }
+.sutunlar { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 860px) { .sutunlar { grid-template-columns: minmax(0, 1fr); } }
+h2 { font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--soluk); margin: 0 0 12px; font-weight: 600; }
+.liste { display: grid; }
+.defter { border-radius: 0; border-bottom-width: 0; }
+.defter:first-child { border-radius: 10px 10px 0 0; }
+.defter:last-child { border-radius: 0 0 10px 10px; border-bottom-width: 1px; }
+.defter:only-child { border-radius: 10px; }
+.defter summary { list-style: none; cursor: pointer; padding: 18px 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 56px; gap: 6px 18px; align-items: center; }
+.defter summary::-webkit-details-marker { display: none; }
+.defter summary:focus-visible { outline: 2px solid var(--bitti); outline-offset: -2px; border-radius: 8px; }
+.defter .ad { font-weight: 600; font-size: 16px; }
+.defter .yuzde { font-weight: 600; font-size: 18px; text-align: right; font-variant-numeric: tabular-nums; }
+.defter .sayac { grid-column: 1 / -1; font-family: var(--mono); font-size: 13px; color: var(--soluk); display: flex; gap: 14px; }
+.defter .sayac b { color: var(--yazi); font-weight: 500; }
+@media (max-width: 520px) { .defter summary { grid-template-columns: minmax(0, 1fr) 56px; } .defter .serit { grid-column: 1 / -1; grid-row: 2; } }
+.satirlar { border-top: 1px solid var(--cizgi); padding: 6px 20px 14px; display: grid; }
+.is { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--cizgi); align-items: baseline; font-size: 14px; }
+.is:last-child { border-bottom: 0; }
+.is code { font-family: var(--mono); font-size: 12.5px; color: var(--soluk); }
+.is .kanit { display: block; color: var(--soluk); font-size: 12.5px; }
+.rozet { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+.r-bitti { background: var(--rozet-zemin); color: var(--rozet-yazi); }
+.r-dogrulama { background: var(--uyari-zemin); color: var(--uyari-yazi); }
+.r-gelistirme { background: var(--kritik-zemin); color: var(--kritik-yazi); }
+.r-ertelendi { background: var(--notr-zemin); color: var(--notr-yazi); }
+.akis { padding: 6px 20px; display: grid; }
+.akis + h2 { margin-top: 28px; }
+.oge { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--cizgi); }
+.oge:last-child { border-bottom: 0; }
+.oge .rozet { justify-self: start; align-self: start; margin-top: 2px; }
+.oge b { font-weight: 500; display: block; }
+.oge small { display: block; color: var(--soluk); font-size: 13.5px; margin-top: 2px; }
+.dipnot { color: var(--soluk); font-size: 13px; }
+@media (prefers-reduced-motion: no-preference) { .serit i { transition: width .4s ease; } }
+</style>
+
+<main class="sayfa" id="pano">
+  <header>
+    <h1>BitsOtoTrade İlerleme Panosu</h1>
+    <div class="kunye" id="kunye"></div>
+  </header>
+  <section class="kart ozet" aria-label="Özet" id="ozet"></section>
+  <div class="sutunlar">
+    <section aria-labelledby="b-defterler">
+      <h2 id="b-defterler">Proje defterleri</h2>
+      <div class="liste" id="defterler"></div>
+    </section>
+    <section aria-labelledby="b-sorular">
+      <h2 id="b-sorular">Açık sorular</h2>
+      <div class="kart akis" id="sorular"></div>
+      <h2>Son kararlar</h2>
+      <div class="kart akis" id="kararlar"></div>
+      <h2>Yol haritası</h2>
+      <div class="kart akis" id="yol"></div>
+    </section>
+  </div>
+  <p class="dipnot" id="dipnot"></p>
+</main>
+
+<script>
+const VERI = /*PANO_VERISI*/null;
+
+const ETIKET = { bitti: "Bitti", dogrulama: "Doğrulama bekliyor", gelistirme: "Geliştirme / karar", ertelendi: "Ertelendi" };
+const kac = (n, t) => (t ? Math.round((n / t) * 100) : 0);
+const el = (etiket, sinif, metin) => { const e = document.createElement(etiket); if (sinif) e.className = sinif; if (metin != null) e.textContent = metin; return e; };
+
+function serit(b, d, g, e) {
+  const toplam = b + d + g + e, s = el("div", "serit");
+  s.setAttribute("role", "img");
+  s.setAttribute("aria-label", `Bitti ${b}, doğrulama bekliyor ${d}, geliştirme/karar ${g}, ertelendi ${e}`);
+  [["b", b], ["d", d], ["g", g], ["e", e]].forEach(([k, n]) => { if (n) { const i = el("i", k); i.style.width = (n / toplam) * 100 + "%"; s.append(i); } });
+  return s;
+}
+
+function ciz(v) {
+  const k = document.getElementById("kunye");
+  [["Dal", v.dal], ["HEAD", v.head]].forEach(([a, d]) => { const s = el("div"); s.append(a + ": ", el("code", null, d)); k.append(s); });
+  const alt = el("div", "satir");
+  const zaman = el("span"); zaman.append("Pano verisi: ", el("code", null, v.uretim));
+  const gorev = el("span"); gorev.append("Görev: ", el("code", null, String(v.ozet.toplam)));
+  alt.append(zaman, gorev); k.append(alt);
+
+  const o = v.ozet, etkin = o.toplam - o.ertelendi;
+  const rk = el("div", "rakamlar");
+  [[kac(o.bitti, etkin) + "%", `Bitti (${o.bitti}/${etkin})`], [kac(o.kod, etkin) + "%", `İşi tamam (${o.kod}/${etkin})`],
+   [o.dogrulama, "Doğrulama bekliyor"], [o.gelistirme, "Geliştirme / karar"], [o.ertelendi, "Ertelendi"]]
+    .forEach(([s, a]) => { const r = el("div", "rakam"); r.append(el("b", null, String(s)), el("span", null, a)); rk.append(r); });
+  const lj = el("div", "lejant");
+  [["--bitti", "Bitti: T, K ve D tamam"], ["--dogrulama", "Doğrulama bekliyor: iş tamam, kanıt ya da onay yok"],
+   ["--gelistirme", "Geliştirme ya da karar"], ["--ertelendi", "Ertelendi"]]
+    .forEach(([r, a]) => { const s = el("span", null, a); s.style.setProperty("--renk", `var(${r})`); lj.append(s); });
+  document.getElementById("ozet").append(rk, serit(o.bitti, o.dogrulama, o.gelistirme, o.ertelendi), lj);
+
+  const dl = document.getElementById("defterler");
+  v.defterler.forEach((d, i) => {
+    const det = el("details", "kart defter"); det.id = "defter-" + d.id;
+    if (i === 0 && v.defterler.length === 1) det.open = true;
+    const sm = el("summary");
+    const ad = el("div", "ad"); ad.append(el("span", null, d.ad));
+    sm.append(ad, serit(d.B, d.D, d.G, d.E), el("div", "yuzde", d.yuzde + "%"));
+    const sy = el("div", "sayac");
+    [["B", d.B], ["D", d.D], ["G", d.G], ["E", d.E]].forEach(([h, n]) => { const s = el("span", null, h + " "); s.append(el("b", null, String(n))); sy.append(s); });
+    sy.append(el("span", null, d.id));
+    sm.append(sy); det.append(sm);
+    const sl = el("div", "satirlar");
+    d.satirlar.forEach(s => {
+      const r = el("div", "is");
+      const m = el("div"); m.append(el("span", null, s.madde)); if (s.kanit) m.append(el("span", "kanit", s.kanit));
+      r.append(el("code", null, s.no), m, el("span", "rozet r-" + s.durum, ETIKET[s.durum]));
+      sl.append(r);
+    });
+    det.append(sl); dl.append(det);
+  });
+
+  const oge = (kap, rozet, sinif, baslik, alt) => {
+    const r = el("div", "oge"); const m = el("div");
+    m.append(el("b", null, baslik)); if (alt) m.append(el("small", null, alt));
+    r.append(el("span", "rozet " + sinif, rozet), m); kap.append(r);
+  };
+  const sq = document.getElementById("sorular");
+  v.sorular.forEach(q => oge(sq, q.rozet, q.sinif, q.id + " · " + q.metin, q.durum));
+  if (!v.sorular.length) oge(sq, "Yok", "r-bitti", "Açık soru yok", null);
+  const kr = document.getElementById("kararlar");
+  v.kararlar.forEach(q => oge(kr, "Karar", "r-bitti", q.id + " · " + q.metin, q.tarih));
+  const yl = document.getElementById("yol");
+  v.yol.forEach(a => oge(yl, a.rozet, a.sinif, `${a.asama} · ${a.icerik}`, a.engel ? "Engel: " + a.engel : "Bitti ölçütü: " + a.olcut));
+  document.getElementById("dipnot").textContent = v.dipnot;
+}
+
+if (VERI) ciz(VERI);
+else document.getElementById("pano").append(el("p", "dipnot", "Pano verisi yok. Üretmek için: py -3 ai-tools\\scripts\\pano\\build_pano.py"));
+</script>

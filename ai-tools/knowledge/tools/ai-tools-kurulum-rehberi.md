@@ -180,6 +180,6 @@ Her aşamanın sonunda durulur, yazılanlar özetlenir ve devam için onay alın
 | 4 | `knowledge\INDEX.md`, `kb-slice.py`, mimari ve sözlük, boşluk envanteri, `kb-impact.py`, `kb-audit.py` ve birim testleri | Tamam |
 | 5 | `strategy\bitsoto-platform\01-08`, `backlog\`, `projects\`, plan biçimi | Tamam |
 | 6 | Validator, birim testler, davranış senaryoları, bağlam bütçesi, pre-commit | Tamam |
-| 7 | Çok oturumlu çalışma | Kurulmayacak |
+| 7 | Çok oturumlu çalışma | Kurulmayacak (yalnız ilerleme panosu alındı: `scripts\pano\build_pano.py`, şablon `templates\progress-board\`) |
 
 Ürün kodu (`src\`, `tests\`) bu kurulumun parçası değildir; Aşama 5'te açılan task planıyla, analiz dokümanındaki açık sorular yanıtlandıktan sonra yazılır.
