@@ -7,6 +7,7 @@
 - 2026-11-29: Açık sorular karara bağlandı (K-006–K-013). Gözden geçirmede 20 öneri dokümana eklendi, kullanıcı kabulü bekliyor.
 - 2026-11-29 (kullanıcı): Kodlamadan önce analiz dokümanı ayrıntılandırılacak, sonra teknik ihtiyaçlar belirlenecek.
 - 2026-11-29 (kullanıcı): Kapsam değişti: 1. faz analiz/uyarı/grafik/Demo, 2. faz otomatik al-sat; 10 madde dokümana işlendi, eski 20 öneri geri çekildi, 8 yeni analiz önerisi eklendi.
+- 2026-11-29 (kullanıcı): "Borsa uzmanı olarak önerilerini yap ve güncelle". 8 öneri geri çekildi, kesinleşmiş hâlleri dokümana doğrudan yazıldı (uzman önerisi olarak işaretli); kullanıcı onayı bekleniyor.
 
 ## Hedef
 BistBot Analiz Dokümanını kodlanabilir ayrıntıya getirmek ve teknik ihtiyaçları belirlemek; ardından ilk task planını yazmak.
@@ -36,7 +37,7 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 |---|---|---|---|---|---|---|---|---|
 | T01 | Açık sorular Q-002–Q-010 karara bağlandı | - | K-006–K-013 dokümanda ve depoda | Düşük | [x] | [x] | [x] | [x] |
 | T02 | Kapsam değişikliği: 10 madde dokümana işlendi (iki faz, göstergeler, kayıp sınırları, Demo) | T01 | Doküman yeni kapsamla yazıldı; eski 20 öneri geri çekildi | Orta | [x] | [x] | [x] | [x] |
-| T03 | Yeniden analiz: 8 öneri (uyarı kuralı, G-19, R-10, R-11, kâr/zarar tanımı, 3 açık soru) | T02 | Kullanıcı önerileri kabul/ret etti | Orta | [x] | [ ] | [x] | [ ] |
+| T03 | Uzman önerileriyle kesinleştirme: uyarı üretim kuralı, piyasa kuralları (BIST), R-10–R-14, G-19, kâr/zarar tanımı | T02 | Kullanıcı dokümanı okuyup onayladı | Orta | [x] | [ ] | [x] | [ ] |
 | T04 | Depo senkronu: strateji, kurallar, sözlük yeni kapsama göre (KB-0004) | T03 | Validator ve kb-audit temiz; kullanıcıda ağaç eşleşti | Orta | [x] | [ ] | [ ] | [ ] |
 | T05 | Teknik analiz: bileşenler, veri modeli, kütüphaneler, veri kaynağı, altyapı | T03 | Dokümanda bölüm; kullanıcı onayı | Orta | [ ] | [ ] | [ ] | [ ] |
 | T06 | Ayrıntılandırma: 11 formasyonun kesin tanımı | T03 | Her formasyon için kural, parametre, çizim noktaları | Orta | [ ] | [ ] | [ ] | [ ] |
