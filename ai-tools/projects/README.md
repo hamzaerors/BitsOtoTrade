@@ -10,7 +10,7 @@ Sütunlar: ID · Proje · Açılış · Workstream · İlerleme · Öncelik · S
 | ID | Proje | Açılış | Workstream | İlerleme | Öncelik | Sıra | Ana Task | Sonraki Adım | Detay |
 |---|---|---|---|---|---|---|---|---|---|
 | PRJ-0001 | ai-tools kurulumu | 2026-11-29 | knowledge | Tasks: 4/9 | P1 | 1 | KB-0001 | Kullanıcıda Aşama 5–6 ve KB-0002 doğrulaması | [defter](PRJ-0001-ai-tools-kurulumu/README.md) |
-| PRJ-0003 | 1. faz: analiz, uyarı, grafik ve Demo | 2026-11-29 | development | Tasks: 1/21 | P1 | 3 | DEV-0001 | T03 mum toplayıcı | [defter](PRJ-0003-faz1-analiz-uyari-demo/README.md) |
+| PRJ-0003 | 1. faz: analiz, uyarı, grafik ve Demo | 2026-11-29 | development | Tasks: 2/21 | P1 | 3 | DEV-0001 | T04 göstergeler | [defter](PRJ-0003-faz1-analiz-uyari-demo/README.md) |
 
 ## Ready
 
