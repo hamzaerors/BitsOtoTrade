@@ -3,7 +3,7 @@
 ## Proje Hafızası
 - ID: `PRJ-0003` | Ana Task: `DEV-0001` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `development`
 - Created / Updated: `2026-11-29 22:00` / `2026-11-29 22:00`. Owner: `project-planner`
-- İlerleme: `Tasks: 0/21`
+- İlerleme: `Tasks: 1/21`
 - 2026-11-29: Plan yazıldı (PRJ-0002 T13). Kaynak: onaylı analiz dokümanı ve teknik analiz (K-014–K-026).
 - 2026-11-29 (kullanıcı): Plan onaylandı; T01 başladı.
 - 2026-11-29: Proje özel GitHub deposuna gönderildi (`main` = c508212); geliştirme `gelistirme` dalında (K-027).
@@ -62,7 +62,7 @@ Her task `bitsoto-feature` akışıyla yapılır, `bitsoto-verify` ile kanıtlan
 ## Uygulama Task Listesi
 - [x] T01 Çözüm iskeleti ve mimari testler -> Rol: architect -> Skill: bitsoto-feature -> Kontrol: `dotnet build`, mimari test
 - [x] T02 Domain temelleri: pay, pazar, mum, dilim, fiyat adımı, fiyat limiti, seans takvimi, ISaat -> Rol: trading-domain-specialist -> Kontrol: birim testleri
-- [ ] T03 Mum toplayıcı: 5 dk → 1 saat, açılış/kapanış seansı, geç/eksik mum -> Rol: backend-specialist -> Kontrol: birim testleri
+- [x] T03 Mum toplayıcı: 5 dk → 1 saat, açılış/kapanış seansı, geç/eksik mum -> Rol: backend-specialist -> Kontrol: birim testleri
 - [ ] T04 Göstergeler: EMA, RSI, MACD, ATR, hacim ortalaması, ısınma -> Rol: trading-domain-specialist -> Kontrol: referans değer testleri
 - [ ] T05 Pivot bulucu ve 5 mum formasyonu -> Rol: trading-domain-specialist -> Kontrol: bulur/bulmaz testleri
 - [ ] T06 6 grafik formasyonu -> Rol: trading-domain-specialist -> Kontrol: bulur/bulmaz testleri
@@ -85,9 +85,9 @@ Her task `bitsoto-feature` akışıyla yapılır, `bitsoto-verify` ile kanıtlan
 ## Durum Ledger
 | # | Alt madde | Ön koşul | Kabul kriteri / doğrulama | Risk | A | T | K | D |
 |---|---|---|---|---|---|---|---|---|
-| T01 | Çözüm iskeleti: 14 proje (K-026), Directory.Build.props (nullable, uyarılar hata), mimari test (referans izinleri) | - | `dotnet build` uyarısız; mimari test geçiyor; kullanıcıda aynı sonuç | Düşük | [x] | [ ] | [x] | [x] |
+| T01 | Çözüm iskeleti: 14 proje (K-026), Directory.Build.props (nullable, uyarılar hata), mimari test (referans izinleri) | - | `dotnet build` uyarısız; mimari test geçiyor; kullanıcıda aynı sonuç | Düşük | [x] | [x] | [x] | [x] |
 | T02 | Domain temelleri: pay, pazar, mum, zaman dilimi, fiyat adımı, fiyat limiti (içe yuvarlama), seans takvimi (tam/yarım gün), ISaat | T01 | Fiyat adımı tablosunun her sınırı, Yıldız/Ana/Alt limitleri, seans saatleri testli | Orta | [x] | [ ] | [x] | [x] |
-| T03 | Mum toplayıcı: 5 dk'dan saatlik mum, açılış/kapanış seansı fiyatlarının ilk/son muma katılması, geç ve eksik mum | T02 | Örnek gün testlerinde saatlik mumlar elle hesaplananla aynı | Orta | [ ] | [ ] | [ ] | [ ] |
+| T03 | Mum toplayıcı: 5 dk'dan saatlik mum, açılış/kapanış seansı fiyatlarının ilk/son muma katılması, geç ve eksik mum | T02 | Örnek gün testlerinde saatlik mumlar elle hesaplananla aynı | Orta | [x] | [ ] | [x] | [x] |
 | T04 | Göstergeler: EMA 50/100/200, RSI 14 (Wilder), MACD 12-26-9, ATR 14, hacim ortalaması; ısınma | T02 | Bilinen referans değerlerle eşleşme (tolerans belgelenir); ısınma testleri | Orta | [ ] | [ ] | [ ] | [ ] |
 | T05 | Pivot bulucu; çekiç, yutan boğa/ayı, sabah/akşam yıldızı | T04 | Her formasyon için en az 2 bulur, 2 bulmaz testi; geleceğe bakmama testi | Orta | [ ] | [ ] | [ ] | [ ] |
 | T06 | İkili dip/tepe, direnç kırılımı, ters OBO, boğa bayrağı, yükselen üçgen; hedef, geçersizlik, çizim noktaları | T05 | Her formasyon için bulur/bulmaz ve başarısız kırılım testi | Yüksek | [ ] | [ ] | [ ] | [ ] |
@@ -131,3 +131,5 @@ Her task'ın ayrıntılı alt adımları task başlarken `bitsoto-feature` akı�
 - Kullanıcının bilgisayarında PostgreSQL 17 kurulumu T08'den önce doğrulanmalı.
 - Gösterge ve formasyon eşikleri ilk tahmindir (GAP-001); T17 raporuyla ayarlanır.
 - 2026-11-29: T02 tamam: Domain/Piyasa (Pazar ve işlem esasları, Sembol, Pay, PayTedbiri, FiyatAdimi, FiyatLimiti, ZamanDilimi, Mum), Domain/Seans (SeansTakvimi, SeansSaatleri, OtomatikIslemSaatAyarlari, IstanbulSaati), Application ISaat, SanalSaat (Simulation), SistemSaati (Infrastructure). `dotnet build` 0 uyarı; `dotnet test` 79/79 (birim 78, entegrasyon 1, atlanan 0). Kural bozma denemesi: içeri yuvarlama ve K-024 pazar kuralı bozulunca ilgili testler kırıldı. Kullanıcıda doğrulama bekliyor.
+- 2026-11-29 (kullanıcı): T01 onaylandı.
+- 2026-11-29: T03 tamam: SeansIslemi, MumBirlestirici (birleştirme, açılış/kapanış seansı katma), SeansDilimleri (96/30 beş dakikalık, saatlik aralıklar), Application/Mumlar MumToplayici (yeni, aynı tekrar, düzeltme, gecikmiş, red; eksik mum listesi; gün sonu kapatma). `dotnet test` 98/98 (birim 97, entegrasyon 1, atlanan 0). Kural bozma: aralık sonu ve gün sınırı kuralları bozulunca ilgili testler kırıldı. Kullanıcıda doğrulama bekliyor.
