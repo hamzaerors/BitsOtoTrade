@@ -20,7 +20,7 @@ staleness_policy: reverify-on-authority-or-source-change
 
 # Trading Domain Rules
 
-Kaynak: BistBot Analiz Dokümanı (G-01–G-17, R-01–R-10). Varsayılan risk değerleri analizde **kullanıcı onayı bekliyor**; onaylanana kadar kodda değiştirilebilir ayar olarak durur, sabit değer olarak gömülmez.
+Kaynak: BistBot Analiz Dokümanı (G-01–G-17, R-01–R-10) ve kararlar (`strategy/bitsoto-platform/07-open-questions.md`). Risk varsayılanları kullanıcı tarafından onaylandı (K-006); yine de kodda sabit değer olarak gömülmez, hesap başına ayar olarak durur.
 
 ## Zorunlu Kurallar
 

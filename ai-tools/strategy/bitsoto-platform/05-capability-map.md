@@ -16,7 +16,7 @@ Durum: `planlandı` · `yapılıyor` · `tamam` · `bekliyor (Q-xxx)`.
 
 | No | Yetenek | Öncelik | Durum |
 |---|---|---|---|
-| G-01 | Yedi formasyon: çekiç, yutan boğa, yutan ayı, sabah yıldızı, ikili dip, ikili tepe, direnç kırılımı | Zorunlu | bekliyor (Q-004) |
+| G-01 | 11 formasyon (K-009). Al: çekiç, yutan boğa, sabah yıldızı, ikili dip, direnç kırılımı, ters omuz-baş-omuz, boğa bayrağı, yükselen üçgen kırılımı. Sat (yalnız kapatma): yutan ayı, ikili tepe, akşam yıldızı | Zorunlu | planlandı |
 | G-02 | Her formasyon tespiti grafik noktalarıyla kaydedilir | Zorunlu | planlandı |
 | G-03 | Alım emri tetikleyen formasyonun kimliğini taşır | Zorunlu | planlandı |
 | G-04 | 5 dakikalık mum; karar mum kapanınca | Zorunlu | planlandı |
@@ -31,25 +31,25 @@ Durum: `planlandı` · `yapılıyor` · `tamam` · `bekliyor (Q-xxx)`.
 | G-13 | Web paneli: hesaplar, durum, pozisyonlar, işlemler, formasyon grafiği, istatistik, risk olayları | Zorunlu | planlandı |
 | G-14 | Panelden hesap açma, ayar, durdurma, kilit kaldırma | Zorunlu | planlandı |
 | G-15 | Login ve iki adımlı doğrulama | Zorunlu (internete açılmadan önce) | planlandı |
-| G-16 | Geçmiş veriyle geriye dönük test | İstenen | bekliyor (Q-002) |
-| G-17 | Bildirim | İstenen | bekliyor (Q-008) |
+| G-16 | Geçmiş veriyle geriye dönük test | İstenen | planlandı (gerçek veri aşaması, K-008) |
+| G-17 | Bildirim: e-posta (K-011) | İstenen | planlandı |
 
 ## Risk (R)
 
 | No | Kural | Durum |
 |---|---|---|
-| R-01 | İşleme ayrılan sermaye sınırı | bekliyor (Q-003) |
-| R-02 | Günlük hedef; ulaşılınca gün biter | bekliyor (Q-003) |
-| R-03 | Ana para koruma çizgisi | bekliyor (Q-003) |
+| R-01 | İşleme ayrılan sermaye sınırı | planlandı (K-006) |
+| R-02 | Günlük hedef; ulaşılınca gün biter | planlandı (K-006) |
+| R-03 | Ana para koruma çizgisi | planlandı (K-006) |
 | R-04 | Tüm pozisyonlar stop olsa bile R-03 aşılmayacak büyüklük | planlandı |
-| R-05 | Kâr kilidi; çizgi yalnız yukarı | bekliyor (Q-003) |
-| R-06 | Zarar durdur; aynı gün tekrar giriş yok | bekliyor (Q-003) |
-| R-07 | Azami açık pozisyon | bekliyor (Q-003) |
-| R-08 | Asgari formasyon güveni | bekliyor (Q-003) |
+| R-05 | Kâr kilidi; çizgi yalnız yukarı | planlandı (K-006) |
+| R-06 | Zarar durdur; aynı gün tekrar giriş yok | planlandı (K-006) |
+| R-07 | Azami açık pozisyon | planlandı (K-006) |
+| R-08 | Asgari formasyon güveni | planlandı (K-006) |
 | R-09 | Komisyon ve kayma payı | bekliyor (Q-001) |
 | R-10 | Yeniden başlatmada gün durumu korunur | planlandı |
 
-"bekliyor (Q-003)": kural yazılabilir; yalnız varsayılan değeri onay bekler.
+Varsayılan değerler K-006 ile onaylandı; R-09 gerçek komisyon oranı aracı kurum belgesini bekler.
 
 ## İşlevsel olmayan (N)
 
@@ -65,4 +65,4 @@ Durum: `planlandı` · `yapılıyor` · `tamam` · `bekliyor (Q-xxx)`.
 | N-08 | Performans | Bir mum paketi tüm hesaplar için < 5 sn | planlandı |
 | N-09 | Test edilebilirlik | Saat ve veri dışarıdan; bir gün saniyeler içinde test | planlandı |
 | N-10 | Kalite | CI; her risk kuralı testle korunur | planlandı |
-| N-11 | Ortam | Windows'ta `C:\Özel Projeler\BitsOtoTrade`; ileride VPS | planlandı |
+| N-11 | Ortam | Geliştirme Windows'ta `C:\Özel Projeler\BitsOtoTrade`; botun çalışacağı yer Q-006 | planlandı |

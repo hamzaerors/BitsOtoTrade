@@ -13,16 +13,16 @@ Terimler [BistBot Analiz Dokümanı](https://claude.ai/artifact/MABUA4WNUSUbJs8f
 
 | Terim | Anlam |
 |---|---|
-| BIST | Borsa İstanbul. Botun işlem yaptığı pazar; saatler İstanbul yerel saatidir. |
+| BIST | Borsa İstanbul. Botun işlem yaptığı pazar; saatler İstanbul yerel saatidir. Varsayılan hisse evreni BIST 100 (K-010). |
 | Seans | 10:00–18:00. 17:30'dan sonra yeni alım yok, 17:50'de tüm pozisyonlar kapanır (G-05). |
 | Mum | Belirli süredeki açılış, en yüksek, en düşük, kapanış fiyatı ve hacim. Bu projede 5 dakika (G-04). |
 | Mum paketi | Aynı zamana ait, izlenen tüm hisselerin mumları. Motor paket paket işler. |
-| Formasyon | Mum dizisindeki tanınmış desen. Al yönlü: çekiç, yutan boğa, sabah yıldızı, ikili dip, direnç kırılımı. Sat yönlü (yalnız kapatmak için): yutan ayı, ikili tepe (G-01). |
+| Formasyon | Mum dizisindeki tanınmış desen (G-01, K-009). Al yönlü: çekiç, yutan boğa, sabah yıldızı, ikili dip, direnç kırılımı, ters omuz-baş-omuz, boğa bayrağı, yükselen üçgen kırılımı. Sat yönlü (yalnız kapatmak için): yutan ayı, ikili tepe, akşam yıldızı. |
 | Güven puanı | Dedektörün 0–1 arası formasyon kalitesi. Asgari eşiğin altı uygulanmaz (R-08). |
 | Formasyon eşleşmesi | Tespit edilen formasyonun kaydı; grafikte çizilecek noktalar ve çizgilerle saklanır (G-02). |
 | İşlem günü | Bir hesabın bir tarihteki durumu: gün başı bakiye, koruma çizgisi, hedef, zirve, kâr kilidi, bitiş nedeni. |
 | Gün başı bakiye | Günün ilk mumunda nakit + pozisyonların değeri. Yeniden başlatmada sıfırlanmaz (R-10). |
-| Günlük hedef | Gün başına göre kâr hedefi (varsayılan +%5). Ulaşılınca her şey satılır, gün biter (R-02). |
+| Günlük hedef | Gün başına göre kâr hedefi (varsayılan +%5, K-006). Ulaşılınca her şey satılır, gün biter (R-02). |
 | Koruma çizgisi | Bakiyenin inemeyeceği alt sınır. Başta gün başının %0,5 altı (R-03); kâr kilidiyle yukarı çekilir, asla aşağı inmez. |
 | Kâr kilidi | %1 kârdan sonra koruma çizgisinin en az başabaşa çekilmesi ve zirveden en fazla %1 geri verilmesi (R-05). |
 | İşlemdeki sermaye | Açık pozisyonların toplamının gün başı bakiyeye oranı sınırı (varsayılan %70, R-01). |

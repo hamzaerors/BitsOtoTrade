@@ -17,6 +17,7 @@ staleness_policy: reverify-on-authority-or-source-change
 | ai-tools yapısı | Aşama 1–6 kuruldu (validator, testler, davranış senaryoları, pre-commit dahil); Aşama 7 kurulmayacak |
 | Ürün kodu (`src/`, `tests/`) | Yok; ilk proje planıyla başlayacak |
 | Veritabanı | Kullanıcının bilgisayarında PostgreSQL kurulumu bu projede henüz doğrulanmadı |
-| Aracı kurum, veri kaynağı | Seçilmedi ([Q-001](07-open-questions.md), [Q-002](07-open-questions.md)) |
+| Aracı kurum, veri kaynağı | Kurum ve API belli, ad/belge bekleniyor ([Q-001](07-open-questions.md)); Demo önce yapay veriyle (K-008) |
+| Açık sorular | 10 sorudan 8'i karara bağlandı (K-006–K-013); açık: Q-001 (kısmen), Q-006, Q-011 |
 
 Not: Bu proje sıfırdan başladı. Önceki "Bitsbot" denemesinin kodu bilinçli olarak kullanılmıyor; oradan yalnız gereksinimler analiz dokümanına taşındı.
