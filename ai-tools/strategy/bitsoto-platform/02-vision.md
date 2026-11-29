@@ -2,19 +2,19 @@
 source_paths:
   - ai-tools/knowledge/GAP-INVENTORY.md
 owner: product-owner
-last_verified_commit: b54d86e
+last_verified_commit: 3c8f0d4
 last_verified_at: 2026-11-29
 staleness_policy: reverify-on-authority-or-source-change
 ---
 
 # Vizyon
 
-**Bugün kişisel bir araç, ileride bir ürün** (K-013). Önce proje sahibinin kendi hesabında, Demo'dan canlıya kanıtla ilerleyen
-güvenilir bir bot; bu kanıtlandıktan sonra başkalarına sunulabilir bir ürün.
+**Bugün kişisel bir araç, ileride bir ürün** (K-013). Önce proje sahibinin kendi kullanımında güvenilir uyarılar ve kanıtlanmış bir Demo; uyarılar başarılı olursa aracı kurumla otomatik işlem; bu da kanıtlanınca başkalarına sunulabilir bir ürün.
 
-- **İlk sürüm:** Tek kullanıcı, kendi aracı kurum hesap(lar)ı. Tasarım ilk günden çok hesaplı (`HesapId` ile yalıtılmış).
-- **Ürünleşme koşulu:** Yasal çerçeve (SPK, aracı kurum sözleşmeleri, kişisel veri) ve çok kullanıcılı güvenlik ayrıca analiz edilir (Q-011). Başkasının parasını yönetmek ayrıca yasal izin gerektirir.
-- **Çalışma ortamı:** Geliştirme kişisel Windows bilgisayarında; botun çalışacağı yer henüz belirlenmedi (Q-006).
-- **Kapsam dışı (ilk sürüm):** açığa satış, kaldıraç, VIOP, opsiyon, gece pozisyonu, makine öğrenmesiyle sinyal, mobil uygulama.
+- **İlk sürüm:** Tek kullanıcı. Kullanıcı, hesap, izleme listesi, ayarlar ve Demo ilk günden ayrı kavramlar; her veri kullanıcıya ve hesaba bağlı (N-01). Çok kullanıcıya geçiş yeniden yazım değil ekleme olur.
+- **Değiştirilebilir parçalar:** Veri kaynağı, aracı kurum, bildirim kanalı, gösterge ve formasyon; yenisi mevcut kodu değiştirmeden eklenir (N-02).
+- **Ürünleşme koşulu:** Yasal çerçeve (SPK, veri lisansı, kişisel veri) ve çok kullanıcılı güvenlik ayrıca analiz edilir (Q-011).
+- **Çalışma ortamı:** Geliştirme kişisel Windows bilgisayarında; uygulamanın sürekli çalışacağı yer sonra seçilir, kod ikisinde de çalışır (Q-006, N-12).
+- **Kapsam dışı (şimdilik):** açığa satış, kaldıraç, VIOP, opsiyon, gece pozisyonu, çok kullanıcılı giriş/yetki kodu, makine öğrenmesiyle sinyal, mobil uygulama.
 
-Ürün hedefi ilk sürümün kararlarını değiştirmez: "basit olan önce" ilkesi geçerli, çok kullanıcılı yetki katmanı şimdi yazılmaz.
+Ürün hedefi ilk sürümün kararlarını değiştirmez: "basit olan önce" ilkesi geçerli.

@@ -20,7 +20,7 @@ Kural dosyaları yalnız zorunlu ve denetlenebilir kural taşır; açıklayıcı
 |---|---|---|---|---|
 | development | Her kod değişikliği: dil, isimlendirme, paket, log, async | Her `product-write` | `development-rules.md` | Katman sorusu yoksa burada dur. |
 | architecture | Proje/katman ekleme, bağımlılık yönü, port-adapter | Yeni proje, yeni adapter, katmanlar arası referans | `architecture-rules.md` | Mevcut katman içinde değişiklikse okuma. |
-| trading-domain | Formasyon, risk kuralı (R-01–R-10), seans, emir, mutabakat | `Domain`, `Patterns`, `Application/Motor`, adapter emir yolu | `trading-domain-rules.md` | Yalnız UI metni değişiyorsa okuma. |
+| trading-domain | Gösterge, formasyon, uyarı kuralı, risk kuralı (R-01–R-15), seans, emir, mutabakat | `Domain`, `Patterns`, `Application/Motor`, adapter emir yolu | `trading-domain-rules.md` | Yalnız UI metni değişiyorsa okuma. |
 | database | Tablo, migration, RLS, EF Core eşlemesi, sorgu | `Infrastructure`, migration, SQL | `database-rules.md` | Bellek içi depo değişiyorsa okuma. |
 | security | Sır, kimlik kasası, login/2FA, RLS sınırı, bağımlılık güvenliği | Sırla, kimlikle, yetkiyle, dış bağlantıyla ilgili her iş | `security-rules.md` | — (sır içeren her işte zorunlu) |
 | testing | Test yazma, test projesi, entegrasyon testi | Her `product-write` kapanışı | `testing-rules.md` | — |

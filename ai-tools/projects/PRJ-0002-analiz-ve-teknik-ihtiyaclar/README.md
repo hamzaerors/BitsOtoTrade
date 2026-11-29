@@ -20,7 +20,7 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 Ürün kodu.
 
 ## Bağlı Gereksinimler
-- G-01–G-17, R-01–R-10, N-01–N-11 (tümü; ayrıntılandırma)
+- G-01–G-19, R-01–R-15, N-01–N-12 (tümü; ayrıntılandırma)
 
 ## Stratejik Hizalama
 - Sonuç: `Go`
@@ -40,8 +40,8 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 | T02 | Kapsam değişikliği: 10 madde dokümana işlendi (iki faz, göstergeler, kayıp sınırları, Demo) | T01 | Doküman yeni kapsamla yazıldı; eski 20 öneri geri çekildi | Orta | [x] | [x] | [x] | [x] |
 | T03 | Uzman önerileri: uyarı üretim kuralı, BIST piyasa kuralları, R-10–R-14, G-19, kâr/zarar tanımı | T02 | Kullanıcı onayı (Q-013) | Orta | [x] | [x] | [x] | [x] |
 | T04 | Netleşmeyen 7 konu karara bağlandı (para hareketi, toplam sınır, alım büyüklüğü, %5'te kısmi satış, tarayıcı bildirimi, Demo ve gerçek, aracı kurum ertelendi) | T03 | Kararlar dokümanda (K-018–K-022) | Düşük | [x] | [x] | [x] | [x] |
-| T05 | Depo senkronu: açık sorular, kararlar, yol haritası | T04 | Pano yeni kapsamı gösteriyor | Düşük | [x] | [x] | [x] | [ ] |
-| T06 | Depo senkronu: amaç, strateji, yetenek haritası, trading kuralı, sözlük | T03 | Validator ve kb-audit temiz | Orta | [ ] | [ ] | [ ] | [ ] |
+| T05 | Depo senkronu: açık sorular, kararlar, yol haritası | T04 | Pano yeni kapsamı gösteriyor | Düşük | [x] | [ ] | [x] | [x] |
+| T06 | Depo senkronu: amaç, strateji, yetenek haritası, trading kuralı, sözlük | T03 | Validator ve kb-audit temiz | Orta | [x] | [ ] | [x] | [x] |
 | T07 | BIST seans saatleri ve fiyat limitlerini resmi kaynaktan doğrulama | T03 | Dokümanda kaynak bağlantısıyla | Orta | [ ] | [ ] | [ ] | [ ] |
 | T08 | 11 formasyonun kesin tanımı | T03 | Her formasyon için kural, parametre, güven puanı, çizim noktaları | Orta | [ ] | [ ] | [ ] | [ ] |
 | T09 | Uyarı kuralının ince ayrıntıları: RSI uyumsuzluğu, hacimli kapanış, ısınma | T03 | Dokümanda tanım ve örnek | Düşük | [ ] | [ ] | [ ] | [ ] |
@@ -54,3 +54,4 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 | T16 | (ertelendi) SMS sağlayıcısı | - | SMS kanalı devreye alınırken | Düşük | [ ] | [ ] | [ ] | [ ] |
 | T17 | (ertelendi) Ürünleşme: yasal çerçeve ve veri lisansı | - | Ürün aşamasında | Düşük | [ ] | [ ] | [ ] | [ ] |
 - 2026-11-29 (kullanıcı): Uzman önerileri onaylandı ("uzman önerilerini onaylıyorum"); Q-013 kapandı, K-023 onaylı.
+- 2026-11-29: T06 depo senkronu yapıldı (strateji 01–05/08, trading kuralı, sözlük, bilgi boşlukları, mimari genel bakış yeni numaralarla). Proje tablosu değişikliği (`Patterns` → `Analysis`, bildirim adaptörü) yalnız öneri olarak yazıldı; T12'de onaya sunulacak. T05 ve T06'nın T kutusu kullanıcı onayını bekliyor.

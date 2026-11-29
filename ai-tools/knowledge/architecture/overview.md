@@ -4,58 +4,57 @@ source_paths:
   - ai-tools/rules/database-rules.md
   - ai-tools/rules/security-rules.md
 owner: architect
-last_verified_commit: eadfe12
+last_verified_commit: 3c8f0d4
 last_verified_at: 2026-11-29
 staleness_policy: update-when-source-path-changes
 ---
 
 # Mimari Genel Bakış
 
-**Durum: hedef tasarım.** Ürün kodu henüz yok; bu sayfa [BistBot Analiz Dokümanı](https://claude.ai/artifact/MABUA4WNUSUbJs8f1SCvTt)
-"Önerilen mimari" bölümünü ve `rules/architecture-rules.md` kararlarını açıklar. Kod yazıldıkça
-`source_paths` gerçek `src/` yollarıyla güncellenir ve bu satır kaldırılır.
+**Durum: hedef tasarım (taslak).** Ürün kodu henüz yok; bu sayfa [BistBot Analiz Dokümanı](https://claude.ai/artifact/MABUA4WNUSUbJs8f1SCvTt)
+"Önerilen mimari" bölümünü ve `rules/architecture-rules.md` kararlarını açıklar. Bağlayıcı proje adları `rules/architecture-rules.md` tablosundadır; "öneri" yazan satırlar teknik analizde
+(PRJ-0002 T12) kullanıcı onayıyla kesinleşir. Kod yazıldıkça `source_paths` gerçek `src/` yollarıyla güncellenir ve bu satır kaldırılır.
 
 ## Ana fikir
 
-Çekirdek kurallar (formasyonlar, risk, seans) hiçbir dış sisteme bağlı olmadan yazılır ve testlenir.
-Piyasa verisi, aracı kurum, veritabanı ve saat değiştirilebilir adapterlardır. Motor (Worker) ve
-web paneli ayrı programlardır; yalnız veritabanı üzerinden konuşur. Panel kapalıyken bot çalışmaya devam eder.
+Çekirdek kurallar (göstergeler, formasyonlar, uyarı üretimi, risk, seans) hiçbir dış sisteme bağlı olmadan yazılır ve testlenir.
+Piyasa verisi, aracı kurum, bildirim kanalları, veritabanı ve saat değiştirilebilir adaptörlerdir (N-02). Arka plan servisi
+(analiz + Demo/otomatik işlem) ile web paneli ayrı programlardır; veritabanı üzerinden konuşur. Panel kapalıyken analiz sürer.
 
 ## Bileşenler
 
-| Bileşen | Proje | Ne yapar | Neden ayrı |
+| Bileşen | Proje (taslak) | Ne yapar | Neden ayrı |
 |---|---|---|---|
-| Domain | `BitsOtoTrade.Domain` | İşlem günü, risk kuralları, emir, hesap, seans takvimi | Dış bağımlılığı yok; en çok test burada |
-| Formasyonlar | `BitsOtoTrade.Patterns` | Formasyon dedektörleri, güven puanı, grafik noktaları | Strateji değişse de risk çekirdeği değişmez |
-| Uygulama | `BitsOtoTrade.Application` | Hesap işleyici (motor), çoklu hesap dağıtımı, portlar, `ISaat` | Adapterlar bu arayüzleri uygular |
-| Altyapı | `BitsOtoTrade.Infrastructure` | EF Core + PostgreSQL depoları, hesap kapsamı (RLS), kimlik kasası | Veritabanı ayrıntısı çekirdeğe sızmaz |
-| Demo adapterı | `BitsOtoTrade.Adapters.Simulation` | Sanal aracı kurum, yapay piyasa verisi | Canlıyla aynı arayüz; motor ayırt etmez |
-| Kurum adapterı | `BitsOtoTrade.Adapters.<Kurum>` | Gerçek emir ve veri | Kurum seçilince (GAP-001) |
-| Motor servisi | `BitsOtoTrade.Worker` | Seans saatinde her mum kapanınca motoru çalıştırır; yönetim komutları | 7/24 servis; panelden bağımsız |
-| Web paneli | `BitsOtoTrade.Web` | İzleme, ayar, durdurma; login + 2FA | Okur ve ayar yazar; işlem yapmaz |
+| Domain | `BitsOtoTrade.Domain` | Kullanıcı, hesap, izleme listesi, mum, uyarı, işlem günü, risk kuralları, emir, seans takvimi | Dış bağımlılığı yok; en çok test burada |
+| Analiz | `BitsOtoTrade.Patterns` (öneri: `Analysis` olarak genişletmek; T12'de kullanıcı onayı) | Göstergeler (EMA, RSI, MACD, hacim, ATR), 11 formasyon dedektörü, uyarı puanlama, genel durum özeti | Strateji değişse de risk çekirdeği değişmez |
+| Uygulama | `BitsOtoTrade.Application` | Analiz döngüsü, uyarı yaşam döngüsü (geçerlilik, bekleme), işlem motoru (Demo ve 2. faz), portlar, `ISaat` | Adaptörler bu arayüzleri uygular |
+| Altyapı | `BitsOtoTrade.Infrastructure` | EF Core + PostgreSQL depoları, kullanıcı/hesap kapsamı (RLS), kimlik kasası | Veritabanı ayrıntısı çekirdeğe sızmaz |
+| Simülasyon adaptörü | `BitsOtoTrade.Adapters.Simulation` | Sanal aracı kurum (Demo) ve testler için yapay veri | Gerçekle aynı arayüz; motor ayırt etmez |
+| Veri/kurum adaptörü | `BitsOtoTrade.Adapters.<Kurum>` | Gerçek piyasa verisi; 2. fazda emir | Kurum seçilince (Q-001) |
+| Bildirim adaptörleri | Öneri: `BitsOtoTrade.Adapters.Notifications` (T12'de kullanıcı onayı) | Tarayıcı bildirimi, e-posta, SMS; ortak `IBildirimKanali` | Yeni kanal mevcut kodu değiştirmeden eklenir |
+| Arka plan servisi | `BitsOtoTrade.Worker` | Mum kapanışlarında analiz, uyarı, Demo/otomatik işlem; panelden gelen komutlar | Sürekli çalışır; panelden bağımsız |
+| Web paneli | `BitsOtoTrade.Web` | İzleme listesi, uyarılar, grafikler, Demo, ayarlar, profil; ekran içi uyarı | Okur ve ayar yazar; emir vermez |
 
 Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
 
 ## Bir mumun yolculuğu
 
-1. Piyasa verisi adapterı 5 dakikalık mum paketini verir; Worker mum kapanınca motora iletir.
-2. Her hesabın işleyicisi: ilk mumda mutabakat ve işlem gününü hazırlama (ya da kayıttan devam).
-3. Bakiye güncellenir; hedef ya da koruma tetiklendiyse her şey satılır, gün biter.
-4. 17:50 sonrası pozisyonlar kapatılır.
-5. Formasyonlar taranır, her tespit kaydedilir.
-6. Açık pozisyonlarda stop ve satış formasyonu kontrol edilir.
-7. Giriş kilidi yoksa al sinyalleri risk kapısından geçirilir; geçen için emir önce kaydedilir, sonra gönderilir.
-8. Her karar risk olayı olarak yazılır; panel bunları birkaç saniye içinde gösterir.
+1. Veri adaptörü mum paketini verir (5 dk; saatlik ve günlük mumlar bunlardan ya da kaynaktan); servis mum kapanınca işler.
+2. Göstergeler güncellenir, formasyonlar taranır; her tespit grafik noktalarıyla kaydedilir.
+3. Uyarı kuralı her hisse ve dilim için puan üretir; eşiği geçen, bekleme süresine takılmayan uyarı kaydedilir.
+4. Uyarı panele (ekran) düşer; gerçek hesap uyarısı kullanıcının açtığı kanallara da gönderilir. Demo uyarıları yalnız ekranda.
+5. Otomatik işlem (Demo ve 2. faz), her hesap için sabit sırayla: toplam sınır → günlük sınır → kâr koruma → stoplar → sat uyarıları → gün sonu → yeni alımlar.
+6. Yeni alım yalnız 5 dakikalık AL uyarısıyla ve risk kapısından geçerse; emir önce kaydedilir, sonra gönderilir.
+7. Her karar gerekçesiyle yazılır; panel birkaç saniye içinde gösterir (N-08, N-10).
 
 ## Durum ve kalıcılık
 
-Tüm durum PostgreSQL'dedir: hesaplar, işlem günleri, emirler ve gerçekleşmeler, formasyon eşleşmeleri,
-risk olayları, şifreli kimlikler. Hesaba ait her tabloda RLS vardır (`rules/database-rules.md`).
-Worker yeniden başlarsa günü ve sanal hesabı kayıtlardan kurar; o ana kadar kapanmış mumları yalnız
-grafik geçmişine yükler, onlarla işlem yapmaz.
+Tüm durum PostgreSQL'dedir: kullanıcılar, hesaplar, izleme listeleri, ayarlar, mumlar, formasyon eşleşmeleri, uyarılar ve
+bildirim kayıtları, Demo oturumları, işlem günleri, emirler ve gerçekleşmeler, risk olayları, şifreli kimlikler. Kullanıcıya ve
+hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden başlarsa günü kayıtlardan kurar; kapanmış mumlarla işlem yapmaz.
 
 ## Güvenlik sınırları
 
-- Canlı hesap varsayılan kapalı; açılması kullanıcı onayı ister.
-- Kimlik şifreleme anahtarları veritabanı dışında, Windows'ta DPAPI ile korunur (`rules/security-rules.md`).
+- Gerçek hesap (2. faz) varsayılan kapalı; açılması kullanıcı onayı ister.
+- Aracı kurum, SMTP ve SMS anahtarları şifreli; şifreleme anahtarı veritabanı dışında (`rules/security-rules.md`).
 - Uygulama kısıtlı veritabanı kullanıcısıyla bağlanır; yönetici kullanıcı RLS'yi aşar.

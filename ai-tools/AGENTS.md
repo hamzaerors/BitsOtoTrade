@@ -47,7 +47,7 @@ Tek kullanıcı, tek oturum. Koordinatör/yürütücü ayrımı ve alt oturum ku
 ## Kırmızı Çizgiler
 
 1. Canlı (gerçek para) hesapta emir gönderebilen kod, ayar ya da hesap açma işlemi kullanıcının açık onayı olmadan yapılmaz. Canlı mod varsayılan kapalıdır.
-2. Risk kuralları (R-01–R-10) gevşetilmez, atlanmaz, devre dışı bırakılmaz; değeri değiştiren iş kullanıcı onayı ve testle yapılır.
+2. Risk kuralları (R-01–R-15) gevşetilmez, atlanmaz, devre dışı bırakılmaz; değeri değiştiren iş kullanıcı onayı ve testle yapılır.
 3. Gerçek sır (API anahtarı, şifre, bağlantı dizesi) repoya, log'a, task dosyasına ya da sohbete yazılmaz.
 4. Hesap yalıtımını (RLS) aşan erişim yok: yönetici kullanıcıyla uygulama bağlantısı, policy kaldırma, BYPASSRLS yok.
 5. `main` üzerinde geliştirme yapılmaz; merge/push/rebase yalnız açık onayla.

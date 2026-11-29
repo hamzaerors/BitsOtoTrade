@@ -19,7 +19,7 @@ staleness_policy: reverify-on-authority-or-source-change
 ## Zorunlu Kurallar
 
 - Test çatısı xUnit. Birim testleri `tests/BitsOtoTrade.UnitTests`, veritabanı ve uçtan uca testler `tests/BitsOtoTrade.IntegrationTests`.
-- Her risk kuralı (R-01–R-10) için en az bir "geçer" ve bir "reddeder/tetiklenir" testi vardır.
+- Her risk kuralı (R-01–R-15) için en az bir "geçer" ve bir "reddeder/tetiklenir" testi vardır.
 - Her formasyon dedektörü için en az bir "bulur" ve bir "bulmaz" testi vardır.
 - Zaman ve piyasa verisi dışarıdan verilir (sanal saat, kararlı tohumlu yapay veri); test gerçek saati beklemez.
 - Entegrasyon testleri gerçek PostgreSQL'de çalışır, rastgele hesap kimliği kullanır ve kendi satırlarını siler; kullanıcının gerçek hesaplarına yazmaz.

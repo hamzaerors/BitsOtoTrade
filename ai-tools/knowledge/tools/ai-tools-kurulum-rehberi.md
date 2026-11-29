@@ -3,7 +3,7 @@ source_paths:
   - ai-tools/AGENTS.md
   - ai-tools/README.md
 owner: architect
-last_verified_commit: eadfe12
+last_verified_commit: 3c8f0d4
 last_verified_at: 2026-11-29
 staleness_policy: reverify-on-authority-or-source-change
 ---
@@ -52,7 +52,7 @@ Merge, push, rebase, yıkıcı veritabanı işlemi (DROP, TRUNCATE, migration ge
 ## 3. Kırmızı çizgiler (ai-tools/AGENTS.md'ye girer)
 
 1. Canlı (gerçek para) hesapta emir gönderebilen kod, ayar ya da hesap açma işlemi kullanıcının açık onayı olmadan yapılmaz. Canlı mod varsayılan kapalıdır.
-2. Risk kuralları (R-01–R-10) gevşetilmez, atlanmaz, devre dışı bırakılmaz. Değeri değiştiren her iş kullanıcı onayı ve testle yapılır.
+2. Risk kuralları (R-01–R-15) gevşetilmez, atlanmaz, devre dışı bırakılmaz. Değeri değiştiren her iş kullanıcı onayı ve testle yapılır.
 3. Gerçek sır (API anahtarı, şifre, bağlantı dizesi) repoya, log'a, task dosyasına, sohbete yazılmaz. Yalnız `dotnet user-secrets`, şifreli kasa ve `ai-tools/.secrets/*.template.json`.
 4. Veritabanında hesap yalıtımını (RLS) aşan erişim yapılmaz: yönetici kullanıcıyla uygulama bağlantısı, policy kaldırma, BYPASSRLS yok.
 5. `main` üzerinde geliştirme yapılmaz. Merge, push, rebase, force push yalnız kullanıcının açık onayıyla.
@@ -106,7 +106,7 @@ Windows'ta sembolik bağlantı yönetici yetkisi ister; `setup.ps1` bunun yerine
 | Rol ID | Niyet | Önce okunacak kural (Aşama 2'de yazılır) |
 |---|---|---|
 | `architect` | Katmanlar, bağımlılık yönü, yeni proje/adapter | `architecture-rules.md` |
-| `trading-domain-specialist` | Formasyonlar, risk kuralları R-01–R-10, seans, emir yaşam döngüsü | `trading-domain-rules.md` |
+| `trading-domain-specialist` | Formasyonlar, risk kuralları R-01–R-15, seans, emir yaşam döngüsü | `trading-domain-rules.md` |
 | `backend-specialist` | Worker, Application, aracı kurum ve veri adapterları | `development-rules.md` |
 | `database-architect` | PostgreSQL, EF Core, migration, RLS | `database-rules.md` |
 | `frontend-specialist` | Blazor + MudBlazor paneli, grafikler | `ui-rules.md` |
