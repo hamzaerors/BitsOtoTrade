@@ -1,0 +1,156 @@
+version: 1
+name: BitsOtoTrade AI Tools Registry
+
+paths:
+  source_of_truth: ai-tools
+  skills: ai-tools/skills
+  templates: ai-tools/templates
+  strategy: ai-tools/strategy
+  knowledge_base: ai-tools/knowledge
+  validator: ai-tools/scripts/maintenance/validate_ai_tools.py
+
+contracts:
+  entrypoint_selection:
+    primary_skill_field: skill
+    compatible_role_pool_field: roles
+    dependency_pool_field: required_skills
+    dependency_activation_field: activation
+    activation_rule: load-always-and-only-matched-conditions
+  dependency_flow: [ai-tools/AGENTS.md, role, skill, skill_command, knowledge, template_or_reference]
+  required_discovery_shims:
+    .agents/skills: ai-tools/skills
+    .claude/skills: ai-tools/skills
+  forbidden:
+    - duplicate_skill_source
+    - global_commands_directory
+    - global_references_directory
+
+# Her komut tam olarak bir risk sınıfındadır. runtime ve deploy her seferinde açık onay ister.
+# Canlı hesapla ilgili her iş deploy sayılır (kırmızı çizgi 1). Merge/push sınıftan bağımsız ayrıca onay ister.
+risk_levels:
+  read_only:      [sor, durum, analiz, hata, incele]
+  artifact_write: [plan, task, dogrula, kb, teslim]
+  product_write:  [gelistir, duzelt, test]
+  runtime:        [calistir]
+  deploy:         [servis-kur, birlestir]
+
+roles: [architect, trading-domain-specialist, backend-specialist, database-architect, frontend-specialist,
+        security-specialist, test-engineer, devops-engineer, debugger, project-planner, product-owner]
+
+core_skill_entrypoints:
+  sor:
+    skill: ai-tools/skills/bitsoto-ask/SKILL.md
+    commands: [ai-tools/skills/bitsoto-ask/flows/ask-flow.md]
+    roles: [architect, backend-specialist, trading-domain-specialist, debugger, product-owner]
+  durum:
+    skill: ai-tools/skills/bitsoto-ask/SKILL.md
+    commands: [ai-tools/skills/bitsoto-ask/flows/ask-flow.md]
+    roles: [project-planner, product-owner]
+  analiz:
+    skill: ai-tools/skills/bitsoto-analysis/SKILL.md
+    commands: [ai-tools/skills/bitsoto-analysis/flows/analysis-technical-flow.md]
+    roles: [architect, trading-domain-specialist, backend-specialist, database-architect, security-specialist]
+  hata:
+    skill: ai-tools/skills/bitsoto-analysis/SKILL.md
+    commands: [ai-tools/skills/bitsoto-analysis/flows/analysis-debug-flow.md]
+    roles: [debugger, trading-domain-specialist, backend-specialist]
+  incele:
+    skill: ai-tools/skills/bitsoto-code-review/SKILL.md
+    commands: [ai-tools/skills/bitsoto-code-review/flows/review-flow.md]
+    roles: [architect, security-specialist, trading-domain-specialist]
+  plan:
+    skill: ai-tools/skills/bitsoto-plan/SKILL.md
+    commands: [ai-tools/skills/bitsoto-plan/flows/plan-flow.md]
+    references: [ai-tools/skills/bitsoto-plan/references/plan-format.md]
+    reference_activation:
+      ai-tools/skills/bitsoto-plan/references/plan-format.md: always
+    roles: [project-planner, product-owner, architect]
+  task:
+    skill: ai-tools/skills/bitsoto-plan/SKILL.md
+    commands: [ai-tools/skills/bitsoto-plan/flows/plan-flow.md]
+    roles: [project-planner]
+  dogrula:
+    skill: ai-tools/skills/bitsoto-verify/SKILL.md
+    commands: [ai-tools/skills/bitsoto-verify/flows/verify-flow.md]
+    required_skills: [bitsoto-verify, bitsoto-code-review]
+    activation:
+      bitsoto-verify: always
+      bitsoto-code-review: review-phase-code-diff
+    roles: [test-engineer]
+  kb:
+    skill: ai-tools/skills/bitsoto-kb-writer/SKILL.md
+    commands: [ai-tools/skills/bitsoto-kb-writer/flows/kb-write-flow.md]
+    roles: [architect, backend-specialist, trading-domain-specialist]
+  teslim:
+    skill: ai-tools/skills/bitsoto-feature/SKILL.md
+    commands: [ai-tools/skills/bitsoto-feature/flows/delivery-flow.md]
+    required_skills: [bitsoto-feature, bitsoto-verify]
+    activation:
+      bitsoto-feature: always
+      bitsoto-verify: receipt-missing-or-stale
+    roles: [devops-engineer]
+  gelistir:
+    skill: ai-tools/skills/bitsoto-feature/SKILL.md
+    commands:
+      - ai-tools/skills/bitsoto-feature/flows/feature-micro-flow.md
+      - ai-tools/skills/bitsoto-feature/flows/feature-small-flow.md
+      - ai-tools/skills/bitsoto-feature/flows/feature-full-flow.md
+    references: [ai-tools/skills/bitsoto-feature/references/preflight-checklist.md]
+    reference_activation:
+      ai-tools/skills/bitsoto-feature/references/preflight-checklist.md: always
+    required_skills: [bitsoto-feature, bitsoto-verify, bitsoto-kb-writer]
+    activation:
+      bitsoto-feature: always
+      bitsoto-verify: closure-phase
+      bitsoto-kb-writer: knowledge-impact-detected
+    roles: [trading-domain-specialist, backend-specialist, database-architect, frontend-specialist, test-engineer, devops-engineer]
+  duzelt:
+    skill: ai-tools/skills/bitsoto-feature/SKILL.md
+    commands:
+      - ai-tools/skills/bitsoto-feature/flows/feature-micro-flow.md
+      - ai-tools/skills/bitsoto-feature/flows/feature-small-flow.md
+    references: [ai-tools/skills/bitsoto-feature/references/preflight-checklist.md]
+    reference_activation:
+      ai-tools/skills/bitsoto-feature/references/preflight-checklist.md: always
+    roles: [debugger, backend-specialist, trading-domain-specialist]
+  test:
+    skill: ai-tools/skills/bitsoto-feature/SKILL.md
+    commands: [ai-tools/skills/bitsoto-feature/flows/feature-small-flow.md]
+    references: [ai-tools/rules/testing-rules.md]
+    reference_activation:
+      ai-tools/rules/testing-rules.md: always
+    roles: [test-engineer]
+  calistir:
+    skill: ai-tools/skills/bitsoto-feature/SKILL.md
+    commands: [ai-tools/skills/bitsoto-feature/flows/feature-small-flow.md]
+    references: [ai-tools/rules/security-rules.md]
+    reference_activation:
+      ai-tools/rules/security-rules.md: always
+    roles: [devops-engineer, debugger]
+  servis-kur:
+    skill: ai-tools/skills/bitsoto-feature/SKILL.md
+    commands: [ai-tools/skills/bitsoto-feature/flows/feature-full-flow.md]
+    references: [ai-tools/rules/security-rules.md]
+    reference_activation:
+      ai-tools/rules/security-rules.md: always
+    roles: [devops-engineer]
+  birlestir:
+    skill: ai-tools/skills/bitsoto-feature/SKILL.md
+    commands: [ai-tools/skills/bitsoto-feature/flows/delivery-flow.md]
+    references: [ai-tools/rules/git-closure-rules.md]
+    reference_activation:
+      ai-tools/rules/git-closure-rules.md: always
+    roles: [devops-engineer]
+
+validation:
+  command: py -3 -B ai-tools/scripts/maintenance/validate_ai_tools.py .
+  must_pass_before_ai_tools_commit: true
+  checks:
+    - frontmatter_required_fields
+    - skill_name_matches_directory
+    - every_entrypoint_has_exactly_one_risk_level
+    - registry_commands_stay_under_owning_skill
+    - registry_roles_and_required_skills_exist
+    - markdown_links_exist
+    - required_discovery_shim_exists
+    - context_budget_regression

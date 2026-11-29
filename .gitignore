@@ -8,3 +8,7 @@ TestResults/
 # Yerel ayar ve sırlar (bağlantı dizesi dotnet user-secrets ile tutulur)
 appsettings.*.local.json
 .env
+
+# ai-tools/setup.ps1 ile kurulan yerel keşif bağlantıları (repoya girmez)
+.claude/skills
+.agents/skills
