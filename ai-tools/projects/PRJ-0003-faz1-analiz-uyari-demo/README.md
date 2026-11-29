@@ -6,6 +6,7 @@
 - İlerleme: `Tasks: 0/21`
 - 2026-11-29: Plan yazıldı (PRJ-0002 T13). Kaynak: onaylı analiz dokümanı ve teknik analiz (K-014–K-026).
 - 2026-11-29 (kullanıcı): Plan onaylandı; T01 başladı.
+- 2026-11-29: Proje özel GitHub deposuna gönderildi (`main` = c508212); geliştirme `gelistirme` dalında (K-027).
 - 2026-11-29: T01 tamam: 11 kaynak + 2 test projesi (`BitsOtoTrade.slnx`), Directory.Build.props, global.json, `/api/v1/saglik`, Türkçe web iskeleti. `dotnet build` 0 uyarı/0 hata; `dotnet test` 6/6 geçti (birim 5, entegrasyon 1, atlanan 0). Mimari testler kural bozularak denendi: 5 testin 5'i de kırıldı. Kullanıcıda doğrulama bekliyor.
 
 ## Hedef
@@ -43,7 +44,7 @@ Analiz dokümanı "Teknik analiz" bölümü ve `knowledge/architecture/overview.
 
 ## Kararlar
 - K-1 (kullanıcı, 2026-11-29): Proje yapısı ve önce-API (K-025, K-026).
-- K-2 (kullanıcı, 2026-11-29): Kod yalnız yerelde; teslim yama dosyasıyla, commit-only; merge/push kullanıcı onayıyla (K-007).
+- K-2 (kullanıcı, 2026-11-29): Kod özel GitHub deposunda; geliştirme `gelistirme` dalında, `main`e merge kullanıcı onayıyla (K-027; K-007'nin yerini aldı).
 
 ## Bağımlılık Sırası
 T01 → T02 → T03 → T04 → T05 → T06 → T07 (çekirdek, dış bağımlılık yok)
@@ -120,7 +121,7 @@ Her task'ın ayrıntılı alt adımları task başlarken `bitsoto-feature` akı�
 
 ## Doğrulama Kapısı
 - Her task: `dotnet build` uyarısız, `dotnet test` geçer, validator ve kb-audit temiz, pre-commit geçer.
-- Her task kullanıcıya yama dosyasıyla teslim edilir; kullanıcı kendi bilgisayarında build ve testleri çalıştırır; T kutusu kullanıcı onayıyla işaretlenir.
+- Her task `gelistirme` dalına gönderilir; kullanıcı `git pull` ile alıp kendi bilgisayarında build ve testleri çalıştırır; T kutusu kullanıcı onayıyla işaretlenir.
 - Kod yalnız yerelde; merge/push kullanıcı onayıyla.
 
 ## Riskler ve Açık Sorular
