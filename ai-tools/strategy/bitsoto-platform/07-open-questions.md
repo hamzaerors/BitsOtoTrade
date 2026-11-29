@@ -19,6 +19,7 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | Q-006 | Uygulama sürekli nerede çalışacak: kendi bilgisayar mı, sunucu mu? | Kurulum aşaması | Ertelendi (kullanıcı, 2026-11-29); kod iki ortamda da çalışacak biçimde yazılır |
 | Q-011 | Ürün olarak sunulacaksa yasal çerçeve (SPK, veri lisansı, kişisel veri) ve çok kullanıcılı güvenlik | Yalnız ürünleşme | Ertelendi (ürün aşaması) |
 | Q-012 | SMS sağlayıcısı | SMS kanalı | Ertelendi (SMS kanalı devreye alınırken) |
+| Q-014 | BIST doğrulamasından çıkan iki öneri: (1) devre kesici ya da endeks durdurmasında yeni alım yok, pozisyon son fiyatla izlenir; (2) otomatik işlem yalnız Yıldız ve Ana Pazar paylarında | Piyasa kuralları, teknik analiz | Yeni: kullanıcı onayı bekliyor |
 
 ## Kararlar
 

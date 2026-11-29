@@ -19,5 +19,6 @@ Projede henüz ürün kodu yok: modül rotaları kod yazıldıkça, aynı task i
 |---|---|---|---|---|
 | architecture-overview | Bileşenler, katmanlar, veri akışı, hangi proje neyi yapar | `architecture/overview.md` | referans-izinleri=`../rules/architecture-rules.md` | Proje referans kuralı sorulmuyorsa primary'de dur. |
 | glossary | Bir alan teriminin anlamı (koruma çizgisi, mutabakat, R-01…) | `glossary.md` | - | Terim bulunduysa dur. |
+| bist-market-rules | BIST seans saatleri, fiyat marjı, fiyat adımı, devre kesici, pazar işlem esasları (resmi kaynaktan) | `domain/bist-piyasa-kurallari.md` | - | Değer bulunduysa dur. |
 | gaps | Bilinen bilgi boşlukları, kullanıcı kararı bekleyen konular | `GAP-INVENTORY.md` | - | Boşluk listesi yeterliyse dur. |
 | ai-tools-setup | ai-tools yapısı, kurulum aşamaları, kaynak rehberden farklar | `tools/ai-tools-kurulum-rehberi.md` | - | Aşama durumu sorulduysa §11'de dur. |

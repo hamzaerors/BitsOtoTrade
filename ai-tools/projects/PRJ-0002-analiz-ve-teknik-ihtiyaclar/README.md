@@ -42,7 +42,7 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 | T04 | Netleşmeyen 7 konu karara bağlandı (para hareketi, toplam sınır, alım büyüklüğü, %5'te kısmi satış, tarayıcı bildirimi, Demo ve gerçek, aracı kurum ertelendi) | T03 | Kararlar dokümanda (K-018–K-022) | Düşük | [x] | [x] | [x] | [x] |
 | T05 | Depo senkronu: açık sorular, kararlar, yol haritası | T04 | Pano yeni kapsamı gösteriyor | Düşük | [x] | [ ] | [x] | [x] |
 | T06 | Depo senkronu: amaç, strateji, yetenek haritası, trading kuralı, sözlük | T03 | Validator ve kb-audit temiz | Orta | [x] | [ ] | [x] | [x] |
-| T07 | BIST seans saatleri ve fiyat limitlerini resmi kaynaktan doğrulama | T03 | Dokümanda kaynak bağlantısıyla | Orta | [ ] | [ ] | [ ] | [ ] |
+| T07 | BIST seans saatleri ve fiyat limitlerini resmi kaynaktan doğrulama | T03 | Dokümanda kaynak bağlantısıyla; öneriler Q-014 | Orta | [x] | [ ] | [x] | [x] |
 | T08 | 11 formasyonun kesin tanımı | T03 | Her formasyon için kural, parametre, güven puanı, çizim noktaları | Orta | [ ] | [ ] | [ ] | [ ] |
 | T09 | Uyarı kuralının ince ayrıntıları: RSI uyumsuzluğu, hacimli kapanış, ısınma | T03 | Dokümanda tanım ve örnek | Düşük | [ ] | [ ] | [ ] | [ ] |
 | T10 | Veri saklama süreleri (mumlar, uyarılar, işlemler, loglar) | T03 | Dokümanda tablo | Düşük | [ ] | [ ] | [ ] | [ ] |
@@ -55,3 +55,4 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 | T17 | (ertelendi) Ürünleşme: yasal çerçeve ve veri lisansı | - | Ürün aşamasında | Düşük | [ ] | [ ] | [ ] | [ ] |
 - 2026-11-29 (kullanıcı): Uzman önerileri onaylandı ("uzman önerilerini onaylıyorum"); Q-013 kapandı, K-023 onaylı.
 - 2026-11-29: T06 depo senkronu yapıldı (strateji 01–05/08, trading kuralı, sözlük, bilgi boşlukları, mimari genel bakış yeni numaralarla). Proje tablosu değişikliği (`Patterns` → `Analysis`, bildirim adaptörü) yalnız öneri olarak yazıldı; T12'de onaya sunulacak. T05 ve T06'nın T kutusu kullanıcı onayını bekliyor.
+- 2026-11-29: T07 BIST doğrulaması Pay Piyasası Prosedürü (rev. 54, 21/09/2026) ile yapıldı: seans saatleri doğru; fiyat limiti dokümanda yanlıştı (±%10 değil, pazara göre %20/%15/%10), düzeltildi; devre kesici ve pazar filtresi öneri olarak eklendi (Q-014). Kaynak: `knowledge/domain/bist-piyasa-kurallari.md`.
