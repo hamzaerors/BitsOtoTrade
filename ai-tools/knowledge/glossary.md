@@ -2,7 +2,7 @@
 source_paths:
   - ai-tools/rules/trading-domain-rules.md
 owner: trading-domain-specialist
-last_verified_commit: 3c8f0d4
+last_verified_commit: 1777c69
 last_verified_at: 2026-11-29
 staleness_policy: update-when-source-path-changes
 ---
@@ -28,7 +28,9 @@ Terimler [BistBot Analiz Dokümanı](https://claude.ai/artifact/MABUA4WNUSUbJs8f
 | ATR | Ortalama gerçek aralık; stop mesafesi bununla hesaplanır (R-10). |
 | Isınma | Bir göstergenin anlamlı olması için gereken mum sayısına ulaşılmadan önceki dönem; bu sürede bileşen puan vermez. |
 | Formasyon | Mum dizisindeki tanınmış desen (G-04). Al: çekiç, yutan boğa, sabah yıldızı, ikili dip, direnç kırılımı, ters omuz-baş-omuz, boğa bayrağı, yükselen üçgen kırılımı. Sat: yutan ayı, ikili tepe, akşam yıldızı. |
-| Güven puanı | Formasyon dedektörünün 0–1 arası kalite değeri; tetik için en az 0,50. |
+| Pivot (dönüm noktası) | Sağındaki ve solundaki k mumdan yüksek (tepe) ya da düşük (dip) mum; k = 3 (5 dk, 1 saat), 5 (1 gün). Sağdaki k mum kapanınca kesinleşir. |
+| Pazar filtresi | Otomatik alım yalnız Yıldız ve Ana Pazar paylarında; Alt Pazar, YİP, PÖİP'te yalnız uyarı (K-024). |
+| Güven puanı | Formasyon dedektörünün 0–1 arası kalite değeri: geometri %50, hacim %25, bağlam %25; tetik için en az 0,50. |
 | Uyarı | Puanı eşiği (varsayılan 60) geçen al/sat sinyali; 60–74 orta, 75+ güçlü (G-06). |
 | Tetik | Uyarının zorunlu bileşeni: formasyon, MACD kesişimi ya da EMA 50'ye hacimli kapanış. |
 | Uyarı geçerliliği | 5 dk: 3 mum, 1 saat: 2 mum, 1 gün: 1 işlem günü. |
