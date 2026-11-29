@@ -26,7 +26,7 @@ staleness_policy: reverify-on-authority-or-source-change
 - Aracı kurum kimlikleri veritabanında yalnız şifreli saklanır (.NET Data Protection); şifreleme anahtarları veritabanında değil, ayrı klasörde ve Windows'ta DPAPI ile korunur.
 - Şifreleme hesap kimliğine bağlıdır: bir hesabın şifreli verisi başka hesabın satırında çözülemez.
 - Kimlik nesnelerinin `ToString()`'i sırları maskeler; hata mesajı sır ya da şifreli veri içermez.
-- Web paneli login ister; internete açılmadan önce HTTPS ve iki adımlı doğrulama zorunludur (G-15, N-05).
+- API ve web istemcisi giriş ister; internete açılmadan önce HTTPS ve iki adımlı doğrulama zorunludur (G-17, N-05). Mobil istemci kısa ömürlü erişim belirteci + yenileme belirteci kullanır; belirteç log'a yazılmaz.
 - Canlı hesabı açma, canlı emir yolunu değiştirme ve kimlik kasası işlemleri her seferinde kullanıcı onayı ister.
 - Yeni NuGet paketi eklenmeden önce kaynağı (nuget.org, bilinen yayıncı) ve sürümü kontrol edilir.
 

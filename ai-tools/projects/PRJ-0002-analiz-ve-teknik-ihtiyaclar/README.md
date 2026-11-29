@@ -3,7 +3,7 @@
 ## Proje Hafızası
 - ID: `PRJ-0002` | Ana Task: `KB-0004` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `knowledge`
 - Created / Updated: `2026-11-29 17:40` / `2026-11-29 17:40`. Owner: `product-owner`
-- İlerleme: `Tasks: 10/13`
+- İlerleme: `Tasks: 12/13`
 - 2026-11-29: Açık sorular karara bağlandı (K-006–K-013). Gözden geçirmede 20 öneri dokümana eklendi, kullanıcı kabulü bekliyor.
 - 2026-11-29 (kullanıcı): Kodlamadan önce analiz dokümanı ayrıntılandırılacak, sonra teknik ihtiyaçlar belirlenecek.
 - 2026-11-29 (kullanıcı): Kapsam değişti: 1. faz analiz/uyarı/grafik/Demo, 2. faz otomatik al-sat; 10 madde dokümana işlendi, eski 20 öneri geri çekildi, 8 yeni analiz önerisi eklendi.
@@ -46,8 +46,8 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 | T08 | 11 formasyonun kesin tanımı | T03 | Her formasyon için kural, parametre, güven puanı, çizim noktaları | Orta | [x] | [x] | [x] | [x] |
 | T09 | Uyarı kuralının ince ayrıntıları: RSI uyumsuzluğu, hacimli kapanış, ısınma | T03 | Dokümanda tanım ve örnek | Düşük | [x] | [x] | [x] | [x] |
 | T10 | Veri saklama süreleri (mumlar, uyarılar, işlemler, loglar) | T03 | Dokümanda tablo | Düşük | [x] | [x] | [x] | [x] |
-| T11 | Mimari çizimin güncellenmesi (analiz motoru, uyarı, bildirim kanalları, Demo) | T03 | Çizim dokümanda | Düşük | [x] | [ ] | [x] | [x] |
-| T12 | Teknik analiz: bileşenler, veri modeli, kütüphaneler, veri kaynağı arayüzü, altyapı | T07-T11 | Dokümanda bölüm; kullanıcı onayı (Q-015) | Orta | [x] | [ ] | [x] | [x] |
+| T11 | Mimari çizimin güncellenmesi (analiz motoru, uyarı, bildirim kanalları, Demo) | T03 | Çizim dokümanda | Düşük | [x] | [x] | [x] | [x] |
+| T12 | Teknik analiz: bileşenler, veri modeli, kütüphaneler, veri kaynağı arayüzü, altyapı | T07-T11 | Dokümanda bölüm; kullanıcı onayı (Q-015) | Orta | [x] | [x] | [x] | [x] |
 | T13 | 1. faz task planı (PRJ-0003) | T12 | Defter onaylı (T kutusu) | Düşük | [ ] | [ ] | [ ] | [ ] |
 | T14 | (ertelendi) Aracı kurum adı ve API belgesi | - | Kullanıcı kararı | Yüksek | [ ] | [ ] | [ ] | [ ] |
 | T15 | (ertelendi) Uygulamanın sürekli çalışacağı yer | - | Kurulum aşamasında | Düşük | [ ] | [ ] | [ ] | [ ] |
@@ -61,3 +61,4 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 - 2026-11-29 (kullanıcı): T08–T10 onaylandı ("onaylıyorum").
 - 2026-11-29: T11 mimari çizim yeni kapsama göre yeniden çizildi; T12 teknik analiz bölümü yazıldı (çözüm yapısı, portlar, mum ve zaman, işleme akışı, veri modeli, kütüphaneler, altyapı, teknik riskler). Proje tablosu değişikliği ve CSV adaptörü Q-015 olarak onay bekliyor.
 - 2026-11-29 (kullanıcı): "web ve mobil tarafta çalışabilecek altyapı" (K-025). Teknik analiz önce-API yapısına göre güncellendi (Api, Contracts, Ui, ileride Mobile; N-13; çizim). Ayrıntılar Q-015'te onay bekliyor.
+- 2026-11-29 (kullanıcı): T11, T12 ve Q-015 onaylandı (K-026); mimari kural tablosu güncellendi.

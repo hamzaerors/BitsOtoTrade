@@ -2,7 +2,7 @@
 source_paths:
   - ai-tools/rules/trading-domain-rules.md
 owner: trading-domain-specialist
-last_verified_commit: 1777c69
+last_verified_commit: e35e03f
 last_verified_at: 2026-11-29
 staleness_policy: update-when-source-path-changes
 ---

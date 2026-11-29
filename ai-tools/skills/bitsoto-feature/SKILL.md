@@ -22,7 +22,7 @@ Risk kuralı, emir yolu, RLS ya da kimlik kasası değişikliği her zaman `full
 ## Zorunlu ve Koşullu Kaynaklar
 
 - Her çalışmada: `references/preflight-checklist.md`, `rules/development-rules.md`, `rules/git-closure-rules.md`, `rules/testing-rules.md`.
-- `Domain`, `Patterns`, `Application` ya da adapter emir yolu: `rules/trading-domain-rules.md`.
+- `Domain`, `Analysis`, `Application` ya da adapter emir yolu: `rules/trading-domain-rules.md`.
 - `Infrastructure`, migration, SQL: `rules/database-rules.md`.
 - Sır, kimlik, login, dış bağlantı: `rules/security-rules.md`.
 - `Web`: `rules/ui-rules.md`.

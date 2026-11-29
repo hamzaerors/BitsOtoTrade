@@ -5,7 +5,7 @@ source_paths:
 id: BITSOTO-RULE-TRADING-DOMAIN
 scope:
   - src/BitsOtoTrade.Domain/**
-  - src/BitsOtoTrade.Patterns/**
+  - src/BitsOtoTrade.Analysis/**
   - src/BitsOtoTrade.Application/**
   - src/BitsOtoTrade.Adapters.*/**
 applies_to:

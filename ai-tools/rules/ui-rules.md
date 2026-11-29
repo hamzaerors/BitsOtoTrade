@@ -5,6 +5,8 @@ source_paths:
 id: BITSOTO-RULE-UI
 scope:
   - src/BitsOtoTrade.Web/**
+  - src/BitsOtoTrade.Ui/**
+  - src/BitsOtoTrade.Mobile/**
 applies_to:
   - frontend
 severity: Uyarı

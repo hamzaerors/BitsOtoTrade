@@ -4,16 +4,15 @@ source_paths:
   - ai-tools/rules/database-rules.md
   - ai-tools/rules/security-rules.md
 owner: architect
-last_verified_commit: 3c8f0d4
+last_verified_commit: e35e03f
 last_verified_at: 2026-11-29
 staleness_policy: update-when-source-path-changes
 ---
 
 # Mimari Genel Bakış
 
-**Durum: hedef tasarım (taslak).** Ürün kodu henüz yok; bu sayfa [BistBot Analiz Dokümanı](https://claude.ai/artifact/MABUA4WNUSUbJs8f1SCvTt)
-"Önerilen mimari" bölümünü ve `rules/architecture-rules.md` kararlarını açıklar. Bağlayıcı proje adları `rules/architecture-rules.md` tablosundadır; "öneri" yazan satırlar teknik analizde
-(PRJ-0002 T12) kullanıcı onayıyla kesinleşir. Kod yazıldıkça `source_paths` gerçek `src/` yollarıyla güncellenir ve bu satır kaldırılır.
+**Durum: hedef tasarım (onaylı, K-025, K-026).** Ürün kodu henüz yok; bu sayfa [BistBot Analiz Dokümanı](https://claude.ai/artifact/MABUA4WNUSUbJs8f1SCvTt)
+"Önerilen mimari" bölümünü ve `rules/architecture-rules.md` kararlarını açıklar. Bağlayıcı proje adları `rules/architecture-rules.md` tablosundadır (K-026). Kod yazıldıkça `source_paths` gerçek `src/` yollarıyla güncellenir ve bu satır kaldırılır.
 
 ## Ana fikir
 
@@ -26,16 +25,16 @@ Piyasa verisi, aracı kurum, bildirim kanalları, veritabanı ve saat değiştir
 | Bileşen | Proje (taslak) | Ne yapar | Neden ayrı |
 |---|---|---|---|
 | Domain | `BitsOtoTrade.Domain` | Kullanıcı, hesap, izleme listesi, mum, uyarı, işlem günü, risk kuralları, emir, seans takvimi | Dış bağımlılığı yok; en çok test burada |
-| Analiz | `BitsOtoTrade.Patterns` (öneri: `Analysis` olarak genişletmek; T12'de kullanıcı onayı) | Göstergeler (EMA, RSI, MACD, hacim, ATR), 11 formasyon dedektörü, uyarı puanlama, genel durum özeti | Strateji değişse de risk çekirdeği değişmez |
+| Analiz | `BitsOtoTrade.Analysis` | Göstergeler (EMA, RSI, MACD, hacim, ATR), 11 formasyon dedektörü, uyarı puanlama, genel durum özeti | Strateji değişse de risk çekirdeği değişmez |
 | Uygulama | `BitsOtoTrade.Application` | Analiz döngüsü, uyarı yaşam döngüsü (geçerlilik, bekleme), işlem motoru (Demo ve 2. faz), portlar, `ISaat` | Adaptörler bu arayüzleri uygular |
 | Altyapı | `BitsOtoTrade.Infrastructure` | EF Core + PostgreSQL depoları, kullanıcı/hesap kapsamı (RLS), kimlik kasası | Veritabanı ayrıntısı çekirdeğe sızmaz |
 | Simülasyon adaptörü | `BitsOtoTrade.Adapters.Simulation` | Sanal aracı kurum (Demo) ve testler için yapay veri | Gerçekle aynı arayüz; motor ayırt etmez |
 | Veri/kurum adaptörü | `BitsOtoTrade.Adapters.<Kurum>` | Gerçek piyasa verisi; 2. fazda emir | Kurum seçilince (Q-001) |
-| Bildirim adaptörleri | Öneri: `BitsOtoTrade.Adapters.Notifications` (T12'de kullanıcı onayı) | Tarayıcı bildirimi, e-posta, SMS; ortak `IBildirimKanali` | Yeni kanal mevcut kodu değiştirmeden eklenir |
+| Bildirim adaptörleri | `BitsOtoTrade.Adapters.Notifications` | Tarayıcı bildirimi, e-posta, SMS; ortak `IBildirimKanali` | Yeni kanal mevcut kodu değiştirmeden eklenir |
 | Arka plan servisi | `BitsOtoTrade.Worker` | Mum kapanışlarında analiz, uyarı, Demo/otomatik işlem; panelden gelen komutlar | Sürekli çalışır; panelden bağımsız |
-| API | Öneri: `BitsOtoTrade.Api` + `Contracts` (Q-015) | Sürümlü REST (/api/v1) ve SignalR hub; giriş ve iki adımlı doğrulama | Web ve mobil istemcilerin tek kapısı (K-025) |
-| Web istemcisi | `BitsOtoTrade.Web` (+ öneri: ortak `Ui` bileşenleri) | İzleme listesi, uyarılar, grafikler, Demo, ayarlar; telefona PWA olarak kurulabilir | Verileri yalnız API'den alır |
-| Mobil (ileride) | Öneri: `BitsOtoTrade.Mobile` (.NET MAUI Blazor Hybrid) | Aynı `Ui` bileşenleri ve aynı API | 1. fazda yok |
+| API | `BitsOtoTrade.Api` + `Contracts` | Sürümlü REST (/api/v1) ve SignalR hub; giriş ve iki adımlı doğrulama | Web ve mobil istemcilerin tek kapısı (K-025) |
+| Web istemcisi | `BitsOtoTrade.Web` + ortak `Ui` bileşenleri | İzleme listesi, uyarılar, grafikler, Demo, ayarlar; telefona PWA olarak kurulabilir | Verileri yalnız API'den alır |
+| Mobil (ileride) | `BitsOtoTrade.Mobile` (.NET MAUI Blazor Hybrid) | Aynı `Ui` bileşenleri ve aynı API | 1. fazda yok |
 
 Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
 
