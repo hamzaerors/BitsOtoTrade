@@ -19,6 +19,7 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | Q-006 | Uygulama sürekli nerede çalışacak: kendi bilgisayar mı, sunucu mu? | Kurulum aşaması | Ertelendi (kullanıcı, 2026-11-29); kod iki ortamda da çalışacak biçimde yazılır |
 | Q-011 | Ürün olarak sunulacaksa yasal çerçeve (SPK, veri lisansı, kişisel veri) ve çok kullanıcılı güvenlik | Yalnız ürünleşme | Ertelendi (ürün aşaması) |
 | Q-012 | SMS sağlayıcısı | SMS kanalı | Ertelendi (SMS kanalı devreye alınırken) |
+| Q-015 | Teknik analizden iki öneri: (1) `Patterns` projesinin `Analysis` adıyla genişlemesi ve yeni `Adapters.Notifications` projesi (mimari kural tablosu değişir); (2) kurum seçilene kadar kullanıcının geçmiş veriyi CSV ile içe aktarabileceği adaptör | Teknik analiz onayı, 1. faz task planı | Yeni: kullanıcı onayı bekliyor |
 
 ## Kararlar
 

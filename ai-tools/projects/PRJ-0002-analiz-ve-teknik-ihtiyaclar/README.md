@@ -46,8 +46,8 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 | T08 | 11 formasyonun kesin tanımı | T03 | Her formasyon için kural, parametre, güven puanı, çizim noktaları | Orta | [x] | [x] | [x] | [x] |
 | T09 | Uyarı kuralının ince ayrıntıları: RSI uyumsuzluğu, hacimli kapanış, ısınma | T03 | Dokümanda tanım ve örnek | Düşük | [x] | [x] | [x] | [x] |
 | T10 | Veri saklama süreleri (mumlar, uyarılar, işlemler, loglar) | T03 | Dokümanda tablo | Düşük | [x] | [x] | [x] | [x] |
-| T11 | Mimari çizimin güncellenmesi (analiz motoru, uyarı, bildirim kanalları, Demo) | T03 | Çizim dokümanda | Düşük | [ ] | [ ] | [ ] | [ ] |
-| T12 | Teknik analiz: bileşenler, veri modeli, kütüphaneler, veri kaynağı arayüzü, altyapı | T07-T11 | Dokümanda bölüm; kullanıcı onayı | Orta | [ ] | [ ] | [ ] | [ ] |
+| T11 | Mimari çizimin güncellenmesi (analiz motoru, uyarı, bildirim kanalları, Demo) | T03 | Çizim dokümanda | Düşük | [x] | [ ] | [x] | [x] |
+| T12 | Teknik analiz: bileşenler, veri modeli, kütüphaneler, veri kaynağı arayüzü, altyapı | T07-T11 | Dokümanda bölüm; kullanıcı onayı (Q-015) | Orta | [x] | [ ] | [x] | [x] |
 | T13 | 1. faz task planı (PRJ-0003) | T12 | Defter onaylı (T kutusu) | Düşük | [ ] | [ ] | [ ] | [ ] |
 | T14 | (ertelendi) Aracı kurum adı ve API belgesi | - | Kullanıcı kararı | Yüksek | [ ] | [ ] | [ ] | [ ] |
 | T15 | (ertelendi) Uygulamanın sürekli çalışacağı yer | - | Kurulum aşamasında | Düşük | [ ] | [ ] | [ ] | [ ] |
@@ -59,3 +59,4 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 - 2026-11-29 (kullanıcı): "önerileri ve görevleri onaylıyorum": T05, T06, T07 onaylandı; Q-014 kapandı (K-024).
 - 2026-11-29: T08 (11 formasyon: ortak kurallar, pivot, kural, tamamlanma, hedef, çizim noktaları, güven puanı), T09 (uyarı bileşenlerinin puan dağılımı, RSI uyumsuzluğu, hacimli kapanış, üst dilim, ısınma) ve T10 (veri saklama) dokümana yazıldı; kullanıcı onayı bekliyor.
 - 2026-11-29 (kullanıcı): T08–T10 onaylandı ("onaylıyorum").
+- 2026-11-29: T11 mimari çizim yeni kapsama göre yeniden çizildi; T12 teknik analiz bölümü yazıldı (çözüm yapısı, portlar, mum ve zaman, işleme akışı, veri modeli, kütüphaneler, altyapı, teknik riskler). Proje tablosu değişikliği ve CSV adaptörü Q-015 olarak onay bekliyor.
