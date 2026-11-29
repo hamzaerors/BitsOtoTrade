@@ -1,0 +1,128 @@
+# 1. Faz: Analiz, Uyarı, Grafik ve Demo
+
+## Proje Hafızası
+- ID: `PRJ-0003` | Ana Task: `DEV-0001` | Durum: `ready` | Öncelik: `P1` | Workstream: `development`
+- Created / Updated: `2026-11-29 22:00` / `2026-11-29 22:00`. Owner: `project-planner`
+- İlerleme: `Tasks: 0/21`
+- 2026-11-29: Plan taslağı yazıldı (PRJ-0002 T13). Kaynak: onaylı analiz dokümanı ve teknik analiz (K-014–K-026). Kullanıcı onayı bekliyor; onaydan önce kod yazılmaz.
+
+## Hedef
+Kullanıcının izleme listesindeki BIST hisselerinde 5 dakika, 1 saat ve 1 gün dilimlerinde gösterge ve formasyon analizi yapıp puanlı al/sat uyarısı veren, uyarıları ekranda ve seçilen kanallarda gösteren, hisseyi grafikte çizen ve otomatik işlem kurallarını sanal parayla deneyen (Demo) uygulamayı; web ve mobile hazır, önce-API mimarisiyle yazmak.
+
+## Kapsam
+- Çözüm iskeleti ve mimari kurallar (K-026).
+- Domain: pay, mum, zaman dilimi, seans takvimi, fiyat adımı ve fiyat limiti.
+- Analiz: göstergeler, pivot, 11 formasyon, uyarı puanlayıcı, genel durum özeti.
+- Kalıcılık: PostgreSQL şeması, RLS, saklama.
+- Veri: yapay veri ve CSV içe aktarma (gerçek veri adaptörü Q-001'e bağlı).
+- Arka plan servisi, API (REST + SignalR), web istemcisi (PWA), bildirimler (tarayıcı, e-posta).
+- Demo: sanal aracı kurum, risk motoru (R-01–R-15), piyasa filtreleri, işlem takibi.
+- Uyarı başarısı raporu (G-19).
+
+## Kapsam Dışı
+- Gerçek emir (2. faz), aracı kurum emir adaptörü, mutabakat (G-13–G-15).
+- SMS kanalı (Q-012), yerel mobil uygulama (K-026: 1. fazdan sonra).
+- İnternete açma, sunucu kurulumu (Q-006).
+- Gerçek veri adaptörü: aracı kurum seçilene kadar engelli (Q-001); defterde T19 olarak durur.
+
+## Bağlı Gereksinimler
+- G-01–G-12, G-16, G-17 (internete açılmadan önce), G-18 (CSV ile), G-19
+- R-01–R-15 (Demo'da)
+- N-01–N-13
+
+## Stratejik Hizalama
+- Sonuç: `Conditional Go`. Koşullar: (1) kullanıcı bu planı onaylar; (2) uyarıların anlamlı ölçümü (G-19) ve 2. faza geçiş ölçütü (K-012) gerçek veriyi bekler (Q-001); 1. fazın yazılımı veri kaynağından bağımsız tamamlanabilir.
+
+## Mevcut Durum
+Ürün kodu yok. ai-tools kurulu (PRJ-0001). Analiz ve teknik analiz onaylı (PRJ-0002). Kullanıcının bilgisayarında .NET 10 SDK var; PostgreSQL kurulumu bu projede doğrulanmadı.
+
+## Hedef Tasarım
+Analiz dokümanı "Teknik analiz" bölümü ve `knowledge/architecture/overview.md`. Proje adları ve referans izinleri: `rules/architecture-rules.md`.
+
+## Kararlar
+- K-1 (kullanıcı, 2026-11-29): Proje yapısı ve önce-API (K-025, K-026).
+- K-2 (kullanıcı, 2026-11-29): Kod yalnız yerelde; teslim yama dosyasıyla, commit-only; merge/push kullanıcı onayıyla (K-007).
+
+## Bağımlılık Sırası
+T01 → T02 → T03 → T04 → T05 → T06 → T07 (çekirdek, dış bağımlılık yok)
+T01 → T08 (veritabanı) → T09 (veri) → T10 (servis)
+T07 + T10 → T11 (API) → T12 (web) → T13 (bildirim)
+T08 → T14 (Demo) → T15 (risk) → T16 (işlem takibi)
+T07 + T10 → T17 (uyarı başarısı)
+T10–T17 → T18 (bakım) → T20 (uçtan uca) → T21 (kapanış)
+T19 (gerçek veri) Q-001'i bekler; T09'daki port üzerine yazılır.
+
+## Ajan ve Skill Atamaları
+Her task `bitsoto-feature` akışıyla yapılır, `bitsoto-verify` ile kanıtlanır, `bitsoto-code-review` ile gözden geçirilir. Birincil roller task listesinde.
+
+## Uygulama Task Listesi
+- [ ] T01 Çözüm iskeleti ve mimari testler -> Rol: architect -> Skill: bitsoto-feature -> Kontrol: `dotnet build`, mimari test
+- [ ] T02 Domain temelleri: pay, pazar, mum, dilim, fiyat adımı, fiyat limiti, seans takvimi, ISaat -> Rol: trading-domain-specialist -> Kontrol: birim testleri
+- [ ] T03 Mum toplayıcı: 5 dk → 1 saat, açılış/kapanış seansı, geç/eksik mum -> Rol: backend-specialist -> Kontrol: birim testleri
+- [ ] T04 Göstergeler: EMA, RSI, MACD, ATR, hacim ortalaması, ısınma -> Rol: trading-domain-specialist -> Kontrol: referans değer testleri
+- [ ] T05 Pivot bulucu ve 5 mum formasyonu -> Rol: trading-domain-specialist -> Kontrol: bulur/bulmaz testleri
+- [ ] T06 6 grafik formasyonu -> Rol: trading-domain-specialist -> Kontrol: bulur/bulmaz testleri
+- [ ] T07 Uyarı puanlayıcı, uyarı yaşam döngüsü, genel durum özeti -> Rol: trading-domain-specialist -> Kontrol: senaryo testleri
+- [ ] T08 Veritabanı: şema, migration, RLS, mum bölümleme -> Rol: database-architect -> Kontrol: entegrasyon testleri
+- [ ] T09 Veri adaptörleri: IPiyasaVerisi, yapay veri, CSV içe aktarma, geçmiş yükleme -> Rol: backend-specialist -> Kontrol: içe aktarma testleri
+- [ ] T10 Arka plan servisi: analiz döngüsü, outbox, sağlık kaydı -> Rol: backend-specialist -> Kontrol: sanal saatli gün testi
+- [ ] T11 API: kimlik (parola + iki adımlı), /api/v1, OpenAPI, SignalR hub, LISTEN/NOTIFY -> Rol: backend-specialist + security-specialist -> Kontrol: API entegrasyon testleri
+- [ ] T12 Contracts, Ui, Web: giriş, izleme listesi, uyarılar, grafik, PWA, duyarlı tasarım -> Rol: frontend-specialist -> Kontrol: bileşen testleri + kullanıcıda ekran kontrolü
+- [ ] T13 Bildirimler: tarayıcı (Web Push), e-posta, profil tercihleri, tekrar engeli -> Rol: backend-specialist -> Kontrol: kanal testleri
+- [ ] T14 Demo: oturum, sanal tutar, 7 gün sınırı, sanal aracı kurum -> Rol: trading-domain-specialist -> Kontrol: birim testleri
+- [ ] T15 Risk motoru: R-01–R-15, uygulama sırası, piyasa filtreleri (K-024) -> Rol: trading-domain-specialist -> Kontrol: her kural için geçer/reddeder testi
+- [ ] T16 İşlem takibi ekranları: Demo paneli, hisse bazında işlemler, risk olayları -> Rol: frontend-specialist -> Kontrol: kullanıcıda ekran kontrolü
+- [ ] T17 Uyarı başarısı raporu (G-19) -> Rol: backend-specialist -> Kontrol: rapor testleri
+- [ ] T18 Bakım: saklama süreleri, gece yedeği, log rotasyonu -> Rol: devops-engineer -> Kontrol: bakım testi
+- [ ] T19 Gerçek veri adaptörü (Q-001 bekliyor) -> Rol: backend-specialist -> Kontrol: kurum belgesine göre
+- [ ] T20 Uçtan uca: tam gün, yarım gün, devre kesici senaryoları; performans; yerel kurulum rehberi -> Rol: test-engineer -> Kontrol: uçtan uca testler + kullanıcıda çalıştırma
+- [ ] T21 Git kapanışı -> Rol: project-planner -> Kontrol: `git status` temiz, makbuz
+
+## Durum Ledger
+| # | Alt madde | Ön koşul | Kabul kriteri / doğrulama | Risk | A | T | K | D |
+|---|---|---|---|---|---|---|---|---|
+| T01 | Çözüm iskeleti: 14 proje (K-026), Directory.Build.props (nullable, uyarılar hata), mimari test (referans izinleri) | - | `dotnet build` uyarısız; mimari test geçiyor; kullanıcıda aynı sonuç | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T02 | Domain temelleri: pay, pazar, mum, zaman dilimi, fiyat adımı, fiyat limiti (içe yuvarlama), seans takvimi (tam/yarım gün), ISaat | T01 | Fiyat adımı tablosunun her sınırı, Yıldız/Ana/Alt limitleri, seans saatleri testli | Orta | [ ] | [ ] | [ ] | [ ] |
+| T03 | Mum toplayıcı: 5 dk'dan saatlik mum, açılış/kapanış seansı fiyatlarının ilk/son muma katılması, geç ve eksik mum | T02 | Örnek gün testlerinde saatlik mumlar elle hesaplananla aynı | Orta | [ ] | [ ] | [ ] | [ ] |
+| T04 | Göstergeler: EMA 50/100/200, RSI 14 (Wilder), MACD 12-26-9, ATR 14, hacim ortalaması; ısınma | T02 | Bilinen referans değerlerle eşleşme (tolerans belgelenir); ısınma testleri | Orta | [ ] | [ ] | [ ] | [ ] |
+| T05 | Pivot bulucu; çekiç, yutan boğa/ayı, sabah/akşam yıldızı | T04 | Her formasyon için en az 2 bulur, 2 bulmaz testi; geleceğe bakmama testi | Orta | [ ] | [ ] | [ ] | [ ] |
+| T06 | İkili dip/tepe, direnç kırılımı, ters OBO, boğa bayrağı, yükselen üçgen; hedef, geçersizlik, çizim noktaları | T05 | Her formasyon için bulur/bulmaz ve başarısız kırılım testi | Yüksek | [ ] | [ ] | [ ] | [ ] |
+| T07 | Uyarı puanlayıcı (bileşenler, üst dilim, günlük ölçek), geçerlilik, bekleme, birden çok tetik, genel durum özeti | T06 | 59/60 eşiği, RSI > 70, ısınmamış tetik, üst dilimde kapanmamış mum senaryoları | Orta | [ ] | [ ] | [ ] | [ ] |
+| T08 | Veritabanı: EF Core modeli, migration, RLS (kullanıcı/hesap), mum tablosu aylık bölümleme, kısıtlı uygulama kullanıcısı | T01 | Kullanıcıda PostgreSQL'de migration; RLS yalıtım testi geçiyor | Orta | [ ] | [ ] | [ ] | [ ] |
+| T09 | Veri: IPiyasaVerisi portu, yapay veri üreticisi, CSV içe aktarma (biçim doğrulama, düzeltilmiş fiyat işareti), ilk geçmiş yükleme | T03, T08 | Hatalı CSV reddediliyor; örnek dosya içe aktarılıyor | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T10 | Arka plan servisi: mum paketi → analiz → uyarı → outbox; yeniden başlatmada devam; sağlık kaydı | T07, T09 | Sanal saatle tam gün birkaç saniyede; yeniden başlatma testi | Orta | [ ] | [ ] | [ ] | [ ] |
+| T11 | API: tek kullanıcı girişi + iki adımlı doğrulama (TOTP), /api/v1 uç noktaları, OpenAPI, SignalR hub, LISTEN/NOTIFY | T10 | API entegrasyon testleri; yetkisiz istek reddi; sırlar log'da yok | Yüksek | [ ] | [ ] | [ ] | [ ] |
+| T12 | Contracts, Ui, Web: giriş, izleme listesi, uyarı listesi, hisse grafiği (3 dilim, göstergeler, formasyon ve uyarı işaretleri), PWA, telefon genişliği | T11 | Bileşen testleri; kullanıcı ekranları masaüstü ve telefonda kontrol eder | Orta | [ ] | [ ] | [ ] | [ ] |
+| T13 | Bildirimler: Web Push (servis çalışanı, VAPID), e-posta (SMTP sırrı kasada), profil tercihleri, tekrar engeli, Demo'da dış kanal yok | T11, T12 | Kanal başına test; Demo uyarısının dış kanala gitmediği test | Orta | [ ] | [ ] | [ ] | [ ] |
+| T14 | Demo: oturum, kullanıcının girdiği sanal tutar, 7 gün sınırı (sahibe sınırsız), sanal aracı kurum (kayma, komisyon, fiyat adımı) | T08, T10 | Süre dolunca durma, sonuçların saklanması testleri | Orta | [ ] | [ ] | [ ] | [ ] |
+| T15 | Risk motoru: R-01–R-15, sabit uygulama sırası, risk kapısı ve ret gerekçeleri; piyasa filtreleri (ilk 15 dk, 17:30/17:45, yarım gün, tavan, tedbir, likidite, pazar, devre kesici) | T14 | Her kural için geçer ve reddeder testi; dokümandaki örnek gün birebir | Yüksek | [ ] | [ ] | [ ] | [ ] |
+| T16 | İşlem takibi ekranları: Demo paneli, hisse bazında alış/satış/kâr-zarar ve tetikleyen uyarı, risk olayları | T12, T15 | Kullanıcı ekranları kontrol eder | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T17 | Uyarı başarısı raporu: ilk hedef mi stop mu, isabet, ortalama getiri, beklenen değer; hisse/dilim/tetik/puan bazında | T10 | Bilinen fiyat dizileriyle rapor testleri | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T18 | Bakım: saklama süreleri, gece pg_dump (14 yedek), log 90 gün | T10 | Sanal saatle bakım testi; yedeğin geri yüklenebildiği kullanıcıda denenir | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T19 | Gerçek veri adaptörü: aracı kurum API'si (veri, tedbir, pazar, sıra durumu) | T09, Q-001 | Kurum belgesine göre; gerçek veriyle bir gün | Yüksek | [ ] | [ ] | [ ] | [ ] |
+| T20 | Uçtan uca: tam gün, yarım gün, devre kesici ve yeniden başlatma senaryoları; 50 hisse < 5 sn; yerel kurulum rehberi | T13–T18 | Uçtan uca testler; kullanıcı rehberle kendi bilgisayarında çalıştırır | Orta | [ ] | [ ] | [ ] | [ ] |
+| T21 | Git kapanışı: commit-only, yama teslimi, kullanıcı onayı | T01-T20 | `git status` temiz, makbuz, kullanıcı `git log` eşleşmesi | Düşük | [ ] | [ ] | [ ] | [ ] |
+
+## D Kanıt Planı
+| Task | D-Min (zorunlu) | D-Plus önerisi | D-Plus kararı |
+|---|---|---|---|
+| T01 | `dotnet build` + mimari test çıktısı | CI iş akışı taslağı | Kod GitHub'a gidince |
+| T04 | Referans değer testleri | Bir piyasa ekranıyla elle karşılaştırma | Kullanıcı |
+| T06 | Bulur/bulmaz testleri | Grafik üstünde örnek tespit görüntüleri | Kullanıcı |
+| T08 | RLS yalıtım testi kullanıcı PostgreSQL'inde | Yedekten geri yükleme | T18'de |
+| T15 | Her R kuralı için iki test + örnek gün | Rastgele gün üreticisiyle sınır aşılmama testi | Önerilir |
+| T20 | Uçtan uca testler + kullanıcıda çalıştırma | — | — |
+
+## Task Detayları
+Her task'ın ayrıntılı alt adımları task başlarken `bitsoto-feature` akışıyla yazılır; kurallar analiz dokümanının ilgili bölümündedir (Formasyon tanımları, Uyarı kuralının ayrıntıları, Piyasa kuralları, Risk ve para yönetimi, Teknik analiz).
+
+## Doğrulama Kapısı
+- Her task: `dotnet build` uyarısız, `dotnet test` geçer, validator ve kb-audit temiz, pre-commit geçer.
+- Her task kullanıcıya yama dosyasıyla teslim edilir; kullanıcı kendi bilgisayarında build ve testleri çalıştırır; T kutusu kullanıcı onayıyla işaretlenir.
+- Kod yalnız yerelde; merge/push kullanıcı onayıyla.
+
+## Riskler ve Açık Sorular
+- Q-001 (aracı kurum) ertelendi: T19 ve gerçek veriyle uyarı başarısı ölçümü bekler.
+- Q-006 (çalışma yeri), Q-012 (SMS): 1. fazı engellemez.
+- Kullanıcının bilgisayarında PostgreSQL 17 kurulumu T08'den önce doğrulanmalı.
+- Gösterge ve formasyon eşikleri ilk tahmindir (GAP-001); T17 raporuyla ayarlanır.

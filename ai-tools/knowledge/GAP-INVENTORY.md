@@ -4,7 +4,7 @@ source_paths:
   - ai-tools/rules/trading-domain-rules.md
   - ai-tools/strategy/bitsoto-platform/07-open-questions.md
 owner: product-owner
-last_verified_commit: e35e03f
+last_verified_commit: 1c0f198
 last_verified_at: 2026-11-29
 staleness_policy: update-when-source-path-changes
 ---

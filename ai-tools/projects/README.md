@@ -16,6 +16,7 @@ Sütunlar: ID · Proje · Açılış · Workstream · İlerleme · Öncelik · S
 
 | ID | Proje | Açılış | Workstream | İlerleme | Öncelik | Sıra | Ana Task | Sonraki Adım | Detay |
 |---|---|---|---|---|---|---|---|---|---|
+| PRJ-0003 | 1. faz: analiz, uyarı, grafik ve Demo | 2026-11-29 | development | Tasks: 0/21 | P1 | 3 | DEV-0001 | Kullanıcı planı onaylar; T01 çözüm iskeleti | [defter](PRJ-0003-faz1-analiz-uyari-demo/README.md) |
 
 ## Blocked
 
