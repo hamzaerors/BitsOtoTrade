@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\BitsOtoTrade.Ui\BitsOtoTrade.Ui.csproj" />
+    <ProjectReference Include="..\BitsOtoTrade.Contracts\BitsOtoTrade.Contracts.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+  </PropertyGroup>
+
+</Project>

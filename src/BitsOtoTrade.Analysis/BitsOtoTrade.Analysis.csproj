@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\BitsOtoTrade.Domain\BitsOtoTrade.Domain.csproj" />
+  </ItemGroup>
+
+  </Project>

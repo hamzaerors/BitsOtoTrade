@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk.Worker">
+
+  <PropertyGroup>
+    <UserSecretsId>dotnet-BitsOtoTrade.Worker-abfc5766-9ed3-4692-a7a7-244aff07e372</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.15" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\BitsOtoTrade.Application\BitsOtoTrade.Application.csproj" />
+    <ProjectReference Include="..\BitsOtoTrade.Infrastructure\BitsOtoTrade.Infrastructure.csproj" />
+    <ProjectReference Include="..\BitsOtoTrade.Adapters.Simulation\BitsOtoTrade.Adapters.Simulation.csproj" />
+    <ProjectReference Include="..\BitsOtoTrade.Adapters.Notifications\BitsOtoTrade.Adapters.Notifications.csproj" />
+  </ItemGroup>
+</Project>

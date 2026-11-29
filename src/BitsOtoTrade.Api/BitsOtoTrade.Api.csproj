@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="..\BitsOtoTrade.Application\BitsOtoTrade.Application.csproj" />
+    <ProjectReference Include="..\BitsOtoTrade.Infrastructure\BitsOtoTrade.Infrastructure.csproj" />
+    <ProjectReference Include="..\BitsOtoTrade.Contracts\BitsOtoTrade.Contracts.csproj" />
+  </ItemGroup>
+
+  </Project>
