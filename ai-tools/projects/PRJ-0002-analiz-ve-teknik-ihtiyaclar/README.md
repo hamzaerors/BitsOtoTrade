@@ -3,7 +3,7 @@
 ## Proje Hafızası
 - ID: `PRJ-0002` | Ana Task: `KB-0004` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `knowledge`
 - Created / Updated: `2026-11-29 17:40` / `2026-11-29 17:40`. Owner: `product-owner`
-- İlerleme: `Tasks: 7/13`
+- İlerleme: `Tasks: 10/13`
 - 2026-11-29: Açık sorular karara bağlandı (K-006–K-013). Gözden geçirmede 20 öneri dokümana eklendi, kullanıcı kabulü bekliyor.
 - 2026-11-29 (kullanıcı): Kodlamadan önce analiz dokümanı ayrıntılandırılacak, sonra teknik ihtiyaçlar belirlenecek.
 - 2026-11-29 (kullanıcı): Kapsam değişti: 1. faz analiz/uyarı/grafik/Demo, 2. faz otomatik al-sat; 10 madde dokümana işlendi, eski 20 öneri geri çekildi, 8 yeni analiz önerisi eklendi.
@@ -43,9 +43,9 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 | T05 | Depo senkronu: açık sorular, kararlar, yol haritası | T04 | Pano yeni kapsamı gösteriyor | Düşük | [x] | [x] | [x] | [x] |
 | T06 | Depo senkronu: amaç, strateji, yetenek haritası, trading kuralı, sözlük | T03 | Validator ve kb-audit temiz | Orta | [x] | [x] | [x] | [x] |
 | T07 | BIST seans saatleri ve fiyat limitlerini resmi kaynaktan doğrulama | T03 | Dokümanda kaynak bağlantısıyla; öneriler Q-014 | Orta | [x] | [x] | [x] | [x] |
-| T08 | 11 formasyonun kesin tanımı | T03 | Her formasyon için kural, parametre, güven puanı, çizim noktaları | Orta | [x] | [ ] | [x] | [x] |
-| T09 | Uyarı kuralının ince ayrıntıları: RSI uyumsuzluğu, hacimli kapanış, ısınma | T03 | Dokümanda tanım ve örnek | Düşük | [x] | [ ] | [x] | [x] |
-| T10 | Veri saklama süreleri (mumlar, uyarılar, işlemler, loglar) | T03 | Dokümanda tablo | Düşük | [x] | [ ] | [x] | [x] |
+| T08 | 11 formasyonun kesin tanımı | T03 | Her formasyon için kural, parametre, güven puanı, çizim noktaları | Orta | [x] | [x] | [x] | [x] |
+| T09 | Uyarı kuralının ince ayrıntıları: RSI uyumsuzluğu, hacimli kapanış, ısınma | T03 | Dokümanda tanım ve örnek | Düşük | [x] | [x] | [x] | [x] |
+| T10 | Veri saklama süreleri (mumlar, uyarılar, işlemler, loglar) | T03 | Dokümanda tablo | Düşük | [x] | [x] | [x] | [x] |
 | T11 | Mimari çizimin güncellenmesi (analiz motoru, uyarı, bildirim kanalları, Demo) | T03 | Çizim dokümanda | Düşük | [ ] | [ ] | [ ] | [ ] |
 | T12 | Teknik analiz: bileşenler, veri modeli, kütüphaneler, veri kaynağı arayüzü, altyapı | T07-T11 | Dokümanda bölüm; kullanıcı onayı | Orta | [ ] | [ ] | [ ] | [ ] |
 | T13 | 1. faz task planı (PRJ-0003) | T12 | Defter onaylı (T kutusu) | Düşük | [ ] | [ ] | [ ] | [ ] |
@@ -58,3 +58,4 @@ Analiz dokümanının "Ayrıntılandırılacak konular" bölümleri, teknik ihti
 - 2026-11-29: T07 BIST doğrulaması Pay Piyasası Prosedürü (rev. 54, 21/09/2026) ile yapıldı: seans saatleri doğru; fiyat limiti dokümanda yanlıştı (±%10 değil, pazara göre %20/%15/%10), düzeltildi; devre kesici ve pazar filtresi öneri olarak eklendi (Q-014). Kaynak: `knowledge/domain/bist-piyasa-kurallari.md`.
 - 2026-11-29 (kullanıcı): "önerileri ve görevleri onaylıyorum": T05, T06, T07 onaylandı; Q-014 kapandı (K-024).
 - 2026-11-29: T08 (11 formasyon: ortak kurallar, pivot, kural, tamamlanma, hedef, çizim noktaları, güven puanı), T09 (uyarı bileşenlerinin puan dağılımı, RSI uyumsuzluğu, hacimli kapanış, üst dilim, ısınma) ve T10 (veri saklama) dokümana yazıldı; kullanıcı onayı bekliyor.
+- 2026-11-29 (kullanıcı): T08–T10 onaylandı ("onaylıyorum").
