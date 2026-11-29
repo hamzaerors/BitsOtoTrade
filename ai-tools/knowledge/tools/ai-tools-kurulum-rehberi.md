@@ -3,7 +3,7 @@ source_paths:
   - ai-tools/AGENTS.md
   - ai-tools/README.md
 owner: architect
-last_verified_commit: <ilk commit sonrası doldurulacak>
+last_verified_commit: eadfe12
 last_verified_at: 2026-11-29
 staleness_policy: reverify-on-authority-or-source-change
 ---
@@ -161,6 +161,7 @@ Planlanan modüller: `domain-risk`, `patterns`, `engine`, `broker-adapters`, `pe
 | Bakım scriptleri | `py -3 -B -m unittest discover -s ai-tools\scripts\maintenance\tests -p "test_*.py"` |
 | `src\**` | `dotnet build` + `dotnet test` + `py -3 ai-tools\scripts\kb\kb-impact.py` |
 | `ai-tools\knowledge\**` | `py -3 ai-tools\scripts\kb\kb-audit.py` |
+| `ai-tools\scripts\kb\**` | `py -3 -B -m unittest discover -s ai-tools\scripts\kb\tests -p "test_*.py"` |
 | Her commit | `ai-tools\git-hooks\pre-commit` (geçici dosya + kırmızı çizgi taraması) |
 
 Ön koşul: Python 3.12 (`winget install Python.Python.3.12`), .NET 10 SDK, Git, PostgreSQL 17.
@@ -174,7 +175,7 @@ Her aşamanın sonunda durulur, yazılanlar özetlenir ve devam için onay alın
 | 1 | `ai-tools\` iskeleti, `README.md`, kök `AGENTS.md` + `CLAUDE.md`, `ai-tools\AGENTS.md`, `.gitignore` | Tamam |
 | 2 | `rules\INDEX.md`, 11 kural dosyası, rol tablosu | Tamam |
 | 3 | 7 çekirdek skill, `registry.yaml`, keşif bağlantıları (`setup.ps1`), skill sözleşmesi | Tamam |
-| 4 | `knowledge\INDEX.md`, `kb-slice.py`, mimari ve sözlük, `kb-impact.py`, `kb-audit.py` | Onay bekliyor |
+| 4 | `knowledge\INDEX.md`, `kb-slice.py`, mimari ve sözlük, boşluk envanteri, `kb-impact.py`, `kb-audit.py` ve birim testleri | Tamam |
 | 5 | `strategy\bitsoto-platform\01-08`, `backlog\`, `projects\`, plan biçimi | Onay bekliyor |
 | 6 | Validator, birim testler, davranış senaryoları, bağlam bütçesi, pre-commit | Onay bekliyor |
 | 7 | Çok oturumlu çalışma | Kurulmayacak |
