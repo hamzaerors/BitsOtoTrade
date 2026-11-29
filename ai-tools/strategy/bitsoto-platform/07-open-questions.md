@@ -15,9 +15,11 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 
 | ID | Soru | Neyi engelliyor | Durum |
 |---|---|---|---|
-| Q-001 | Aracı kurumun adı ve API belgesi (emir, pozisyon sorgu, istemci emir kimliği, bekleyen stop, komisyon, gerçek zamanlı veri) | G-10, R-09, yol haritası 8–9 | Kısmen yanıtlandı (2026-11-29): kurum ve API belli; ad ve belge bekleniyor |
-| Q-006 | Bot (Worker) seans boyunca nerede çalışacak: kendi bilgisayar mı, VPS mi? | Yol haritası 6 (Worker kurulumu) | Ertelendi (kullanıcı, 2026-11-29); kod iki ortamda da çalışacak biçimde yazılır |
-| Q-011 | Ürün olarak başkalarına sunulacaksa yasal çerçeve (SPK, aracı kurum sözleşmeleri, kişisel veri) ve çok kullanıcılı güvenlik gereksinimleri neler? | Yalnız "ürün" aşaması; ilk sürümü engellemez | Yeni (K-013'ten doğdu) |
+| Q-001 | Aracı kurumun adı ve API belgesi (gerçek zamanlı ve geçmiş veri, düzeltilmiş fiyat, tedbirli hisse bilgisi, emir, istemci emir kimliği, bekleyen stop, komisyon) | 1. fazın gerçek veriyle çalışması, 2. faz | Ertelendi (kullanıcı, 2026-11-29); teknik analiz veri kaynağından bağımsız yapılır |
+| Q-006 | Uygulama sürekli nerede çalışacak: kendi bilgisayar mı, sunucu mu? | Kurulum aşaması | Ertelendi (kullanıcı, 2026-11-29); kod iki ortamda da çalışacak biçimde yazılır |
+| Q-011 | Ürün olarak sunulacaksa yasal çerçeve (SPK, veri lisansı, kişisel veri) ve çok kullanıcılı güvenlik | Yalnız ürünleşme | Ertelendi (ürün aşaması) |
+| Q-012 | SMS sağlayıcısı | SMS kanalı | Ertelendi (SMS kanalı devreye alınırken) |
+| Q-013 | Uzman önerisi olarak yazılan kurallar (uyarı üretim kuralı, BIST piyasa kuralları, R-10–R-14) onaylı mı? | Teknik analiz ve task planı | Yeni: kullanıcı onayı bekliyor |
 
 ## Kararlar
 
@@ -28,11 +30,21 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | K-003 | 2026-11-29 | Geliştirme yerelde; merge ve push yalnız kullanıcının açık isteğiyle. Varsayılan kapanış commit-only | Kullanıcı |
 | K-004 | 2026-11-29 | ai-tools yapısı "AI Tools Kurulum Rehberi"ne göre, BitsOtoTrade'e uyarlanarak kurulur; Aşama 7 (çok oturum) kurulmaz | Kullanıcı |
 | K-005 | 2026-11-29 | Önceki Bitsbot kodu kullanılmaz; proje sıfırdan | Kullanıcı ("tüm yapılanları unut") |
-| K-006 | 2026-11-29 | Q-003: Risk varsayılanları olduğu gibi onaylandı: işlemde %70, günlük hedef +%5, koruma −%0,5, kâr kilidi %1 (zirveden en fazla %1 geri verme), stop %1, en fazla 3 pozisyon, asgari güven 0,50. Hedef/koruma arasındaki 10 kat fark bilinçli. Değerler yine hesap başına ayar olarak durur | Kullanıcı |
+| K-006 | 2026-11-29 | Q-003: Risk varsayılanları olduğu gibi onaylandı: işlemde %70, günlük hedef +%5, koruma −%0,5, kâr kilidi %1 (zirveden en fazla %1 geri verme), stop %1, en fazla 3 pozisyon, asgari güven 0,50. Hedef/koruma arasındaki 10 kat fark bilinçli. Değerler yine hesap başına ayar olarak durur **Yerini K-018–K-021 aldı.** | Kullanıcı |
 | K-007 | 2026-11-29 | Q-007: Kod şimdilik yalnız yerelde. Teslim `.patch` + `git am` ile sürer; GitHub'a gönderimi kullanıcı daha sonra kendisi yapacak | Kullanıcı |
-| K-008 | 2026-11-29 | Q-002: Demo önce yapay veriyle (yol haritası 1–7); gerçek veri 8. aşamada bağlanır | Kullanıcı |
+| K-008 | 2026-11-29 | Q-002: Demo önce yapay veriyle (yol haritası 1–7); gerçek veri 8. aşamada bağlanır **Yerini K-016 aldı.** | Kullanıcı |
 | K-009 | 2026-11-29 | Q-004: Formasyon listesi 11: al yönlü çekiç, yutan boğa, sabah yıldızı, ikili dip, direnç kırılımı, ters omuz-baş-omuz, boğa bayrağı, yükselen üçgen kırılımı; sat yönlü (yalnız kapatma) yutan ayı, ikili tepe, akşam yıldızı | Kullanıcı |
-| K-010 | 2026-11-29 | Q-005: Varsayılan hisse evreni BIST 100 (hesap başına değiştirilebilir). Düşük likiditeli hisselerde kayma riski ölçülür | Kullanıcı |
-| K-011 | 2026-11-29 | Q-008: Bildirim kanalı e-posta (SMTP); SMTP kimliği şifreli kasada | Kullanıcı |
+| K-010 | 2026-11-29 | Q-005: Varsayılan hisse evreni BIST 100 (hesap başına değiştirilebilir). Düşük likiditeli hisselerde kayma riski ölçülür **Yerini K-014 aldı** (izleme listesini kullanıcı seçer). | Kullanıcı |
+| K-011 | 2026-11-29 | Q-008: Bildirim kanalı e-posta (SMTP); SMTP kimliği şifreli kasada **K-017 ile genişledi.** | Kullanıcı |
 | K-012 | 2026-11-29 | Q-009: Canlıya geçiş ölçütü: gerçek veriyle en az 20 işlem günü Demo, sıfır koruma çizgisi ihlali, yazılım hatası yok; kâr şartı yok. Başlangıç tutarı canlı aşamada belirlenir | Kullanıcı |
 | K-013 | 2026-11-29 | Q-010: Uzun vadede ürün hedefi var. İlk sürüm tek kullanıcı; mimari çok hesaplı kalır. Ürünleşme öncesi yasal ve güvenlik analizi (Q-011) | Kullanıcı |
+| K-014 | 2026-11-29 | Kapsam değişti. 1. faz: kullanıcının seçtiği hisselerde 5 dk / 1 saat / 1 gün teknik analiz, al/sat uyarısı, grafik ve Demo. 2. faz (1. faz başarılıysa): aracı kurumla otomatik al-sat | Kullanıcı |
+| K-015 | 2026-11-29 | Şimdilik tek kullanıcı; mimari SOLID ilkelerine uygun ve çok kullanıcıya/hesaba genişleyebilir | Kullanıcı |
+| K-016 | 2026-11-29 | Göstergeler: EMA 50/100/200 (günlük ve periyot bazlı, ikisi de ayar), RSI (14; 70/30), MACD (12-26-9), hacim, 11 formasyon. Uyarıların anlamlı olması için 1. fazda gerçek veri gerekir; yapay veri yalnız yazılım testinde | Kullanıcı |
+| K-017 | 2026-11-29 | Uyarılar her zaman ekranda; tarayıcı bildirimi, e-posta ve SMS profilden isteğe bağlı (varsayılan kapalı) | Kullanıcı |
+| K-018 | 2026-11-29 | Kullanıcı yatırım tutarını ve hisse bazında alım oranını belirler; alım, bu oran ile işlem başı risk (%1) hesabının küçüğüyle yapılır | Kullanıcı |
+| K-019 | 2026-11-29 | Kayıp sınırları yatırım tutarı üzerinden: günlük %5 (gün başına göre), toplam %15 (ulaşılan en yüksek tutara göre). Toplam sınırda pozisyonlar satılır, bot durur; yeniden başlatınca zirve sıfırlanır. Para ekleme/çekme zirveyi aynı miktarda düzeltir | Kullanıcı |
+| K-020 | 2026-11-29 | Kâr: hedef %3–5; %3'te koruma çizgisi, sonra zirve − 1 puan; %5'te pozisyonların yarısı satılır, kâr %5'i geçebilir | Kullanıcı |
+| K-021 | 2026-11-29 | Yalnız eldeki hisse satılır; açığa satış yok | Kullanıcı |
+| K-022 | 2026-11-29 | Demo: kullanıcı sanal tutarı girer; son kullanıcıya en fazla 7 gün, sonra yeniden başlatılabilir; sistem sahibine sınır yok; 1. fazda; gerçek hesapla aynı anda çalışabilir, uyarıları yalnız ekranda | Kullanıcı |
+| K-023 | 2026-11-29 | Uyarı üretim kuralı (puanlı, eşik 60), BIST piyasa kuralları (ilk 15 dk alım yok, son alım 17:30, kapanış 17:45, tavan/tedbir/likidite filtreleri, en fazla 50 hisse) ve R-10–R-14 (ATR stop, %1 risk, 4 pozisyon, 10 alım/gün, limit emir) | Uzman önerisi; kullanıcı onayı bekliyor (Q-013) |
