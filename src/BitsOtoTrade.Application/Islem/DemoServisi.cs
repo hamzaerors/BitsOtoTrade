@@ -30,6 +30,13 @@ public sealed class DemoServisi(
     private readonly IslemMotoru _motor = new(ayarlar);
     private readonly ILogger _log = log ?? NullLogger<DemoServisi>.Instance;
 
+    // Paket önbelleği: aynı başlangıçlı mumlar (bir paket) için çalışan oturumlar ve alım oranları bir kez okunur (N-10).
+    private DateTimeOffset? _paket;
+    private IReadOnlyList<AktifDemo> _demolar = [];
+    private readonly Dictionary<Guid, IReadOnlyDictionary<Sembol, decimal?>> _oranlar = [];
+    // Hesabın elde ya da emirde tuttuğu paylar (son kayıttan). İzlenmeyen ve elde olmayan payda hesap hiç açılmaz.
+    private readonly Dictionary<Guid, HashSet<Sembol>> _eldekiler = [];
+
     public RiskAyarlari Ayarlar => _motor.Ayarlar;
 
     /// <summary>Kapanan 5 dakikalık mumu çalışan Demo oturumlarına uygular. Dönen değer işlenen oturum sayısı.</summary>
@@ -38,7 +45,13 @@ public sealed class DemoServisi(
         if (mum.Dilim != ZamanDilimi.BesDakika) return 0;
         if (sonuc.Durum is MumKabulDurumu.Reddedildi or MumKabulDurumu.AyniTekrar or MumKabulDurumu.Duzeltildi) return 0;
         var an = mum.Baslangic.AddMinutes(5);
-        var demolar = await depo.AktifDemolarAsync(iptal);
+        if (_paket != mum.Baslangic)
+        {
+            _paket = mum.Baslangic;
+            _demolar = await depo.AktifDemolarAsync(iptal);
+            _oranlar.Clear();
+        }
+        var demolar = _demolar;
         if (demolar.Count == 0) return 0;
         var (tarih, _) = IstanbulSaati.TarihVeSaat(mum.Baslangic);
         var seans = takvim.Saatler(tarih);
@@ -54,15 +67,19 @@ public sealed class DemoServisi(
                 _log.LogInformation("Demo süresi doldu: hesap {Hesap}", demo.HesapId);
                 continue;
             }
-            var oranlar = await depo.AlimOranlariAsync(demo.HesapId, iptal);
+            if (!_oranlar.TryGetValue(demo.HesapId, out var oranlar))
+                _oranlar[demo.HesapId] = oranlar = await depo.AlimOranlariAsync(demo.HesapId, iptal);
             var izleniyor = oranlar.TryGetValue(mum.Sembol, out var oran);
+            if (!izleniyor && _eldekiler.TryGetValue(demo.HesapId, out var elde) && !elde.Contains(mum.Sembol)) continue;
             await depo.GuncelleAsync(demo.HesapId, (_, d) =>
             {
+                _eldekiler[demo.HesapId] = Eldekiler(d);
                 // İzleme listesinden çıkarılmış olsa da elde ya da emirde olan pay işlenmeye devam eder (stop, gün sonu).
                 if (!izleniyor && !d.Pozisyonlar.ContainsKey(mum.Sembol) && d.Bekleyenler.All(e => e.Sembol != mum.Sembol)) return null;
                 var dolumlar = kurum.Doldur(d, mum, baglam.Bilgi.Sira, baglam.Bilgi.Limit);
                 foreach (var g in dolumlar) _motor.Gerceklesti(d, g);
                 var r = _motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null));
+                _eldekiler[demo.HesapId] = Eldekiler(d);
                 return new IslemKaydi(dolumlar, r.Olaylar);
             }, iptal);
             islenen++;
@@ -77,6 +94,8 @@ public sealed class DemoServisi(
             if (DemoKurallari.SuresiDoldu(d.BitisSiniri, an))
                 await depo.OturumuBitirAsync(d.HesapId, "süre doldu (7 gün)", an, Ayarlar, iptal);
     }
+
+    private static HashSet<Sembol> Eldekiler(HesapDurumu d) => [.. d.Pozisyonlar.Keys, .. d.Bekleyenler.Select(e => e.Sembol)];
 
     private sealed record Baglam(PayBilgisi Bilgi, IReadOnlyList<UyariGirdisi> Uyarilar, UstTrend Trend);
 

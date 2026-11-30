@@ -1,0 +1,85 @@
+# Yerel Kurulum Rehberi (Windows)
+
+Bu rehber BitsOtoTrade'i kendi bilgisayarınızda sıfırdan kurar, testleri çalıştırır ve paneli açar. Ayrıntılı açıklamalar
+`README.md` içindedir. Şu an piyasa verisi **yapaydır** (aracı kurum seçilince gerçek veri bağlanacak, Q-001); ekranda
+"yapay veri" etiketi görünür. Demo sanal parayla çalışır, gerçek emir göndermez.
+
+Parolaları ve anahtarları yalnız komut sorduğunda ya da user-secrets'a yazın; bu dosyaya, repoya ve sohbete yazmayın.
+
+## 1. Gerekenler
+
+- .NET 10 SDK (`dotnet --version` 10.0.x)
+- PostgreSQL 17 (kurulumda `postgres` yönetici parolasını siz belirlersiniz)
+- PowerShell 7 (`pwsh`), yedek betikleri için
+- Git
+
+## 2. Kodu alın
+
+```powershell
+$KOK = "C:\Özel Projeler\OtoTrade"      # kendi klasörünüz
+git clone -b gelistirme https://github.com/hamzaerors/BitsOtoTrade.git $KOK
+cd $KOK
+dotnet build BitsOtoTrade.slnx
+```
+
+## 3. Veritabanı (bir kez)
+
+```powershell
+psql -U postgres -f src\BitsOtoTrade.Infrastructure\Veri\Kurulum\roller.sql
+psql -U postgres -c "\password bitsoto_sahip"
+psql -U postgres -c "\password bitsoto_uygulama"
+dotnet tool restore
+$env:BITSOTO_DB = "Host=localhost;Database=bitsoto;Username=bitsoto_sahip;Password=<sahip parolası>"
+dotnet ef database update -p src\BitsOtoTrade.Infrastructure
+```
+
+## 4. Testler
+
+```powershell
+$env:BITSOTO_TEST_DB = "Host=localhost;Database=bitsoto;Username=bitsoto_uygulama;Password=<uygulama parolası>"
+$env:BITSOTO_TEST_DB_SAHIP = $env:BITSOTO_DB
+dotnet test BitsOtoTrade.slnx
+```
+
+Beklenen (bu rehberin yazıldığı commit): **birim 306, entegrasyon 47 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
+testleri "Skipped" görünür; atlanan test geçmiş sayılmaz. Entegrasyon testleri `bitsoto` veritabanına test kullanıcıları ve
+yapay mumlar yazar; gerçek kullanımdan önce isterseniz veritabanını silip 3. adımı yeniden yapın.
+
+## 5. Ayarlar (user-secrets, repoda değil)
+
+```powershell
+$UYG = "Host=localhost;Database=bitsoto;Username=bitsoto_uygulama;Password=<uygulama parolası>"
+dotnet user-secrets --project src\BitsOtoTrade.Worker set "ConnectionStrings:BitsOto" $UYG
+dotnet user-secrets --project src\BitsOtoTrade.Api set "ConnectionStrings:BitsOto" $UYG
+dotnet user-secrets --project src\BitsOtoTrade.Api set "Kurulum:Anahtar" "<rastgele, yalnız ilk kullanıcı için>"
+```
+
+Tatil ve yarım günler (arife) `src\BitsOtoTrade.Worker\appsettings.json` ve `src\BitsOtoTrade.Api\appsettings.json` içindeki
+`Seans:Tatiller` ve `Seans:YarimGunler` listelerine Borsa İstanbul duyurusundan girilir (GAP-003). Boşsa her hafta içi tam gün sayılır.
+
+## 6. Çalıştırma (üç pencere)
+
+```powershell
+dotnet run --project src\BitsOtoTrade.Worker                 # analiz, Demo, bildirim, bakım
+dotnet run --project src\BitsOtoTrade.Api --launch-profile http   # http://localhost:5080
+dotnet run --project src\BitsOtoTrade.Web --launch-profile http   # panel: http://localhost:5090
+```
+
+İlk kullanıcı (bir kez): API'ye `POST /api/v1/kurulum/kullanici` (başlık `X-Kurulum-Anahtari`) gönderin; dönen `otpauth://`
+adresini doğrulayıcı uygulamasına ekleyin ve ilk kodla `POST /api/v1/kurulum/totp-onay` yapın (README, "Servisleri çalıştırma").
+Sonra `Kurulum:Anahtar`ı user-secrets'tan silin: `dotnet user-secrets --project src\BitsOtoTrade.Api remove "Kurulum:Anahtar"`.
+
+## 7. Kabul kontrolü (sizin yapacaklarınız)
+
+| # | Adım | Beklenen |
+|---|---|---|
+| 1 | Panelde giriş (e-posta, parola, doğrulayıcı kodu) | Pano açılır; "yapay veri" bandı görünür |
+| 2 | Demo hesabı açın, izleme listesine 3–5 pay ve alım oranı ekleyin | Liste görünür; oranlar toplamı %100'ü aşamaz |
+| 3 | Bir payın sayfası | Grafik, EMA/RSI/MACD, formasyon işaretleri, TradingView atfı |
+| 4 | Üst menüde Demo → "Başlat" | Özet kartları; seans saatinde mumlar geldikçe olaylar ve işlemler |
+| 5 | Üst menüde Uyarı başarısı | Gün sonundan sonra sonuçlanan uyarılar |
+| 6 | Telefonda panel (aynı ağdan, PWA olarak eklenebilir) | Yatay taşma yok |
+| 7 | Yedek: README "Bakım ve yedek" adımları, sonra `geri-yukleme-dene.ps1` | "Geri yükleme başarılı; RLS politikaları yerinde." |
+| 8 | Worker'ı seans içinde durdurup başlatın | Aynı uyarı ikinci kez gelmez; Demo gün başı ve koruma çizgisi değişmez |
+
+Sorun olursa `loglar\bitsoto-worker-yyyyMMdd.log` ve `loglar\bitsoto-api-yyyyMMdd.log` (JSON satır, 90 gün) dosyalarına bakın.

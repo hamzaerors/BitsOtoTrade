@@ -7,10 +7,12 @@ grafik gösteren ve otomatik işlem kurallarını sanal parayla deneyen (Demo) u
 - Mimari ve proje kuralları: `ai-tools/rules/architecture-rules.md`
 - İş planı: `ai-tools/projects/PRJ-0003-faz1-analiz-uyari-demo/README.md`
 
+Sıfırdan kurulum ve kabul kontrolü: [KURULUM.md](KURULUM.md).
+
 ## Derleme ve test (Windows PowerShell)
 
 ```powershell
-cd "C:\Özel Projeler\BitsOtoTrade"
+cd "<repo klasörü>"
 dotnet build BitsOtoTrade.slnx
 dotnet test BitsOtoTrade.slnx
 ```
@@ -22,7 +24,7 @@ Gereken: .NET 10 SDK ve PostgreSQL 17.
 Şifreleri kendiniz belirleyin; repoya ve dosyalara yazmayın.
 
 ```powershell
-cd "C:\Özel Projeler\OtoTrade"
+cd "<repo klasörü>"
 psql -U postgres -f src\BitsOtoTrade.Infrastructure\Veri\Kurulum\roller.sql
 psql -U postgres -c "\password bitsoto_sahip"      # parolayı sorar
 psql -U postgres -c "\password bitsoto_uygulama"
