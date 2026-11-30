@@ -6,4 +6,8 @@
     <ProjectReference Include="..\BitsOtoTrade.Contracts\BitsOtoTrade.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+  </ItemGroup>
+
   </Project>

@@ -9,7 +9,8 @@ namespace BitsOtoTrade.Infrastructure.Veri;
 /// </summary>
 internal sealed class KapsamKesicisi(HesapKapsami kapsam) : DbConnectionInterceptor
 {
-    private const string Sql = "SELECT set_config('app.hesap_kapsami', @kapsam, false)";
+    private const string Sql = "SELECT set_config('app.hesap_kapsami', @kapsam, false), " +
+        "set_config('app.kullanici_kapsami', @kullanici, false), set_config('app.giris_kapsami', @giris, false)";
 
     public override void ConnectionOpened(DbConnection connection, ConnectionEndEventData eventData)
     {
@@ -27,10 +28,13 @@ internal sealed class KapsamKesicisi(HesapKapsami kapsam) : DbConnectionIntercep
     {
         var komut = baglanti.CreateCommand();
         komut.CommandText = Sql;
-        var p = komut.CreateParameter();
-        p.ParameterName = "kapsam";
-        p.Value = kapsam.AyarDegeri;
-        komut.Parameters.Add(p);
+        foreach (var (ad, deger) in new[] { ("kapsam", kapsam.AyarDegeri), ("kullanici", kapsam.Kullanici?.ToString() ?? ""), ("giris", kapsam.GirisEPosta ?? "") })
+        {
+            var p = komut.CreateParameter();
+            p.ParameterName = ad;
+            p.Value = deger;
+            komut.Parameters.Add(p);
+        }
         return komut;
     }
 }

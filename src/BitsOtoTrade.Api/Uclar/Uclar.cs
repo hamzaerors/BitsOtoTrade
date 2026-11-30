@@ -1,0 +1,175 @@
+using System.Security.Claims;
+using BitsOtoTrade.Analysis.Formasyonlar;
+using BitsOtoTrade.Analysis.Uyarilar;
+using BitsOtoTrade.Api.Guvenlik;
+using BitsOtoTrade.Application.Analiz;
+using BitsOtoTrade.Application.Veri;
+using BitsOtoTrade.Application.Zaman;
+using BitsOtoTrade.Contracts;
+using BitsOtoTrade.Domain.Piyasa;
+using BitsOtoTrade.Domain.Seans;
+using BitsOtoTrade.Infrastructure.Depolar;
+using BitsOtoTrade.Infrastructure.Veri.Kayitlar;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.BearerToken;
+using Microsoft.Extensions.Options;
+
+namespace BitsOtoTrade.Api.Uclar;
+
+/// <summary>/api/v1 uçları. İstemciler yalnız bunları kullanır; veritabanına ya da motora doğrudan erişmez (K-025).</summary>
+public static class Uclar
+{
+    public const string CerezSemasi = "Cerez";
+    public const string BelirtecSemasi = "Belirtec";
+    public const string GirisSiniri = "giris";
+
+    public static void Esle(WebApplication app)
+    {
+        var v1 = app.MapGroup("/api/v1");
+        v1.MapGet("/saglik", () => new SaglikYaniti("hazir", "v1")).AllowAnonymous();
+
+        // ---- Kurulum ve oturum (hız sınırlı) ----
+        var acik = v1.MapGroup("").AllowAnonymous().RequireRateLimiting(GirisSiniri);
+        acik.MapPost("/kurulum/kullanici", KurulumAsync);
+        acik.MapPost("/kurulum/totp-onay", TotpOnayAsync);
+        acik.MapPost("/oturum/giris", GirisAsync);
+        acik.MapPost("/oturum/yenile", YenileAsync);
+
+        // ---- Oturum gerektirenler ----
+        var k = v1.MapGroup("").RequireAuthorization();
+        k.MapPost("/oturum/cikis", async (HttpContext h) => { await h.SignOutAsync(CerezSemasi); return Results.NoContent(); });
+        k.MapGet("/kullanici/ben", async (ClaimsPrincipal p, KimlikDeposu d, CancellationToken c) =>
+            await d.KullaniciAsync(p.KullaniciId(), c) is { } u ? Results.Ok(new KullaniciYaniti(u.Id, u.Ad, u.EPosta)) : Results.NotFound());
+
+        k.MapGet("/hesaplar", async (ClaimsPrincipal p, HesapDeposu d, CancellationToken c) =>
+            (await d.KullanicininHesaplariAsync(p.KullaniciId(), c)).Select(Donusum.Hesap));
+        k.MapPost("/hesaplar", HesapAcAsync);
+        k.MapGet("/hesaplar/{hesapId:guid}/izleme", async (Guid hesapId, ClaimsPrincipal p, HesapDeposu d, CancellationToken c) =>
+            await SahipMi(p, hesapId, d, c)
+                ? Results.Ok((await d.IzlemeListesiAsync(hesapId, c)).Select(i => new IzlemeYaniti(i.Sembol, i.AlimOrani, i.Eklenme)))
+                : Results.NotFound());
+        k.MapPut("/hesaplar/{hesapId:guid}/izleme/{sembol}", IzlemeyeEkleAsync);
+        k.MapDelete("/hesaplar/{hesapId:guid}/izleme/{sembol}", async (Guid hesapId, string sembol, ClaimsPrincipal p, HesapDeposu d, CancellationToken c) =>
+        {
+            if (!await SahipMi(p, hesapId, d, c) || !SembolMu(sembol, out var s)) return Results.NotFound();
+            await d.IzlemedenCikarAsync(hesapId, s, c);
+            return Results.NoContent();
+        });
+
+        k.MapGet("/paylar/{sembol}/mumlar", MumlarAsync);
+        k.MapGet("/paylar/{sembol}/formasyonlar", FormasyonlarAsync);
+        k.MapGet("/paylar/{sembol}/ozet", OzetAsync);
+        k.MapGet("/uyarilar", UyarilarAsync);
+        k.MapGet("/servis", ServisAsync);
+    }
+
+    private static async Task<IResult> KurulumAsync(KurulumIstegi istek, HttpRequest h, KimlikServisi kimlik, CancellationToken c)
+    {
+        if (!kimlik.KurulumAnahtariDogruMu(h.Headers["X-Kurulum-Anahtari"])) return Results.NotFound();
+        try { return Results.Ok(await kimlik.KullaniciKurAsync(istek, c)); }
+        catch (KimlikHatasi e) { return Results.BadRequest(new HataYaniti(e.Message)); }
+        catch (Microsoft.EntityFrameworkCore.DbUpdateException) { return Results.Conflict(new HataYaniti("Bu e-posta zaten kayıtlı.")); }
+    }
+
+    private static async Task<IResult> TotpOnayAsync(TotpOnayIstegi istek, KimlikServisi kimlik, CancellationToken c)
+    {
+        try { await kimlik.TotpOnaylaAsync(istek, c); return Results.NoContent(); }
+        catch (KimlikHatasi e) { return Results.Json(new HataYaniti(e.Message), statusCode: StatusCodes.Status401Unauthorized); }
+    }
+
+    private static async Task<IResult> GirisAsync(GirisIstegi istek, KimlikServisi kimlik, CancellationToken c)
+    {
+        var k = await kimlik.DogrulaAsync(istek.EPosta, istek.Parola, istek.Kod, onayGerekli: true, c);
+        if (k is null) return Results.Json(new HataYaniti("E-posta, parola ya da kod hatalı."), statusCode: StatusCodes.Status401Unauthorized);
+        var sema = istek.Istemci == "mobil" ? BelirtecSemasi : CerezSemasi;
+        return Results.SignIn(KimlikServisi.Kimlik(k, sema), authenticationScheme: sema);
+    }
+
+    /// <summary>Mobil yenileme belirteci: geçerliyse ve kullanıcı hâlâ etkinse yeni erişim belirteci verilir.</summary>
+    private static async Task<IResult> YenileAsync(YenilemeIstegi istek, IOptionsMonitor<BearerTokenOptions> secenek, KimlikDeposu d, ISaat saat, CancellationToken c)
+    {
+        var bilet = secenek.Get(BelirtecSemasi).RefreshTokenProtector.Unprotect(istek.YenilemeBelirteci);
+        if (bilet?.Properties.ExpiresUtc is not { } bitis || bitis < saat.SimdiUtc || bilet.Principal.Identity?.IsAuthenticated != true)
+            return Results.Challenge(authenticationSchemes: [BelirtecSemasi]);
+        var kullanici = await d.KullaniciAsync(bilet.Principal.KullaniciId(), c);
+        if (kullanici is null || !kullanici.TotpOnayli) return Results.Challenge(authenticationSchemes: [BelirtecSemasi]);
+        return Results.SignIn(KimlikServisi.Kimlik(kullanici, BelirtecSemasi), authenticationScheme: BelirtecSemasi);
+    }
+
+    private static async Task<IResult> HesapAcAsync(HesapIstegi istek, ClaimsPrincipal p, HesapDeposu d, ISaat saat, CancellationToken c)
+    {
+        // Kırmızı çizgi 1: gerçek hesap 2. fazdadır ve açılması kullanıcının ayrı onayını ister; API'den açılmaz.
+        if (istek.Tur != "demo") return Results.BadRequest(new HataYaniti("Şimdilik yalnız Demo hesap açılabilir (gerçek hesap 2. fazda)."));
+        if (istek.YatirimTutari <= 0) return Results.BadRequest(new HataYaniti("Yatırım tutarı pozitif olmalı."));
+        var id = await d.HesapOlusturAsync(p.KullaniciId(), istek.Ad, HesapTuru.Demo, istek.YatirimTutari, saat.SimdiUtc, c);
+        return Results.Created($"/api/v1/hesaplar/{id}", Donusum.Hesap((await d.HesapAsync(id, c))!));
+    }
+
+    private static async Task<IResult> IzlemeyeEkleAsync(Guid hesapId, string sembol, IzlemeIstegi istek, ClaimsPrincipal p, HesapDeposu d, ISaat saat, CancellationToken c)
+    {
+        if (!await SahipMi(p, hesapId, d, c)) return Results.NotFound();
+        if (!SembolMu(sembol, out var s)) return Results.BadRequest(new HataYaniti("Geçersiz pay kodu."));
+        try
+        {
+            await d.IzlemeyeEkleAsync(hesapId, s, istek.AlimOrani, saat.SimdiUtc, c);
+            return Results.NoContent();
+        }
+        catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
+        {
+            return Results.BadRequest(new HataYaniti(e.Message));
+        }
+    }
+
+    private static async Task<IResult> MumlarAsync(string sembol, string? dilim, int? adet, IMumDeposu d, ISaat saat, CancellationToken c)
+    {
+        if (!SembolMu(sembol, out var s) || Donusum.Dilim(dilim) is not { } z) return Results.BadRequest(new HataYaniti("Geçersiz pay ya da dilim."));
+        var mumlar = await d.SonMumlarAsync(s, z, Math.Clamp(adet ?? 300, 1, 1000), saat.SimdiUtc, c);
+        return Results.Ok(mumlar.Select(Donusum.Mum));
+    }
+
+    private static async Task<IResult> FormasyonlarAsync(string sembol, string? dilim, int? gun, FormasyonDeposu d, ISaat saat, CancellationToken c)
+    {
+        if (!SembolMu(sembol, out var s) || Donusum.Dilim(dilim) is not { } z) return Results.BadRequest(new HataYaniti("Geçersiz pay ya da dilim."));
+        var kayitlar = await d.OkuAsync(s, z, saat.SimdiUtc.AddDays(-Math.Clamp(gun ?? 5, 1, 365)), c);
+        return Results.Ok(kayitlar.Select(Donusum.Formasyon));
+    }
+
+    private static async Task<IResult> OzetAsync(string sembol, string? dilim, IMumDeposu d, ISaat saat, IConfiguration ayar, CancellationToken c)
+    {
+        if (!SembolMu(sembol, out var s) || Donusum.Dilim(dilim ?? "1g") is not { } z) return Results.BadRequest(new HataYaniti("Geçersiz pay ya da dilim."));
+        var mumlar = await d.SonMumlarAsync(s, z, AnalizDongusu.GecmisMumSayisi, saat.SimdiUtc, c);
+        if (mumlar.Count == 0) return Results.NotFound();
+        var o = GenelDurumOzeti.Hesapla(new AnalizSerisi(mumlar), FormasyonTarayici.Tumu());
+        return Results.Ok(new GenelDurumYaniti(s.Kod, Donusum.Dilim(z), o.Trend.ToString(), o.Fiyat, o.Ema50, o.Ema100, o.Ema200,
+            o.Rsi, o.RsiBolgesi, o.MacdSinyalUstunde, o.HacimKati, (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
+    }
+
+    private static async Task<IResult> UyarilarAsync(int? adet, ClaimsPrincipal p, HesapDeposu h, UyariDeposu u, CancellationToken c)
+    {
+        var semboller = new HashSet<string>();
+        foreach (var hesap in await h.KullanicininHesaplariAsync(p.KullaniciId(), c))
+            foreach (var i in await h.IzlemeListesiAsync(hesap.Id, c)) semboller.Add(i.Sembol);
+        var kayitlar = await u.SonUyarilarAsync(semboller, Math.Clamp(adet ?? 50, 1, 500), c);
+        return Results.Ok(kayitlar.Select(Donusum.Uyari));
+    }
+
+    private static async Task<IResult> ServisAsync(IServisDurumuDeposu d, SeansTakvimi takvim, ISaat saat, CancellationToken c)
+    {
+        var s = await d.OkuAsync(AnalizDongusu.ServisAdi, c);
+        if (s is null) return Results.Ok(new ServisDurumuYaniti(AnalizDongusu.ServisAdi, null, DateTimeOffset.MinValue, "hiç çalışmadı", true));
+        var (tarih, an) = IstanbulSaati.TarihVeSaat(saat.SimdiUtc);
+        var seansta = takvim.Saatler(tarih)?.SurekliIslemde(an) == true;
+        // Sürekli işlemde son işlenen mumdan bu yana 2 mumdan (10 dk) fazla geçtiyse gecikme.
+        var gecikmede = seansta && (s.SonMum is not { } sm || saat.SimdiUtc - sm.AddMinutes(5) > TimeSpan.FromMinutes(10));
+        return Results.Ok(new ServisDurumuYaniti(s.Ad, s.SonMum, s.SonCalisma, s.Durum, gecikmede));
+    }
+
+    private static async Task<bool> SahipMi(ClaimsPrincipal p, Guid hesapId, HesapDeposu d, CancellationToken c) =>
+        (await d.KullanicininHesaplariAsync(p.KullaniciId(), c)).Any(h => h.Id == hesapId);
+
+    private static bool SembolMu(string metin, out Sembol sembol)
+    {
+        try { sembol = new Sembol(metin); return true; }
+        catch (ArgumentException) { sembol = default; return false; }
+    }
+}

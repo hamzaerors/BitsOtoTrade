@@ -13,8 +13,9 @@ public sealed class HesapDeposu(VeriTabaniFabrikasi fabrika)
 
     public async Task<Guid> KullaniciOlusturAsync(string ad, string ePosta, DateTimeOffset an, CancellationToken iptal)
     {
-        await using var db = fabrika.Ac(HesapKapsami.Bos);
-        var k = new KullaniciKaydi { Id = Guid.NewGuid(), Ad = ad, EPosta = ePosta.Trim().ToLowerInvariant(), Olusturma = an };
+        var id = Guid.NewGuid();
+        await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(id));
+        var k = new KullaniciKaydi { Id = id, Ad = ad, EPosta = ePosta.Trim().ToLowerInvariant(), Olusturma = an };
         db.Kullanicilar.Add(k);
         await db.SaveChangesAsync(iptal);
         return k.Id;
@@ -28,6 +29,13 @@ public sealed class HesapDeposu(VeriTabaniFabrikasi fabrika)
         db.Hesaplar.Add(new HesapKaydi { Id = id, KullaniciId = kullaniciId, Ad = ad, Tur = tur, YatirimTutari = yatirimTutari, Olusturma = an });
         await db.SaveChangesAsync(iptal);
         return id;
+    }
+
+    /// <summary>Kullanıcının hesapları (girişten sonra kapsamı kurmak için).</summary>
+    public async Task<IReadOnlyList<HesapKaydi>> KullanicininHesaplariAsync(Guid kullaniciId, CancellationToken iptal)
+    {
+        await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(kullaniciId));
+        return await db.Hesaplar.AsNoTracking().Where(h => h.KullaniciId == kullaniciId).OrderBy(h => h.Olusturma).ToListAsync(iptal);
     }
 
     public async Task<HesapKaydi?> HesapAsync(Guid hesapId, CancellationToken iptal)

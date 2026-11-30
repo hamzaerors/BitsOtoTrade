@@ -239,6 +239,18 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("olusturma");
 
+                    b.Property<string>("ParolaOzeti")
+                        .HasColumnType("text")
+                        .HasColumnName("parola_ozeti");
+
+                    b.Property<bool>("TotpOnayli")
+                        .HasColumnType("boolean")
+                        .HasColumnName("totp_onayli");
+
+                    b.Property<string>("TotpSifreli")
+                        .HasColumnType("text")
+                        .HasColumnName("totp_sifreli");
+
                     b.HasKey("Id")
                         .HasName("pk_kullanicilar");
 

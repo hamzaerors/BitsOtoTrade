@@ -9,6 +9,15 @@ public sealed class KullaniciKaydi
     public required string Ad { get; set; }
     public required string EPosta { get; set; }
     public DateTimeOffset Olusturma { get; set; }
+
+    /// <summary>PBKDF2 parola özeti (ASP.NET Core PasswordHasher biçimi). Parolanın kendisi saklanmaz.</summary>
+    public string? ParolaOzeti { get; set; }
+
+    /// <summary>İki adımlı doğrulama anahtarı, Data Protection ile şifreli (anahtarlar veritabanı dışında).</summary>
+    public string? TotpSifreli { get; set; }
+
+    /// <summary>Kullanıcı doğrulayıcı uygulamasından ilk kodu girip onayladı mı. Onaysızsa giriş yapılamaz.</summary>
+    public bool TotpOnayli { get; set; }
 }
 
 public enum HesapTuru : short
