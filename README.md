@@ -15,7 +15,29 @@ dotnet build BitsOtoTrade.slnx
 dotnet test BitsOtoTrade.slnx
 ```
 
-Gereken: .NET 10 SDK. PostgreSQL 17 T08'den itibaren gerekir.
+Gereken: .NET 10 SDK ve PostgreSQL 17.
+
+## Veritabanı kurulumu (bir kez)
+
+Şifreleri kendiniz belirleyin; repoya ve dosyalara yazmayın.
+
+```powershell
+cd "C:\Özel Projeler\OtoTrade"
+psql -U postgres -f src\BitsOtoTrade.Infrastructure\Veri\Kurulum\roller.sql
+psql -U postgres -c "\password bitsoto_sahip"      # parolayı sorar
+psql -U postgres -c "\password bitsoto_uygulama"
+dotnet tool restore
+$env:BITSOTO_DB = "Host=localhost;Database=bitsoto;Username=bitsoto_sahip;Password=<sahip şifresi>"
+dotnet ef database update -p src\BitsOtoTrade.Infrastructure
+```
+
+Entegrasyon testlerini veritabanıyla çalıştırmak için (tanımlı değilse bu testler "Skipped" olarak raporlanır):
+
+```powershell
+$env:BITSOTO_TEST_DB = "Host=localhost;Database=bitsoto;Username=bitsoto_uygulama;Password=<uygulama şifresi>"
+$env:BITSOTO_TEST_DB_SAHIP = $env:BITSOTO_DB
+dotnet test BitsOtoTrade.slnx
+```
 
 ## Projeler
 

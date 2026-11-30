@@ -23,8 +23,9 @@ staleness_policy: reverify-on-authority-or-source-change
 - Tablo ve sütun adları snake_case'tir (`islem_gunleri`, `gun_basi_bakiye`).
 - Hesaba ait her tablo `hesap_id` sütunu taşır ve aynı migration içinde Row-Level Security alır: `ENABLE` + `FORCE ROW LEVEL SECURITY` + okuma ve yazmayı kapsamla sınırlayan policy.
 - Her bağlantı açılışında hesap kapsamı oturum ayarıyla verilir; kapsamsız bağlantı hiçbir satır görmez.
-- Uygulama yalnız kısıtlı `bistbot` (ya da eşdeğeri) kullanıcısıyla bağlanır; superuser ya da BYPASSRLS yetkili kullanıcıyla bağlanmaz.
-- Para ve fiyat `numeric(20,6)`; zamanlar borsa saati olarak `timestamp without time zone`; risk ayarları ve formasyon noktaları `jsonb`.
+- Uygulama yalnız kısıtlı `bitsoto_uygulama` kullanıcısıyla bağlanır; superuser ya da BYPASSRLS yetkili kullanıcıyla bağlanmaz. Migration'ları tablo sahibi `bitsoto_sahip` uygular (`src/BitsOtoTrade.Infrastructure/Veri/Kurulum/roller.sql`).
+- Para ve fiyat `numeric(20,6)`; zamanlar UTC olarak `timestamptz` (teknik analiz, K-026), ekranda İstanbul saatine çevrilir; ayarlar, uyarı bileşenleri ve formasyon noktaları `jsonb`.
+- Mum tablosu ay bazında bölümlenir; bölüm `mum_bolumu_hazirla(ay)` ile açılır, saklama süresi dolunca `mum_bolumu_kaldir(ay)` ile kaldırılır.
 - Ham SQL yalnız parametreli yazılır; değer string birleştirmeyle sorguya eklenmez.
 - Depolar her çağrıda kısa ömürlü `DbContext` açar (fabrika üzerinden); bir `DbContext` iş parçacıkları arasında paylaşılmaz.
 - Yıkıcı işlem (DROP, TRUNCATE, toplu DELETE, migration geri alma) yalnız kullanıcının açık onayıyla.

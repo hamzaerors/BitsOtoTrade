@@ -1,0 +1,115 @@
+namespace BitsOtoTrade.Infrastructure.Veri.Kayitlar;
+
+// Veritabanı kayıtları. Domain tiplerinden ayrı tutulur: şema değişikliği Domain'i etkilemez (architecture-rules).
+// Para ve fiyat numeric(20,6); zamanlar UTC (timestamptz), ekranda İstanbul saatine çevrilir.
+
+public sealed class KullaniciKaydi
+{
+    public Guid Id { get; set; }
+    public required string Ad { get; set; }
+    public required string EPosta { get; set; }
+    public DateTimeOffset Olusturma { get; set; }
+}
+
+public enum HesapTuru : short
+{
+    Demo = 1,
+    Gercek = 2,
+}
+
+/// <summary>Kullanıcının bir hesabı (Demo ya da gerçek). Kullanıcıya ait her veri bir hesaba bağlıdır (N-01).</summary>
+public sealed class HesapKaydi
+{
+    public Guid Id { get; set; }
+    public Guid KullaniciId { get; set; }
+    public required string Ad { get; set; }
+    public HesapTuru Tur { get; set; }
+    public decimal YatirimTutari { get; set; }
+    public DateTimeOffset Olusturma { get; set; }
+}
+
+/// <summary>İzleme listesindeki pay ve hisse bazında alım oranı (R-02).</summary>
+public sealed class IzlemeKaydi
+{
+    public Guid HesapId { get; set; }
+    public required string Sembol { get; set; }
+    public decimal? AlimOrani { get; set; }
+    public DateTimeOffset Eklenme { get; set; }
+}
+
+/// <summary>Pay bilgisi: pazar ve tedbirler. Herkes için ortak piyasa verisidir (hesaba bağlı değil).</summary>
+public sealed class PayKaydi
+{
+    public required string Sembol { get; set; }
+    public short Pazar { get; set; }
+    public int Tedbirler { get; set; }
+    public DateTimeOffset Guncelleme { get; set; }
+}
+
+/// <summary>Mum. Tablo ay bazında bölümlenir; birincil anahtar (sembol, dilim, başlangıç).</summary>
+public sealed class MumKaydi
+{
+    public required string Sembol { get; set; }
+    public short Dilim { get; set; }
+    public DateTimeOffset Baslangic { get; set; }
+    public decimal Acilis { get; set; }
+    public decimal EnYuksek { get; set; }
+    public decimal EnDusuk { get; set; }
+    public decimal Kapanis { get; set; }
+    public long Hacim { get; set; }
+    public bool Duzeltilmis { get; set; }
+}
+
+/// <summary>Formasyon tespiti; çizim noktaları jsonb.</summary>
+public sealed class FormasyonKaydi
+{
+    public long Id { get; set; }
+    public required string Sembol { get; set; }
+    public short Dilim { get; set; }
+    public short Tur { get; set; }
+    public DateTimeOffset Tamamlanma { get; set; }
+    public decimal Guven { get; set; }
+    public required string Noktalar { get; set; }
+    public decimal? Hedef { get; set; }
+    public decimal? Gecersizlik { get; set; }
+    public decimal? KirilanSeviye { get; set; }
+}
+
+/// <summary>Üretilen uyarı (G-06). Analiz çıktısı herkes için ortaktır; kime gönderildiği bildirim kayıtlarındadır.</summary>
+public sealed class UyariKaydi
+{
+    public long Id { get; set; }
+    public required string Sembol { get; set; }
+    public short Dilim { get; set; }
+    public short Yon { get; set; }
+    public DateTimeOffset MumBaslangici { get; set; }
+    public DateTimeOffset GecerlilikBitisi { get; set; }
+    public decimal Puan { get; set; }
+    public short Guc { get; set; }
+    public required string Bilesenler { get; set; }
+    public required string Tetikler { get; set; }
+    public decimal Giris { get; set; }
+    public decimal Stop { get; set; }
+    public decimal IlkHedef { get; set; }
+    public bool Gecikmis { get; set; }
+    public DateTimeOffset Olusturma { get; set; }
+}
+
+/// <summary>Hesap ayarı (jsonb) ve değişiklik geçmişi.</summary>
+public sealed class AyarKaydi
+{
+    public Guid HesapId { get; set; }
+    public required string Anahtar { get; set; }
+    public required string Deger { get; set; }
+    public DateTimeOffset Guncelleme { get; set; }
+}
+
+public sealed class AyarGecmisiKaydi
+{
+    public long Id { get; set; }
+    public Guid HesapId { get; set; }
+    public required string Anahtar { get; set; }
+    public string? EskiDeger { get; set; }
+    public required string YeniDeger { get; set; }
+    public DateTimeOffset Zaman { get; set; }
+}
