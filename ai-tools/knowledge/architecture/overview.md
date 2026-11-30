@@ -8,7 +8,7 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: 74c2dbc
+last_verified_commit: 949b609
 last_verified_at: 2026-11-30
 staleness_policy: update-when-source-path-changes
 ---
@@ -70,6 +70,8 @@ hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden b
   satır kilidiyle yapılır; API (para hareketi, yeniden başlatma) ile arka plan servisi aynı hesabı aynı anda bozamaz.
 - `aktif_demolar`: tetikleyiciyle güncellenen ortak tablo; yalnız hesap kimliği, oturum kimliği ve süre sınırı. Arka plan servisi hangi
   hesapları işleyeceğini buradan öğrenir, sonra her hesabı kendi kapsamıyla açar (RLS aşılmaz).
+- Paket önbelleği: aynı başlangıçlı mumlar için çalışan oturumlar ve alım oranları bir kez okunur; izlemediği ve elde tutmadığı
+  paydaki mumda hesap açılmaz (50 hisse, en uzun paket 0,7 sn; N-10).
 - Süre: son kullanıcıda 7 takvim günü, sistem sahibinde sınırsız (`kullanicilar.sistem_sahibi`, kurulumda verilir).
 
 ## Uyarı başarısı (T17, G-19)
