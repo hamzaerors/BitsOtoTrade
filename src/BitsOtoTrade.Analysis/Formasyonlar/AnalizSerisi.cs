@@ -31,6 +31,15 @@ public sealed class AnalizSerisi
         PivotK = pivotK ?? (mumlar.Count > 0 ? PivotBulucu.VarsayilanK(mumlar[0].Dilim) : 3);
     }
 
+    private IReadOnlyList<Pivot>? _pivotlar;
+
+    /// <summary>Tüm seride pivotlar (bir kez hesaplanır).</summary>
+    public IReadOnlyList<Pivot> Pivotlar => _pivotlar ??= PivotBulucu.Bul(Mumlar, PivotK);
+
+    /// <summary><paramref name="indeks"/> mumu kapandığında kesinleşmiş pivotlar (sağındaki k mum da ≤ indeks).</summary>
+    public IEnumerable<Pivot> KesinPivotlar(int indeks, PivotTuru tur) =>
+        Pivotlar.Where(p => p.Tur == tur && p.Indeks + PivotK <= indeks);
+
     public Mum this[int i] => Mumlar[i];
     public int Sayi => Mumlar.Count;
 }

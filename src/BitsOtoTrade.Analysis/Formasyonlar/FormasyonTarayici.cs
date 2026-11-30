@@ -5,14 +5,14 @@ public sealed class FormasyonTarayici(IEnumerable<IFormasyonDedektoru> dedektorl
 {
     private readonly IReadOnlyList<IFormasyonDedektoru> _dedektorler = [.. dedektorler];
 
-    /// <summary>Yalnız mum formasyonları (T05). Grafik formasyonları eklendikçe <see cref="Tumu"/> genişler.</summary>
-    public static FormasyonTarayici MumFormasyonlari() => new(
+    /// <summary>Analiz dokümanındaki 11 formasyonun hepsi.</summary>
+    public static FormasyonTarayici Tumu() => new(
     [
         new CekicDedektoru(), new YutanDedektoru(Yon.Al), new YutanDedektoru(Yon.Sat),
         new YildizDedektoru(Yon.Al), new YildizDedektoru(Yon.Sat),
+        new IkiliDedektoru(Yon.Al), new IkiliDedektoru(Yon.Sat), new DirencKirilimiDedektoru(),
+        new TersOboDedektoru(), new BogaBayragiDedektoru(), new YukselenUcgenDedektoru(),
     ]);
-
-    public static FormasyonTarayici Tumu() => MumFormasyonlari();
 
     /// <summary>Son kapanan mumda tamamlanan formasyonlar (canlı akış).</summary>
     public IReadOnlyList<FormasyonTespiti> SonMumdaTara(AnalizSerisi seri) =>

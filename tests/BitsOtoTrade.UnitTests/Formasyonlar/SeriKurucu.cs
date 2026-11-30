@@ -44,5 +44,23 @@ internal sealed class SeriKurucu
         return this;
     }
 
+    /// <summary>
+    /// Kapanışı <paramref name="adet"/> mumda doğrusal olarak <paramref name="hedef"/>e götürür; her mumun fitili 0,15.
+    /// Dönüş noktası, hedefe varan mumda pivot olur.
+    /// </summary>
+    public SeriKurucu Rota(int adet, decimal hedef, long hacim = 1000)
+    {
+        var p = SonKapanis;
+        var adim = (hedef - p) / adet;
+        for (var i = 1; i <= adet; i++)
+        {
+            var k = i == adet ? hedef : Math.Round(p + adim, 4);
+            var a = SonKapanis;
+            Mum(a, Math.Max(a, k) + 0.15m, Math.Min(a, k) - 0.15m, k, hacim);
+            p = k;
+        }
+        return this;
+    }
+
     public AnalizSerisi Seri(int? pivotK = null) => new([.. _mumlar], pivotK);
 }

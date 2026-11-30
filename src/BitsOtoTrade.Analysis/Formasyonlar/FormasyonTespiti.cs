@@ -24,7 +24,20 @@ public sealed record FormasyonTespiti(
     GuvenBilesenleri Guven,
     IReadOnlyList<CizimNoktasi> Noktalar,
     decimal? Hedef = null,
-    decimal? GecersizlikSeviyesi = null)
+    decimal? GecersizlikSeviyesi = null,
+    decimal? KirilanSeviye = null)
 {
     public Yon Yon => Tur.Yon();
+
+    /// <summary>
+    /// Kırılımlı formasyonda kırılımdan sonraki 2 mum içinde kapanış kırılan seviyenin gerisine dönerse
+    /// "başarısız kırılım". Henüz 2 mum geçmediyse ya da kırılımlı değilse null.
+    /// </summary>
+    public bool? BasarisizKirilimMi(AnalizSerisi seri)
+    {
+        if (KirilanSeviye is not { } seviye || TamamlanmaIndeksi + 2 >= seri.Sayi) return null;
+        for (var j = TamamlanmaIndeksi + 1; j <= TamamlanmaIndeksi + 2; j++)
+            if (Yon == Yon.Al ? seri[j].Kapanis < seviye : seri[j].Kapanis > seviye) return true;
+        return false;
+    }
 }
