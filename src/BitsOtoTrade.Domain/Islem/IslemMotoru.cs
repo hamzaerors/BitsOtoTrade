@@ -35,6 +35,10 @@ public sealed record MotorSonucu(IReadOnlyList<BekleyenEmir> YeniEmirler, IReadO
 /// </summary>
 public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
 {
+    /// <summary>Olay metinleri kültürden bağımsız Türkçe sayı biçimiyle yazılır (sunucu dili ne olursa olsun).</summary>
+    private static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    private static string M(FormattableString f) => f.ToString(Tr);
+
     private readonly RiskAyarlari _a = ayarlar ?? RiskAyarlari.Varsayilan;
 
     public RiskAyarlari Ayarlar => _a;
@@ -68,8 +72,8 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
             d.Durduruldu = true;
             d.GunKapandi = true;
             d.GunKapanisNedeni = "toplam kayıp sınırı";
-            olaylar.Add(new(an, RiskOlayiTuru.ToplamSinir, null, $"Tutar {deger:N2} ≤ zirve {d.Zirve:N2} × %{(1 - _a.ToplamKayipSiniri) * 100:0}: her şey satılıyor, bot durdu."));
-            HepsiniSat(d, an, "toplam kayıp sınırı (R-04)", emirler);
+            olaylar.Add(new(an, RiskOlayiTuru.ToplamSinir, null, M($"Tutar {deger:N2} ≤ zirve {d.Zirve:N2} × %{(1 - _a.ToplamKayipSiniri) * 100:0}: her şey satılıyor, bot durdu.")));
+            HepsiniSat(d, olaylar, an, "toplam kayıp sınırı (R-04)", emirler);
             return Bitir("bot durduruldu (toplam kayıp sınırı, R-04)");
         }
 
@@ -78,8 +82,8 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         {
             d.GunKapandi = true;
             d.GunKapanisNedeni = "günlük kayıp sınırı";
-            olaylar.Add(new(an, RiskOlayiTuru.GunlukSinir, null, $"Tutar {deger:N2} ≤ gün başı {d.GunBasiTutari:N2} × %{(1 - _a.GunlukKayipSiniri) * 100:0}: gün kapandı."));
-            HepsiniSat(d, an, "günlük kayıp sınırı (R-03)", emirler);
+            olaylar.Add(new(an, RiskOlayiTuru.GunlukSinir, null, M($"Tutar {deger:N2} ≤ gün başı {d.GunBasiTutari:N2} × %{(1 - _a.GunlukKayipSiniri) * 100:0}: gün kapandı.")));
+            HepsiniSat(d, olaylar, an, "günlük kayıp sınırı (R-03)", emirler);
             return Bitir("gün kapandı (günlük kayıp sınırı, R-03)");
         }
 
@@ -91,27 +95,27 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
             var hedefOran = Math.Max(_a.KorumaEsigi, d.GunIciZirveKar - _a.KorumaGeriVerme);
             var cizgi = Math.Round(d.GunBasiTutari * (1 + hedefOran), 2);
             if (d.KorumaCizgisi is null)
-                olaylar.Add(new(an, RiskOlayiTuru.KorumaKuruldu, null, $"Gün içi kâr %{d.GunIciZirveKar * 100:0.##}: koruma çizgisi {cizgi:N2}."));
+                olaylar.Add(new(an, RiskOlayiTuru.KorumaKuruldu, null, M($"Gün içi kâr %{d.GunIciZirveKar * 100:0.##}: koruma çizgisi {cizgi:N2}.")));
             else if (cizgi > d.KorumaCizgisi)
-                olaylar.Add(new(an, RiskOlayiTuru.KorumaYukseldi, null, $"Koruma çizgisi {d.KorumaCizgisi:N2} → {cizgi:N2}."));
+                olaylar.Add(new(an, RiskOlayiTuru.KorumaYukseldi, null, M($"Koruma çizgisi {d.KorumaCizgisi:N2} → {cizgi:N2}.")));
             if (d.KorumaCizgisi is null || cizgi > d.KorumaCizgisi) d.KorumaCizgisi = cizgi; // yalnız yukarı
         }
         if (!d.GunKapandi && d.KorumaCizgisi is { } koruma && deger <= koruma)
         {
             d.GunKapandi = true;
             d.GunKapanisNedeni = "kâr koruma";
-            olaylar.Add(new(an, RiskOlayiTuru.KorumaTetiklendi, null, $"Tutar {deger:N2} koruma çizgisine ({koruma:N2}) indi: her şey satılıyor, gün kârla kapandı (%{kar * 100:0.##})."));
-            HepsiniSat(d, an, "kâr koruma (R-05)", emirler);
+            olaylar.Add(new(an, RiskOlayiTuru.KorumaTetiklendi, null, M($"Tutar {deger:N2} koruma çizgisine ({koruma:N2}) indi: her şey satılıyor, gün kârla kapandı (%{kar * 100:0.##}).")));
+            HepsiniSat(d, olaylar, an, "kâr koruma (R-05)", emirler);
             return Bitir("gün kapandı (kâr koruma, R-05)");
         }
         if (!d.GunKapandi && !d.KismiSatisYapildi && kar >= _a.KismiSatisEsigi && d.Pozisyonlar.Count > 0)
         {
             d.KismiSatisYapildi = true;
-            olaylar.Add(new(an, RiskOlayiTuru.KismiKarAlma, null, $"Günlük kâr %{kar * 100:0.##}: açık pozisyonların yarısı satılıyor (R-06)."));
+            olaylar.Add(new(an, RiskOlayiTuru.KismiKarAlma, null, M($"Günlük kâr %{kar * 100:0.##}: açık pozisyonların yarısı satılıyor (R-06).")));
             foreach (var p in d.Pozisyonlar.Values.ToList())
             {
                 var yari = p.Adet / 2;
-                if (yari > 0 && !SatisBekliyor(d, p.Sembol)) emirler.Add(SatisEmri(d, p.Sembol, yari, an, "kısmi kâr alma (R-06)"));
+                if (yari > 0 && !SatisBekliyor(d, p.Sembol)) emirler.Add(SatisEmri(d, olaylar, p.Sembol, yari, an, "kısmi kâr alma (R-06)"));
             }
         }
 
@@ -121,15 +125,15 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
             if (g.Mum.Kapanis <= poz.Stop)
             {
                 d.BugunStopOlanlar.Add(poz.Sembol);
-                olaylar.Add(new(an, RiskOlayiTuru.StopTetiklendi, poz.Sembol, $"Kapanış {g.Mum.Kapanis:N2} ≤ stop {poz.Stop:N2}: satılıyor; bugün bu paya yeniden girilmez."));
-                emirler.Add(SatisEmri(d, poz.Sembol, poz.Adet, an, "stop (R-10)"));
+                olaylar.Add(new(an, RiskOlayiTuru.StopTetiklendi, poz.Sembol, M($"Kapanış {g.Mum.Kapanis:N2} ≤ stop {poz.Stop:N2}: satılıyor; bugün bu paya yeniden girilmez.")));
+                emirler.Add(SatisEmri(d, olaylar, poz.Sembol, poz.Adet, an, "stop (R-10)"));
             }
             else
             {
                 var risk = poz.OrtalamaMaliyet - poz.IlkStop;
                 if (risk > 0 && poz.Stop < poz.OrtalamaMaliyet && g.Mum.Kapanis - poz.OrtalamaMaliyet >= _a.BasabasRKati * risk)
                 {
-                    olaylar.Add(new(an, RiskOlayiTuru.StopBasabasa, poz.Sembol, $"Kâr 1R'ye ulaştı: stop {poz.Stop:N2} → başaş {poz.OrtalamaMaliyet:N2}."));
+                    olaylar.Add(new(an, RiskOlayiTuru.StopBasabasa, poz.Sembol, M($"Kâr 1R'ye ulaştı: stop {poz.Stop:N2} → başaş {poz.OrtalamaMaliyet:N2}.")));
                     poz.Stop = poz.OrtalamaMaliyet; // yalnız yukarı
                 }
             }
@@ -139,7 +143,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         if (d.Pozisyonlar.TryGetValue(g.Mum.Sembol, out poz) && !SatisBekliyor(d, poz.Sembol)
             && g.Uyarilar.Any(u => u.Yon == IslemYonu.Sat && !u.Gecikmis))
         {
-            emirler.Add(SatisEmri(d, poz.Sembol, poz.Adet, an, "sat uyarısı"));
+            emirler.Add(SatisEmri(d, olaylar, poz.Sembol, poz.Adet, an, "sat uyarısı"));
         }
 
         // 6. Gün sonu: kapanış seansına bırakılmaz, gece pozisyon yok.
@@ -149,9 +153,9 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
             {
                 d.GunKapandi = true;
                 d.GunKapanisNedeni = "gün sonu";
-                olaylar.Add(new(an, RiskOlayiTuru.GunSonuKapatma, null, $"{saat:HH\\:mm}: açık pozisyonlar kapatılıyor."));
+                olaylar.Add(new(an, RiskOlayiTuru.GunSonuKapatma, null, M($"{saat:HH\\:mm}: açık pozisyonlar kapatılıyor.")));
             }
-            HepsiniSat(d, an, "gün sonu", emirler);
+            HepsiniSat(d, olaylar, an, "gün sonu", emirler);
             return Bitir("gün sonu kapatma zamanı");
         }
 
@@ -164,7 +168,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
                 emirler.Add(emir);
                 d.Bekleyenler.Add(emir);
                 d.BugunAlim++;
-                olaylar.Add(new(an, RiskOlayiTuru.AlimEmri, emir.Sembol, $"{emir.Adet} lot, limit {emir.LimitFiyat:N2}, stop {emir.Stop:N2}."));
+                olaylar.Add(new(an, RiskOlayiTuru.AlimEmri, emir.Sembol, M($"{emir.Adet} lot, limit {emir.LimitFiyat:N2}, stop {emir.Stop:N2}.")));
             }
             else olaylar.Add(new(an, RiskOlayiTuru.AlimReddedildi, g.Mum.Sembol, ret!));
         }
@@ -179,13 +183,13 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         var bilgi = g.PayBilgisi;
         if (d.Durduruldu) return (null, "bot durduruldu (toplam kayıp sınırı, R-04)");
         if (d.GunKapandi) return (null, $"gün kapandı ({d.GunKapanisNedeni})");
-        if (!g.Seans.YeniAlimSerbest(saat)) return (null, $"alım saati dışında ({g.Seans.IlkOtomatikAlim:HH\\:mm}–{g.Seans.SonOtomatikAlim:HH\\:mm})");
+        if (!g.Seans.YeniAlimSerbest(saat)) return (null, M($"alım saati dışında ({g.Seans.IlkOtomatikAlim:HH\\:mm}–{g.Seans.SonOtomatikAlim:HH\\:mm})"));
         if (!bilgi.Sira.YeniAlimaAcik()) return (null, $"sıra durumu {bilgi.Sira}: devre kesici/durdurma ya da bilinmiyor");
         if (!PazarKurallari.OtomatikAlimaUygun(bilgi.Pay.Pazar)) return (null, $"{bilgi.Pay.Pazar}: otomatik alım yalnız Yıldız ve Ana Pazar'da (K-024)");
         if (bilgi.Pay.TedbirliMi) return (null, $"tedbirli pay ({bilgi.Pay.Tedbirler})");
         if (bilgi.OrtalamaGunlukIslemTutari20 is not { } likidite) return (null, "likidite bilgisi yok");
-        if (likidite < _a.LikiditeEsigi) return (null, $"düşük likidite ({likidite:N0} ₺ < {_a.LikiditeEsigi:N0} ₺)");
-        if (bilgi.Limit is { } limit && limit.TavanaYakinMi(fiyat, _a.TavanYakinligi)) return (null, $"tavana %{_a.TavanYakinligi * 100:0} yakın (tavan {limit.Tavan:N2})");
+        if (likidite < _a.LikiditeEsigi) return (null, M($"düşük likidite ({likidite:N0} ₺ < {_a.LikiditeEsigi:N0} ₺)"));
+        if (bilgi.Limit is { } limit && limit.TavanaYakinMi(fiyat, _a.TavanYakinligi)) return (null, M($"tavana %{_a.TavanYakinligi * 100:0} yakın (tavan {limit.Tavan:N2})"));
         if (g.UstTrend.Bilinmiyor) return (null, "üst dilim trendi bilinmiyor (veri yetersiz)");
         if (g.UstTrend.SaatlikSatYonunde || g.UstTrend.GunlukSatYonunde) return (null, "üst dilim trendi SAT yönünde");
         if (d.BugunStopOlanlar.Contains(s)) return (null, "bugün bu payda stop oldu (R-10)");
@@ -273,7 +277,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         d.Zirve += tutar;
         d.GunBasiTutari += tutar;
         if (d.KorumaCizgisi is { } k) d.KorumaCizgisi = k + tutar;
-        return new RiskOlayi(an, RiskOlayiTuru.ParaHareketi, null, $"{(tutar >= 0 ? "Eklendi" : "Çekildi")} {Math.Abs(tutar):N2} ₺; zirve {d.Zirve:N2}.");
+        return new RiskOlayi(an, RiskOlayiTuru.ParaHareketi, null, M($"{(tutar >= 0 ? "Eklendi" : "Çekildi")} {Math.Abs(tutar):N2} ₺; zirve {d.Zirve:N2}."));
     }
 
     /// <summary>R-04 sonrası kullanıcının bilinçli yeniden başlatması: zirve o anki tutara eşitlenir.</summary>
@@ -282,7 +286,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         if (!d.Durduruldu) throw new InvalidOperationException("Bot durdurulmamış.");
         d.Durduruldu = false;
         d.Zirve = d.Deger(_a);
-        return new RiskOlayi(an, RiskOlayiTuru.YenidenBaslatildi, null, $"Kullanıcı yeniden başlattı; zirve {d.Zirve:N2}.");
+        return new RiskOlayi(an, RiskOlayiTuru.YenidenBaslatildi, null, M($"Kullanıcı yeniden başlattı; zirve {d.Zirve:N2}."));
     }
 
     private void GunuBaslat(HesapDurumu d, DateOnly tarih, DateTimeOffset an, List<RiskOlayi> olaylar)
@@ -296,7 +300,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         d.GunKapanisNedeni = d.Durduruldu ? "bot durduruldu" : null;
         d.BugunAlim = 0;
         d.BugunStopOlanlar.Clear();
-        olaylar.Add(new(an, RiskOlayiTuru.GunBasladi, null, $"{tarih:dd.MM.yyyy} gün başı tutarı {d.GunBasiTutari:N2} ₺."));
+        olaylar.Add(new(an, RiskOlayiTuru.GunBasladi, null, M($"{tarih:dd.MM.yyyy} gün başı tutarı {d.GunBasiTutari:N2} ₺.")));
     }
 
     /// <summary>R-14: dolmayan limit alım emri 2 mum sonra iptal (yalnız o payın mumları sayılır).</summary>
@@ -306,27 +310,28 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         {
             if (++e.GecenMum < _a.EmirIptalMum) continue;
             d.Bekleyenler.Remove(e);
-            olaylar.Add(new(g.An, RiskOlayiTuru.EmirIptal, e.Sembol, $"Limit {e.LimitFiyat:N2} {_a.EmirIptalMum} mumda dolmadı; iptal (R-14)."));
+            olaylar.Add(new(g.An, RiskOlayiTuru.EmirIptal, e.Sembol, M($"Limit {e.LimitFiyat:N2} {_a.EmirIptalMum} mumda dolmadı; iptal (R-14).")));
         }
     }
 
-    private void HepsiniSat(HesapDurumu d, DateTimeOffset an, string neden, List<BekleyenEmir> emirler)
+    private static void HepsiniSat(HesapDurumu d, List<RiskOlayi> olaylar, DateTimeOffset an, string neden, List<BekleyenEmir> emirler)
     {
         // Bekleyen alımlar iptal edilir; açık pozisyonların tamamı için (zaten satış bekleyen yoksa) piyasa satışı.
         d.Bekleyenler.RemoveAll(e => e.Yon == IslemYonu.Al);
         foreach (var p in d.Pozisyonlar.Values.ToList())
         {
             var bekleyen = d.Bekleyenler.Where(e => e.Sembol == p.Sembol && e.Yon == IslemYonu.Sat).Sum(e => e.Adet);
-            if (p.Adet - bekleyen > 0) emirler.Add(SatisEmri(d, p.Sembol, p.Adet - bekleyen, an, neden));
+            if (p.Adet - bekleyen > 0) emirler.Add(SatisEmri(d, olaylar, p.Sembol, p.Adet - bekleyen, an, neden));
         }
     }
 
     private static bool SatisBekliyor(HesapDurumu d, Sembol s) => d.Bekleyenler.Any(e => e.Sembol == s && e.Yon == IslemYonu.Sat);
 
-    private static BekleyenEmir SatisEmri(HesapDurumu d, Sembol s, long adet, DateTimeOffset an, string neden)
+    private static BekleyenEmir SatisEmri(HesapDurumu d, List<RiskOlayi> olaylar, Sembol s, long adet, DateTimeOffset an, string neden)
     {
         var e = new BekleyenEmir { IstemciEmirKimligi = Guid.NewGuid(), Sembol = s, Yon = IslemYonu.Sat, Adet = adet, Verilis = an, Neden = neden };
         d.Bekleyenler.Add(e);
+        olaylar.Add(new RiskOlayi(an, RiskOlayiTuru.SatisEmri, s, $"{adet} lot piyasa satışı: {neden}."));
         return e;
     }
 }

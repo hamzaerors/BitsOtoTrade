@@ -93,12 +93,14 @@ public static class DemoUclari
         if (await d.SonDurumAsync(hesapId, c) is not { } son) return Results.NotFound();
         var (oturum, durum) = son;
         var deger = durum.Deger(a);
+        // İlk mumdan önce gün başı henüz kurulmadı: o anki tutar gösterilir (sınırlar ondan hesaplanır).
+        var gunBasi = durum.Gun is null ? deger : durum.GunBasiTutari;
         var pozisyonlar = durum.Pozisyonlar.Values.OrderBy(x => x.Sembol.Kod).Select(x => new PozisyonYaniti(x.Sembol.Kod, x.Adet, x.OrtalamaMaliyet,
             x.SonFiyat, x.Stop, Math.Round(x.Adet * (x.SonFiyat * (1 - a.Komisyon - a.Kayma) - x.OrtalamaMaliyet), 2), x.GirisZamani, x.UyariId)).ToList();
         var bekleyenler = durum.Bekleyenler.Select(e => new BekleyenEmirYaniti(e.Sembol.Kod, Yon(e.Yon), e.Adet, e.LimitFiyat, e.Verilis, e.Neden)).ToList();
         return Results.Ok(new DemoDurumuYaniti(Oturum(oturum), oturum.Bitis is null, Math.Round(deger, 2), Math.Round(durum.Nakit, 2), durum.YatirimTutari,
-            Math.Round(durum.Zirve, 2), Math.Round(durum.GunBasiTutari, 2), Math.Round(durum.GunKari(a), 6), durum.KorumaCizgisi,
-            Math.Round(durum.GunBasiTutari * (1 - a.GunlukKayipSiniri), 2), Math.Round(durum.Zirve * (1 - a.ToplamKayipSiniri), 2),
+            Math.Round(durum.Zirve, 2), Math.Round(gunBasi, 2), durum.Gun is null ? 0 : Math.Round(durum.GunKari(a), 6), durum.KorumaCizgisi,
+            Math.Round(gunBasi * (1 - a.GunlukKayipSiniri), 2), Math.Round(durum.Zirve * (1 - a.ToplamKayipSiniri), 2),
             durum.GunKapandi, durum.GunKapanisNedeni, durum.Durduruldu, durum.BugunAlim, pozisyonlar, bekleyenler,
             (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
     }

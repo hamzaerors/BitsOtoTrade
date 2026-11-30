@@ -299,6 +299,7 @@ public sealed class RiskKurallariTestleri
         Assert.Empty(s.Emirler);
         s.Mum(10, 20, 98m);
         Assert.NotNull(s.Son(RiskOlayiTuru.StopTetiklendi));
+        Assert.Contains("stop (R-10)", s.Son(RiskOlayiTuru.SatisEmri)!.Aciklama);
         s.Mum(10, 25, 98m, acilis: 98m);
         Assert.Empty(s.Durum.Pozisyonlar);
         s.Mum(10, 30, 99m, IslemYonu.Al);
@@ -352,6 +353,20 @@ public sealed class RiskKurallariTestleri
         Assert.Single(s.Emirler);
         s.Mum(10, 25, 100m, IslemYonu.Al, sembol: Garan);
         Assert.Contains("en çok 10", s.Ret);
+    }
+
+    [Fact]
+    public void Olay_metinleri_sunucu_dilinden_bagimsiz_turkce_sayi_bicimiyle_yazilir()
+    {
+        var onceki = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo("en-US");
+            var s = new IslemSenaryosu(100_000m, Masrafsiz);
+            s.Mum(10, 15, 100m);
+            Assert.Contains("100.000,00", s.Son(RiskOlayiTuru.GunBasladi)!.Aciklama);
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = onceki; }
     }
 
     // ---- R-15 ----

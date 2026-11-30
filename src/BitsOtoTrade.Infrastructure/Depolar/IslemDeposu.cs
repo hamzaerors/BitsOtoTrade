@@ -15,6 +15,9 @@ namespace BitsOtoTrade.Infrastructure.Depolar;
 /// </summary>
 public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
 {
+    private static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    private static string M(FormattableString f) => f.ToString(Tr);
+
     public async Task<IReadOnlyList<AktifDemo>> AktifDemolarAsync(CancellationToken iptal)
     {
         await using var db = fabrika.AcPiyasa();
@@ -38,7 +41,7 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
         if (mevcut is null) db.IslemDurumlari.Add(new IslemDurumuKaydi { HesapId = hesapId, OturumId = oturum.Id, Durum = belge, Guncelleme = an });
         else { mevcut.OturumId = oturum.Id; mevcut.Durum = belge; mevcut.Guncelleme = an; }
         db.RiskOlaylari.Add(new RiskOlayiKaydi { HesapId = hesapId, OturumId = oturum.Id, Zaman = an, Tur = (short)RiskOlayiTuru.ParaHareketi,
-            Aciklama = $"Demo başladı: sanal tutar {tutar:N2} ₺{(bitisSiniri is { } b ? $", bitiş {b:yyyy-MM-dd HH:mm} UTC" : ", süre sınırı yok")}." });
+            Aciklama = M($"Demo başladı: sanal tutar {tutar:N2} ₺") + (bitisSiniri is { } b ? M($", bitiş {b:dd.MM.yyyy HH:mm} UTC.") : ", süre sınırı yok.") });
         await db.SaveChangesAsync(iptal);
         await tx.CommitAsync(iptal);
         return oturum.Id;
@@ -90,7 +93,7 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
         oturum.BitisNedeni = Kisalt(neden, 200);
         oturum.SonucTutari = Math.Round(durum.Deger(ayar), 2);
         db.RiskOlaylari.Add(new RiskOlayiKaydi { HesapId = hesapId, OturumId = oturum.Id, Zaman = an, Tur = (short)RiskOlayiTuru.GunSonuKapatma,
-            Aciklama = $"Demo bitti ({oturum.BitisNedeni}): sonuç {oturum.SonucTutari:N2} ₺, başlangıç {oturum.BaslangicTutari:N2} ₺." });
+            Aciklama = M($"Demo bitti ({oturum.BitisNedeni}): sonuç {oturum.SonucTutari:N2} ₺, başlangıç {oturum.BaslangicTutari:N2} ₺.") });
         await db.SaveChangesAsync(iptal);
         await tx.CommitAsync(iptal);
     }
