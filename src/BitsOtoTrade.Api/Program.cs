@@ -15,6 +15,9 @@ using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 var ayar = builder.Configuration;
+// Yapılandırılmış log dosyası (N-09), 90 gün.
+builder.Logging.AddProvider(new BitsOtoTrade.Infrastructure.Gunluk.DosyaGunlukSaglayici(
+    ayar["Gunluk:Klasor"] ?? Path.Combine(AppContext.BaseDirectory, "loglar"), "api", ayar.GetValue("Gunluk:SaklamaGun", 90)));
 
 // ---- Veri ----
 // Bağlantı dizesi user-secrets ya da ConnectionStrings__BitsOto ile; repoda yok. Yoksa yalnız sağlık ucu çalışır.

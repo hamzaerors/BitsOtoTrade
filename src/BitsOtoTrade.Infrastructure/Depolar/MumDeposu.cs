@@ -1,3 +1,4 @@
+using BitsOtoTrade.Application.Bakim;
 using BitsOtoTrade.Application.Veri;
 using BitsOtoTrade.Domain.Piyasa;
 using BitsOtoTrade.Infrastructure.Veri;
@@ -12,8 +13,15 @@ namespace BitsOtoTrade.Infrastructure.Depolar;
 /// Mum kaydı ve okuması. Toplu yazma tek parametreli komutla yapılır (unnest); aynı mum yeniden gelirse
 /// düzeltme olarak üzerine yazılır. Yazmadan önce ilgili ayların bölümleri hazırlanır.
 /// </summary>
-public sealed class MumDeposu(VeriTabaniFabrikasi fabrika) : IMumDeposu
+public sealed class MumDeposu(VeriTabaniFabrikasi fabrika) : IMumDeposu, IBakimDeposu
 {
+    /// <summary>Saklama süresi dolan 5 dakikalık mumlar (saatlik ve günlük kalır). Ortak piyasa verisi; hesap verisi değil.</summary>
+    public async Task<long> EskiBesDakikalikMumlariSilAsync(DateTimeOffset oncesi, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        return await db.Mumlar.Where(m => m.Dilim == (short)ZamanDilimi.BesDakika && m.Baslangic < oncesi).ExecuteDeleteAsync(iptal);
+    }
+
     private const string EkleSql = """
         INSERT INTO mumlar (sembol, dilim, baslangic, acilis, en_yuksek, en_dusuk, kapanis, hacim, duzeltilmis)
         SELECT * FROM unnest(@sembol, @dilim, @baslangic, @acilis, @yuksek, @dusuk, @kapanis, @hacim, @duzeltilmis)

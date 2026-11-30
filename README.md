@@ -88,6 +88,20 @@ ulaşmadıysa süre dolunca (5 dk: gün sonu, 1 saat: 40 mum, günlük: 20 mum) 
 Rapor: panelde "Uyarı başarısı" (`GET /api/v1/rapor/uyari-basarisi?gun=30`); hisse, dilim, tetik, puan aralığı ve yön bazında isabet, ortalama getiri, beklenen değer.
 Yapay veriyle üretilen sonuçlar strateji başarısını göstermez.
 
+## Bakım ve yedek
+- **Log:** Worker ve API, yapılandırılmış logu (JSON satır) günlük dosyaya yazar: `loglar/bitsoto-<servis>-yyyyMMdd.log`, 90 gün saklanır
+  (`Gunluk:Klasor`, `Gunluk:SaklamaGun`).
+- **Mum saklama:** Worker her gece 02:30'da (`Bakim:Saat`) 24 aydan (`Bakim:BesDakikalikSaklamaAy`) eski 5 dakikalık mumları siler.
+  Saatlik ve günlük mumlar, uyarılar, işlemler ve risk olayları silinmez. 24 ay varsayılandır; analiz dokümanında süre yok (doğrulanacak).
+- **Gece yedeği:** Tablolar FORCE RLS altında olduğu için yedek uygulama kullanıcısıyla değil, PostgreSQL yöneticisiyle (`postgres`)
+  Windows Görev Zamanlayıcı'dan alınır. Uygulamaya RLS'yi aşan yetki verilmez.
+  1. Parolayı pgpass dosyasına yazın (repoya değil): `%APPDATA%\postgresql\pgpass.conf` içine `localhost:5432:*:postgres:<parola>`.
+  2. Yönetici PowerShell'de bir kez: `pwsh -File ops\yedek\gorev-kaydet.ps1 -Klasor "C:\BitsOtoTrade\yedek" -PgBin "C:\Program Files\PostgreSQL\17\bin"`
+     (her gece 03:15, `pg_dump -Fc`, yedek doğrulanır, en yeni 14 yedek kalır, `yedek.log`).
+  3. Geri yüklemeyi deneyin (canlı veritabanına yazmaz; ayrı deneme veritabanı açar, sayar, siler):
+     `pwsh -File ops\yedek\geri-yukleme-dene.ps1 -Yedek "C:\BitsOtoTrade\yedek\<dosya>.dump" -PgBin "C:\Program Files\PostgreSQL\17\bin"`
+  Başka bir sunucuya geri yüklerken önce `src/BitsOtoTrade.Infrastructure/Veri/Kurulum/roller.sql` ile roller kurulur.
+
 ## Projeler
 
 | Proje | Görev |

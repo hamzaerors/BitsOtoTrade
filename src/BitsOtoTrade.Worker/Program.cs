@@ -4,6 +4,8 @@ using BitsOtoTrade.Adapters.Simulation.Islem;
 using BitsOtoTrade.Adapters.Simulation.Veri;
 using BitsOtoTrade.Application.Bildirim;
 using BitsOtoTrade.Application.Analiz;
+using BitsOtoTrade.Application.Bakim;
+using BitsOtoTrade.Infrastructure.Gunluk;
 using BitsOtoTrade.Application.Islem;
 using BitsOtoTrade.Domain.Islem;
 using BitsOtoTrade.Application.Veri;
@@ -31,6 +33,10 @@ var baglanti = builder.Configuration.GetConnectionString("BitsOto")
     ?? throw new InvalidOperationException("ConnectionStrings:BitsOto tanımlı değil (dotnet user-secrets set \"ConnectionStrings:BitsOto\" \"...\").");
 var veriKaynagi = builder.Configuration["Veri:Kaynak"] ?? "yapay";
 
+// Yapılandırılmış log dosyası (N-09): varsayılan klasör uygulama klasöründe "loglar", 90 gün saklanır.
+builder.Logging.AddProvider(new DosyaGunlukSaglayici(builder.Configuration["Gunluk:Klasor"] ?? Path.Combine(AppContext.BaseDirectory, "loglar"),
+    "worker", builder.Configuration.GetValue("Gunluk:SaklamaGun", 90)));
+
 builder.Services.AddSingleton(new VeriTabaniFabrikasi(baglanti));
 builder.Services.AddSingleton<ISaat>(new SistemSaati());
 builder.Services.AddSingleton(_ => new SeansTakvimi(
@@ -48,6 +54,11 @@ builder.Services.AddSingleton<IPiyasaVerisi>(sp => veriKaynagi switch
     _ => throw new InvalidOperationException($"Bilinmeyen veri kaynağı: {veriKaynagi}"),
 });
 builder.Services.AddSingleton<GecmisYukleyici>();
+builder.Services.AddSingleton<IBakimDeposu>(sp => (MumDeposu)sp.GetRequiredService<IMumDeposu>());
+builder.Services.AddSingleton(sp => new BakimServisi(sp.GetRequiredService<IBakimDeposu>(), sp.GetRequiredService<IServisDurumuDeposu>(),
+    sp.GetRequiredService<ISaat>(), new BakimAyarlari(builder.Configuration.GetValue("Bakim:BesDakikalikSaklamaAy", 24),
+        TimeOnly.Parse(builder.Configuration["Bakim:Saat"] ?? "02:30")), sp.GetRequiredService<ILogger<BakimServisi>>()));
+builder.Services.AddHostedService<BakimArkaPlanServisi>();
 builder.Services.AddSingleton<IUyariSonucDeposu, UyariSonucDeposu>();
 builder.Services.AddSingleton<UyariSonucServisi>();
 builder.Services.AddSingleton(sp => new AnalizDongusu(
