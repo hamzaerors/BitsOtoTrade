@@ -39,3 +39,14 @@ public interface IIzlenenSemboller
 {
     Task<IReadOnlyList<Sembol>> OkuAsync(CancellationToken iptal);
 }
+
+/// <summary>Sonucu henüz belli olmayan uyarı (G-19).</summary>
+public sealed record AcikUyari(long Id, Sembol Sembol, ZamanDilimi Dilim, Yon Yon, DateTimeOffset MumBaslangici, decimal Giris, decimal Stop, decimal IlkHedef);
+
+public interface IUyariSonucDeposu
+{
+    /// <summary>Sonucu yazılmamış, mumu verilen andan önce olan uyarılar (eskiden yeniye).</summary>
+    Task<IReadOnlyList<AcikUyari>> AciklarAsync(DateTimeOffset oncesi, int adet, CancellationToken iptal);
+
+    Task YazAsync(long uyariId, UyariSonucu sonuc, CancellationToken iptal);
+}

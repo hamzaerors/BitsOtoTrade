@@ -32,6 +32,7 @@ builder.Services.AddSingleton<IServisDurumuDeposu, ServisDurumuDeposu>();
 builder.Services.AddSingleton<KimlikServisi>();
 builder.Services.AddSingleton<BildirimDeposu>();
 builder.Services.AddSingleton<IslemDeposu>();
+builder.Services.AddSingleton<UyariSonucDeposu>();
 builder.Services.AddSingleton(BitsOtoTrade.Domain.Islem.RiskAyarlari.Varsayilan);
 
 // ---- Güvenlik ----

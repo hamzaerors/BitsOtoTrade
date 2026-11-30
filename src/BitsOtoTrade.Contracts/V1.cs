@@ -110,3 +110,11 @@ public sealed record DemoDurumuYaniti(
 public sealed record IslemYaniti(long Id, string Sembol, string Yon, long Adet, decimal Fiyat, decimal Komisyon, DateTimeOffset Zaman, string Neden, long? UyariId);
 
 public sealed record RiskOlayiYaniti(long Id, DateTimeOffset Zaman, string Tur, string? Sembol, string Aciklama);
+
+// ---- Uyarı başarısı raporu (G-19) ----
+
+/// <summary>Grup: genel, dilim, yon, puan, tetik, hisse. İsabet = hedef / (hedef + stop); beklenen değer R cinsinden.</summary>
+public sealed record UyariBasariSatiriYaniti(string Grup, string Deger, int Adet, int Hedef, int Stop, int SureDoldu, decimal? Isabet,
+    decimal OrtalamaGetiri, decimal BeklenenDegerR);
+
+public sealed record UyariBasariRaporuYaniti(DateTimeOffset Baslangic, int Sonuclanan, int Acik, IReadOnlyList<UyariBasariSatiriYaniti> Satirlar, bool YapayVeri);

@@ -64,6 +64,7 @@ public static class Uclar
         k.MapGet("/paylar/{sembol}/gostergeler", GostergelerAsync);
         k.MapGet("/uyarilar", UyarilarAsync);
         k.MapGet("/servis", ServisAsync);
+        k.MapGet("/rapor/uyari-basarisi", UyariBasarisiAsync);
 
         // ---- Bildirim tercihleri (G-07): varsayılan kapalı; kullanıcı profilden açar ----
         k.MapGet("/profil/bildirim", async (ClaimsPrincipal p, BildirimDeposu d, IConfiguration ayar, CancellationToken c) =>
@@ -198,6 +199,20 @@ public static class Uclar
             foreach (var i in await h.IzlemeListesiAsync(hesap.Id, c)) semboller.Add(i.Sembol);
         var kayitlar = await u.SonUyarilarAsync(semboller, Math.Clamp(adet ?? 50, 1, 500), c);
         return Results.Ok(kayitlar.Select(Donusum.Uyari));
+    }
+
+    /// <summary>G-19: kullanıcının izlediği paylarda son <paramref name="gun"/> günün uyarı başarısı.</summary>
+    private static async Task<IResult> UyariBasarisiAsync(int? gun, ClaimsPrincipal p, HesapDeposu h, UyariSonucDeposu d, ISaat saat, IConfiguration ayar, CancellationToken c)
+    {
+        var semboller = new HashSet<string>();
+        foreach (var hesap in await h.KullanicininHesaplariAsync(p.KullaniciId(), c))
+            foreach (var i in await h.IzlemeListesiAsync(hesap.Id, c)) semboller.Add(i.Sembol);
+        var bas = saat.SimdiUtc.AddDays(-Math.Clamp(gun ?? 30, 1, 365));
+        var (sonuclanan, acik) = await d.RaporVerisiAsync(semboller, bas, c);
+        var satirlar = UyariBasariRaporu.Hesapla(sonuclanan).Select(x =>
+            new UyariBasariSatiriYaniti(x.Grup, x.Grup == "dilim" ? Donusum.Dilim(Enum.Parse<ZamanDilimi>(x.Deger)) : x.Deger, x.Adet, x.Hedef, x.Stop,
+                x.SureDoldu, x.Isabet, x.OrtalamaGetiri, x.BeklenenDegerR)).ToList();
+        return Results.Ok(new UyariBasariRaporuYaniti(bas, sonuclanan.Count, acik, satirlar, (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
     }
 
     private static async Task<IResult> ServisAsync(IServisDurumuDeposu d, SeansTakvimi takvim, ISaat saat, CancellationToken c)

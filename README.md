@@ -82,6 +82,12 @@ Gerçek hesapta otomatik işlem 2. fazdadır ve ayrıca onay ister. Şu an veri 
 
 Emirler bir sonraki 5 dakikalık mumda dolar (kayma %0,1, komisyon onbinde 5, fiyat adımına yuvarlanır); sürekli işlem dışında (devre kesici, durdurma) emir dolmaz.
 
+## Uyarı başarısı (G-19)
+Arka plan servisi başlangıçta ve her gün sonunda açık uyarıları kayıtlı mumlarla sonuçlandırır: fiyat önce ilk hedefe (2R) mi stopa (−1R) mı ulaştı;
+ulaşmadıysa süre dolunca (5 dk: gün sonu, 1 saat: 40 mum, günlük: 20 mum) son kapanıştan. Aynı mumda ikisine de değilirse stop sayılır.
+Rapor: panelde "Uyarı başarısı" (`GET /api/v1/rapor/uyari-basarisi?gun=30`); hisse, dilim, tetik, puan aralığı ve yön bazında isabet, ortalama getiri, beklenen değer.
+Yapay veriyle üretilen sonuçlar strateji başarısını göstermez.
+
 ## Projeler
 
 | Proje | Görev |

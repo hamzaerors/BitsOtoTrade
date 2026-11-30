@@ -793,6 +793,24 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .HasColumnType("character varying(6)")
                         .HasColumnName("sembol");
 
+                    b.Property<decimal?>("SonucGetiri")
+                        .HasPrecision(12, 6)
+                        .HasColumnType("numeric(12,6)")
+                        .HasColumnName("sonuc_getiri");
+
+                    b.Property<decimal?>("SonucR")
+                        .HasPrecision(12, 4)
+                        .HasColumnType("numeric(12,4)")
+                        .HasColumnName("sonuc_r");
+
+                    b.Property<short?>("SonucTur")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sonuc_tur");
+
+                    b.Property<DateTimeOffset?>("SonucZamani")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sonuc_zamani");
+
                     b.Property<decimal>("Stop")
                         .HasPrecision(20, 6)
                         .HasColumnType("numeric(20,6)")
@@ -812,6 +830,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
 
                     b.HasIndex("Olusturma")
                         .HasDatabaseName("ix_uyarilar_olusturma");
+
+                    b.HasIndex("SonucTur")
+                        .HasDatabaseName("ix_uyarilar_acik")
+                        .HasFilter("sonuc_tur IS NULL");
 
                     b.HasIndex("Sembol", "Dilim", "Yon", "MumBaslangici")
                         .IsUnique()

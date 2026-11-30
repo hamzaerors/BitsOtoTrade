@@ -1,0 +1,87 @@
+@page "/rapor"
+@inject ApiIstemcisi Api
+@inject ISnackbar Bildirim
+
+<div class="d-flex align-center flex-wrap gap-2 mb-2">
+    <MudText Typo="Typo.h5">Uyarı başarısı</MudText>
+    @if (_rapor?.YapayVeri == true)
+    {
+        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="yapay-etiketi">yapay veri: sonuçlar strateji başarısını göstermez</MudChip>
+    }
+    <MudSpacer />
+    <MudSelect T="int" Value="_gun" ValueChanged="GunDegistiAsync" Label="Dönem" Dense="true" Style="max-width: 140px" data-test="donem">
+        <MudSelectItem Value="7">Son 7 gün</MudSelectItem>
+        <MudSelectItem Value="30">Son 30 gün</MudSelectItem>
+        <MudSelectItem Value="90">Son 90 gün</MudSelectItem>
+    </MudSelect>
+</div>
+<MudText Typo="Typo.body2" Class="mb-3">
+    Her uyarıdan sonra fiyatın önce ilk hedefe (riskin 2 katı) mı stopa mı ulaştığı. İsabet = hedef ÷ (hedef + stop).
+    Beklenen değer risk katı (R) cinsinden: hedef +2R, stop −1R, süresi dolan son kapanıştan. Aynı mumda ikisine de değilirse stop sayılır.
+</MudText>
+
+@if (_rapor is { } r)
+{
+    <MudText Typo="Typo.body2" Class="mb-2" data-test="rapor-ozet">@r.Sonuclanan sonuçlanmış, @r.Acik açık uyarı · @Bicim.Saat(r.Baslangic) sonrası</MudText>
+    <MudChipSet T="string" @bind-SelectedValue="_grup" SelectionMode="SelectionMode.SingleSelection" CheckMark="false" Class="mb-2">
+        @foreach (var (g, ad) in Gruplar)
+        {
+            <MudChip T="string" Value="g" data-test="@($"grup-{g}")">@ad</MudChip>
+        }
+    </MudChipSet>
+    @if (r.Satirlar.Count == 0)
+    {
+        <MudAlert Severity="Severity.Info" data-test="rapor-bos">Henüz sonuçlanmış uyarı yok.</MudAlert>
+    }
+    else
+    {
+        <div style="overflow-x: auto">
+            <MudSimpleTable Dense="true" Hover="true">
+                <thead><tr><th>@Gruplar.First(x => x.Kod == _grup).Ad</th><th>Uyarı</th><th>Hedef</th><th>Stop</th><th>Süre doldu</th><th>İsabet</th><th>Ort. getiri</th><th>Beklenen değer</th></tr></thead>
+                <tbody>
+                    @foreach (var s in r.Satirlar.Where(x => x.Grup == _grup || x.Grup == "genel").OrderBy(x => x.Grup == "genel" ? 0 : 1).ThenByDescending(x => x.Adet))
+                    {
+                        <tr data-test="rapor-satir" class="@(s.Grup == "genel" ? "genel" : "")">
+                            <td>@(s.Grup == "genel" ? "Tümü" : s.Grup == "dilim" ? Bicim.Dilim(s.Deger) : s.Deger)</td>
+                            <td>@s.Adet</td>
+                            <td>@s.Hedef</td>
+                            <td>@s.Stop</td>
+                            <td>@s.SureDoldu</td>
+                            <td>@Bicim.Yuzde(s.Isabet)</td>
+                            <td class="@(s.OrtalamaGetiri >= 0 ? "artı" : "eksi")">@Bicim.Yuzde(s.OrtalamaGetiri)</td>
+                            <td class="@(s.BeklenenDegerR >= 0 ? "artı" : "eksi")">@s.BeklenenDegerR.ToString("+0.00;-0.00;0.00", Bicim.Tr) R</td>
+                        </tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+        </div>
+    }
+}
+
+<style>
+    .artı { color: var(--mud-palette-success); }
+    .eksi { color: var(--mud-palette-error); }
+    tr.genel td { font-weight: 600; }
+</style>
+
+@code {
+    private static readonly (string Kod, string Ad)[] Gruplar =
+        [("hisse", "Hisse"), ("dilim", "Zaman dilimi"), ("tetik", "Tetik"), ("puan", "Puan aralığı"), ("yon", "Yön")];
+    private UyariBasariRaporuYaniti? _rapor;
+    private int _gun = 30;
+    private string _grup = "hisse";
+
+    protected override Task OnInitializedAsync() => YukleAsync();
+
+    private async Task GunDegistiAsync(int gun)
+    {
+        _gun = gun;
+        await YukleAsync();
+    }
+
+    private async Task YukleAsync()
+    {
+        try { _rapor = await Api.UyariBasarisiAsync(_gun); }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+}

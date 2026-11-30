@@ -133,3 +133,31 @@ public sealed class DemoEkraniTestleri
         k2.WaitForAssertion(() => Assert.Contains(api2.Istekler, i => i.Method == HttpMethod.Post && i.RequestUri!.AbsolutePath.EndsWith("/demo")));
     }
 }
+
+public sealed class RaporEkraniTestleri
+{
+    [Fact]
+    public async Task Rapor_genel_satiri_ve_secili_grubu_gosterir_yapay_veri_etiketi_var()
+    {
+        await using var b = new BunitContext();
+        b.JSInterop.Mode = JSRuntimeMode.Loose;
+        b.Services.AddMudServices();
+        var an = new DateTimeOffset(2026, 11, 1, 7, 0, 0, TimeSpan.Zero);
+        var api = new SahteApi().Yanit("GET api/v1/rapor/uyari-basarisi", HttpStatusCode.OK, new UyariBasariRaporuYaniti(an, 4, 2,
+        [
+            new("genel", "tümü", 4, 1, 2, 1, 0.3333m, 0.00375m, 0.125m),
+            new("hisse", "THYAO", 2, 1, 1, 0, 0.5m, 0.01m, 0.5m),
+            new("hisse", "GARAN", 2, 0, 1, 1, 0m, -0.0025m, -0.25m),
+            new("dilim", "5dk", 4, 1, 2, 1, 0.3333m, 0.00375m, 0.125m),
+        ], true));
+        b.Services.AddSingleton(api.Istemci());
+        var k = b.Render<Rapor>();
+        k.WaitForAssertion(() => Assert.Equal(3, k.FindAll("[data-test=rapor-satir]").Count)); // genel + 2 hisse
+        Assert.Contains("4 sonuçlanmış, 2 açık", k.Find("[data-test=rapor-ozet]").TextContent);
+        Assert.NotNull(k.Find("[data-test=yapay-etiketi]"));
+        var satirlar = k.FindAll("[data-test=rapor-satir]");
+        Assert.Contains("+0,13 R", satirlar[0].TextContent);
+        Assert.Contains("50%", satirlar[1].TextContent);
+        Assert.Contains("-0,25 R", satirlar[2].TextContent);
+    }
+}

@@ -105,6 +105,12 @@ public sealed class UyariKaydi
     public decimal IlkHedef { get; set; }
     public bool Gecikmis { get; set; }
     public DateTimeOffset Olusturma { get; set; }
+
+    /// <summary>G-19 sonucu: 1 hedef, 2 stop, 3 süre doldu; null ise henüz açık.</summary>
+    public short? SonucTur { get; set; }
+    public DateTimeOffset? SonucZamani { get; set; }
+    public decimal? SonucGetiri { get; set; }
+    public decimal? SonucR { get; set; }
 }
 
 /// <summary>Hesap ayarı (jsonb) ve değişiklik geçmişi.</summary>

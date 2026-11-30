@@ -92,6 +92,9 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
                 e.Property(p).HasPrecision(20, 6);
             e.HasIndex(x => new { x.Sembol, x.Dilim, x.Yon, x.MumBaslangici }).IsUnique();
             e.HasIndex(x => x.Olusturma);
+            e.Property(x => x.SonucGetiri).HasPrecision(12, 6);
+            e.Property(x => x.SonucR).HasPrecision(12, 4);
+            e.HasIndex(x => x.SonucTur).HasFilter("sonuc_tur IS NULL").HasDatabaseName("ix_uyarilar_acik");
         });
         m.Entity<AyarKaydi>(e =>
         {

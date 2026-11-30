@@ -48,6 +48,8 @@ builder.Services.AddSingleton<IPiyasaVerisi>(sp => veriKaynagi switch
     _ => throw new InvalidOperationException($"Bilinmeyen veri kaynağı: {veriKaynagi}"),
 });
 builder.Services.AddSingleton<GecmisYukleyici>();
+builder.Services.AddSingleton<IUyariSonucDeposu, UyariSonucDeposu>();
+builder.Services.AddSingleton<UyariSonucServisi>();
 builder.Services.AddSingleton(sp => new AnalizDongusu(
     sp.GetRequiredService<IMumDeposu>(), sp.GetRequiredService<IFormasyonDeposu>(), sp.GetRequiredService<IUyariDeposu>(),
     sp.GetRequiredService<IServisDurumuDeposu>(), sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<ISaat>(),

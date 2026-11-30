@@ -19,6 +19,7 @@ public sealed class ArkaPlanServisi(
     GecmisYukleyici gecmis,
     AnalizDongusu dongu,
     DemoServisi demo,
+    UyariSonucServisi sonuclar,
     IServisDurumuDeposu servisDurumu,
     SeansTakvimi takvim,
     ISaat saat,
@@ -46,6 +47,7 @@ public sealed class ArkaPlanServisi(
                 if (ilk)
                 {
                     await dongu.BaslatAsync(semboller, stoppingToken);
+                    log.LogInformation("{Adet} uyarının sonucu yazıldı (G-19)", await sonuclar.SonuclandirAsync(stoppingToken));
                     await servisDurumu.YazAsync(new ServisDurumu(AnalizDongusu.ServisAdi, null, saat.SimdiUtc, $"başladı: {semboller.Count} pay"), stoppingToken);
                     ilk = false;
                 }
@@ -111,6 +113,7 @@ public sealed class ArkaPlanServisi(
         if (seans is null || simdi < seans.KapanisBitis || _kapatilanGun == bugun) return;
         var uyarilar = await dongu.GunuKapatAsync(bugun, semboller, iptal);
         _kapatilanGun = bugun;
+        log.LogInformation("{Adet} uyarının sonucu yazıldı (G-19)", await sonuclar.SonuclandirAsync(iptal));
         log.LogInformation("{Tarih} kapandı; {Adet} günlük uyarı", bugun, uyarilar.Count);
     }
 }

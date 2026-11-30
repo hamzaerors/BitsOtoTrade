@@ -82,6 +82,38 @@ public sealed class UyariDeposu(VeriTabaniFabrikasi fabrika) : IUyariDeposu
     }
 }
 
+/// <summary>Uyarı sonuçları (G-19): açık uyarılar ve sonuç yazımı; rapor için sonuçlanmışlar.</summary>
+public sealed class UyariSonucDeposu(VeriTabaniFabrikasi fabrika) : IUyariSonucDeposu
+{
+    public async Task<IReadOnlyList<AcikUyari>> AciklarAsync(DateTimeOffset oncesi, int adet, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        var k = await db.Uyarilar.AsNoTracking().Where(u => u.SonucTur == null && u.MumBaslangici < oncesi)
+            .OrderBy(u => u.MumBaslangici).Take(adet).ToListAsync(iptal);
+        return [.. k.Select(u => new AcikUyari(u.Id, new Sembol(u.Sembol), (ZamanDilimi)u.Dilim, (Yon)u.Yon, u.MumBaslangici, u.Giris, u.Stop, u.IlkHedef))];
+    }
+
+    public async Task YazAsync(long uyariId, UyariSonucu s, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        // Sonuç bir kez yazılır; sonradan değişmez.
+        await db.Uyarilar.Where(u => u.Id == uyariId && u.SonucTur == null).ExecuteUpdateAsync(x => x
+            .SetProperty(u => u.SonucTur, (short)s.Tur).SetProperty(u => u.SonucZamani, s.Zaman)
+            .SetProperty(u => u.SonucGetiri, s.Getiri).SetProperty(u => u.SonucR, s.RKati), iptal);
+    }
+
+    /// <summary>Verilen payların, verilen andan sonraki sonuçlanmış uyarıları ve açık kalan sayısı.</summary>
+    public async Task<(IReadOnlyList<SonuclanmisUyari> Sonuclanan, int Acik)> RaporVerisiAsync(IReadOnlyCollection<string> semboller, DateTimeOffset sonra, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        var k = await db.Uyarilar.AsNoTracking().Where(u => semboller.Contains(u.Sembol) && u.MumBaslangici >= sonra).ToListAsync(iptal);
+        var sonuclanan = k.Where(u => u.SonucTur != null).Select(u => new SonuclanmisUyari(u.Sembol, (ZamanDilimi)u.Dilim, (Yon)u.Yon, u.Puan,
+            JsonSerializer.Deserialize<List<string>>(u.Tetikler) ?? [],
+            new UyariSonucu((UyariSonucTuru)u.SonucTur!.Value, u.SonucZamani!.Value, u.SonucGetiri ?? 0, u.SonucR ?? 0))).ToList();
+        return (sonuclanan, k.Count(u => u.SonucTur == null));
+    }
+}
+
 public sealed class ServisDurumuDeposu(VeriTabaniFabrikasi fabrika) : IServisDurumuDeposu
 {
     public async Task YazAsync(ServisDurumu d, CancellationToken iptal)
