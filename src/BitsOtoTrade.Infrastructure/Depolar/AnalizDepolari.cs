@@ -1,0 +1,100 @@
+using System.Text.Json;
+using BitsOtoTrade.Analysis.Formasyonlar;
+using BitsOtoTrade.Analysis.Uyarilar;
+using BitsOtoTrade.Application.Analiz;
+using BitsOtoTrade.Domain.Piyasa;
+using BitsOtoTrade.Infrastructure.Veri;
+using BitsOtoTrade.Infrastructure.Veri.Kayitlar;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace BitsOtoTrade.Infrastructure.Depolar;
+
+public sealed class FormasyonDeposu(VeriTabaniFabrikasi fabrika) : IFormasyonDeposu
+{
+    public async Task KaydetAsync(IReadOnlyCollection<FormasyonTespiti> tespitler, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        foreach (var t in tespitler)
+        {
+            var noktalar = JsonSerializer.Serialize(t.Noktalar.Select(n => new { n.Etiket, n.Zaman, n.Fiyat }));
+            // Aynı formasyon (pay, dilim, tür, tamamlanma) ikinci kez kaydedilmez.
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO formasyon_tespitleri (sembol, dilim, tur, tamamlanma, guven, noktalar, hedef, gecersizlik, kirilan_seviye)
+                VALUES ({t.Sembol.Kod}, {(short)t.Dilim}, {(short)t.Tur}, {t.TamamlanmaZamani}, {t.Guven.Toplam}, {noktalar}::jsonb, {t.Hedef}, {t.GecersizlikSeviyesi}, {t.KirilanSeviye})
+                ON CONFLICT (sembol, dilim, tur, tamamlanma) DO NOTHING
+                """, iptal);
+        }
+    }
+
+    public async Task<IReadOnlyList<FormasyonKaydi>> OkuAsync(Sembol sembol, ZamanDilimi dilim, DateTimeOffset baslangic, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        var (kod, d) = (sembol.Kod, (short)dilim);
+        return await db.Formasyonlar.AsNoTracking().Where(f => f.Sembol == kod && f.Dilim == d && f.Tamamlanma >= baslangic)
+            .OrderBy(f => f.Tamamlanma).ToListAsync(iptal);
+    }
+}
+
+public sealed class UyariDeposu(VeriTabaniFabrikasi fabrika) : IUyariDeposu
+{
+    public async Task<bool> KaydetAsync(Uyari u, bool gecikmis, DateTimeOffset an, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        var bilesenler = JsonSerializer.Serialize(u.Bilesenler);
+        var tetikler = JsonSerializer.Serialize(u.Tetikler);
+        var eklenen = await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO uyarilar (sembol, dilim, yon, mum_baslangici, gecerlilik_bitisi, puan, guc, bilesenler, tetikler, giris, stop, ilk_hedef, gecikmis, olusturma)
+            VALUES ({u.Sembol.Kod}, {(short)u.Dilim}, {(short)u.Yon}, {u.MumBaslangici}, {u.GecerlilikBitisi}, {u.Puan}, {(short)u.Guc},
+                    {bilesenler}::jsonb, {tetikler}::jsonb, {u.Giris}, {u.OnerilenStop}, {u.IlkHedef}, {gecikmis}, {an})
+            ON CONFLICT (sembol, dilim, yon, mum_baslangici) DO NOTHING
+            """, iptal);
+        return eklenen == 1;
+    }
+
+    public async Task<IReadOnlyList<UyariOzeti>> SonrakilerAsync(DateTimeOffset sonra, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        var kayitlar = await db.Uyarilar.AsNoTracking().Where(u => u.MumBaslangici > sonra).OrderBy(u => u.MumBaslangici).ToListAsync(iptal);
+        return [.. kayitlar.Select(k => new UyariOzeti(new Sembol(k.Sembol), (ZamanDilimi)k.Dilim, (Yon)k.Yon, k.MumBaslangici))];
+    }
+
+    public async Task<IReadOnlyList<UyariKaydi>> SonUyarilarAsync(int adet, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        return await db.Uyarilar.AsNoTracking().OrderByDescending(u => u.MumBaslangici).ThenByDescending(u => u.Id).Take(adet).ToListAsync(iptal);
+    }
+}
+
+public sealed class ServisDurumuDeposu(VeriTabaniFabrikasi fabrika) : IServisDurumuDeposu
+{
+    public async Task YazAsync(ServisDurumu d, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO servis_durumu (ad, son_mum, son_calisma, durum) VALUES ({d.Ad}, {d.SonMum}, {d.SonCalisma}, {d.Durum})
+            ON CONFLICT (ad) DO UPDATE SET son_mum = EXCLUDED.son_mum, son_calisma = EXCLUDED.son_calisma, durum = EXCLUDED.durum
+            """, iptal);
+    }
+
+    public async Task<ServisDurumu?> OkuAsync(string ad, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        var k = await db.ServisDurumu.AsNoTracking().SingleOrDefaultAsync(x => x.Ad == ad, iptal);
+        return k is null ? null : new ServisDurumu(k.Ad, k.SonMum, k.SonCalisma, k.Durum);
+    }
+}
+
+/// <summary>
+/// Tüm hesapların izleme listelerindeki payların birleşimi. Arka plan servisi hesap kapsamı taşımaz; bu yüzden
+/// izleme listesi değiştikçe tetikleyiciyle güncellenen ortak tablodan yalnız semboller okunur (hesap bilgisi yok).
+/// </summary>
+public sealed class IzlenenSemboller(VeriTabaniFabrikasi fabrika) : IIzlenenSemboller
+{
+    public async Task<IReadOnlyList<Sembol>> OkuAsync(CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        var kodlar = await db.Database.SqlQuery<string>($"SELECT sembol AS \"Value\" FROM izlenen_semboller()").ToListAsync(iptal);
+        return [.. kodlar.Select(k => new Sembol(k))];
+    }
+}

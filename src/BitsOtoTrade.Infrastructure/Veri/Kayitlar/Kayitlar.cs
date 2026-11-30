@@ -113,3 +113,12 @@ public sealed class AyarGecmisiKaydi
     public required string YeniDeger { get; set; }
     public DateTimeOffset Zaman { get; set; }
 }
+
+/// <summary>Servislerin sağlık kaydı (tek satır / servis).</summary>
+public sealed class ServisDurumuKaydi
+{
+    public required string Ad { get; set; }
+    public DateTimeOffset? SonMum { get; set; }
+    public DateTimeOffset SonCalisma { get; set; }
+    public required string Durum { get; set; }
+}

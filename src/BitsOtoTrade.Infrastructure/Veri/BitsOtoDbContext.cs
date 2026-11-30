@@ -18,6 +18,7 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
     public DbSet<UyariKaydi> Uyarilar => Set<UyariKaydi>();
     public DbSet<AyarKaydi> Ayarlar => Set<AyarKaydi>();
     public DbSet<AyarGecmisiKaydi> AyarGecmisi => Set<AyarGecmisiKaydi>();
+    public DbSet<ServisDurumuKaydi> ServisDurumu => Set<ServisDurumuKaydi>();
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -100,6 +101,14 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.Property(x => x.EskiDeger).HasColumnType("jsonb");
             e.Property(x => x.YeniDeger).HasColumnType("jsonb");
             e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        m.Entity<ServisDurumuKaydi>(e =>
+        {
+            e.ToTable("servis_durumu");
+            e.HasKey(x => x.Ad);
+            e.Property(x => x.Ad).HasMaxLength(50);
+            e.Property(x => x.Durum).HasMaxLength(200);
         });
 
         // Sütun, anahtar ve indeks adları snake_case: EPosta → e_posta, YatirimTutari → yatirim_tutari.

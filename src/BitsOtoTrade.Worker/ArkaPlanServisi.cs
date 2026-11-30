@@ -1,21 +1,102 @@
+using BitsOtoTrade.Application.Analiz;
+using BitsOtoTrade.Application.Veri;
+using BitsOtoTrade.Application.Zaman;
+using BitsOtoTrade.Domain.Piyasa;
+using BitsOtoTrade.Domain.Seans;
+
 namespace BitsOtoTrade.Worker;
 
 /// <summary>
-/// Arka plan servisi: mum kapanışlarında analiz, uyarı ve Demo/işlem döngüsünü çalıştıracak.
-/// T01'de yalnız iskelet; döngü T10'da yazılır.
+/// Arka plan servisi: izlenen payların geçmişini yükler, canlı 5 dakikalık mum akışını analiz döngüsüne verir,
+/// gün sonunda günü kapatır. İzleme listesi değişince akış yeni pay listesiyle yeniden kurulur.
+/// Bir mumda hata olursa loglanır ve servis durumuna yazılır; akış durmaz (N-04).
 /// </summary>
-public sealed class ArkaPlanServisi(ILogger<ArkaPlanServisi> log) : BackgroundService
+public sealed class ArkaPlanServisi(
+    IPiyasaVerisi veri,
+    IIzlenenSemboller izlenen,
+    GecmisYukleyici gecmis,
+    AnalizDongusu dongu,
+    IServisDurumuDeposu servisDurumu,
+    SeansTakvimi takvim,
+    ISaat saat,
+    ILogger<ArkaPlanServisi> log) : BackgroundService
 {
+    private static readonly TimeSpan ListeYenileme = TimeSpan.FromMinutes(1);
+    private readonly HashSet<Sembol> _yuklenen = [];
+    private DateOnly? _kapatilanGun;
+
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         log.LogInformation("Arka plan servisi başladı");
+        var ilk = true;
+        while (!stoppingToken.IsCancellationRequested)
+        {
+            try
+            {
+                var semboller = await izlenen.OkuAsync(stoppingToken);
+                foreach (var s in semboller.Where(s => !_yuklenen.Contains(s)))
+                {
+                    var sonuc = await gecmis.YukleAsync(s, stoppingToken);
+                    _yuklenen.Add(s);
+                    log.LogInformation("{Sembol} geçmişi yüklendi: {Gunluk} günlük, {Saatlik} saatlik, {Bes} beş dakikalık", s, sonuc.Gunluk, sonuc.Saatlik, sonuc.BesDakikalik);
+                }
+                if (ilk)
+                {
+                    await dongu.BaslatAsync(semboller, stoppingToken);
+                    await servisDurumu.YazAsync(new ServisDurumu(AnalizDongusu.ServisAdi, null, saat.SimdiUtc, $"başladı: {semboller.Count} pay"), stoppingToken);
+                    ilk = false;
+                }
+                if (semboller.Count == 0)
+                {
+                    await servisDurumu.YazAsync(new ServisDurumu(AnalizDongusu.ServisAdi, null, saat.SimdiUtc, "izlenen pay yok"), stoppingToken);
+                    await Task.Delay(ListeYenileme, stoppingToken);
+                    continue;
+                }
+                await AkisiIsleAsync(semboller, stoppingToken);
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception hata)
+            {
+                // Bağlantı kopması vb.: kayıt düşülür, kısa beklemeden sonra yeniden bağlanılır (N-04).
+                log.LogError(hata, "Arka plan döngüsünde hata; yeniden denenecek");
+                await servisDurumu.YazAsync(new ServisDurumu(AnalizDongusu.ServisAdi, null, saat.SimdiUtc, $"hata: {hata.GetType().Name}"), CancellationToken.None);
+                await Task.Delay(TimeSpan.FromSeconds(30), stoppingToken);
+            }
+        }
+        log.LogInformation("Arka plan servisi durduruldu");
+    }
+
+    /// <summary>Akışı işler; liste değişince ya da gün kapanınca döner, dış döngü yeniden kurar.</summary>
+    private async Task AkisiIsleAsync(IReadOnlyList<Sembol> semboller, CancellationToken durdur)
+    {
+        using var yenile = CancellationTokenSource.CreateLinkedTokenSource(durdur);
+        yenile.CancelAfter(ListeYenileme);
         try
         {
-            await Task.Delay(Timeout.Infinite, stoppingToken);
+            await foreach (var mum in veri.CanliMumlarAsync(semboller, yenile.Token))
+            {
+                var sonuc = await dongu.IsleAsync(mum, durdur);
+                foreach (var u in sonuc.Uyarilar)
+                    log.LogInformation("Uyarı: {Sembol} {Dilim} {Yon} {Puan}", u.Sembol, u.Dilim, u.Yon, u.Puan);
+            }
         }
-        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (!durdur.IsCancellationRequested)
         {
-            log.LogInformation("Arka plan servisi durduruldu");
+            // Liste yenileme zamanı: normal.
         }
+        await GunSonuGerekirseAsync(semboller, durdur);
+    }
+
+    private async Task GunSonuGerekirseAsync(IReadOnlyList<Sembol> semboller, CancellationToken iptal)
+    {
+        var (bugun, simdi) = IstanbulSaati.TarihVeSaat(saat.SimdiUtc);
+        var seans = takvim.Saatler(bugun);
+        if (seans is null || simdi < seans.KapanisBitis || _kapatilanGun == bugun) return;
+        var uyarilar = await dongu.GunuKapatAsync(bugun, semboller, iptal);
+        _kapatilanGun = bugun;
+        log.LogInformation("{Tarih} kapandı; {Adet} günlük uyarı", bugun, uyarilar.Count);
     }
 }

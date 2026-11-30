@@ -3,5 +3,8 @@
     <ProjectReference Include="..\BitsOtoTrade.Domain\BitsOtoTrade.Domain.csproj" />
     <ProjectReference Include="..\BitsOtoTrade.Analysis\BitsOtoTrade.Analysis.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.15" />
+  </ItemGroup>
 
   </Project>

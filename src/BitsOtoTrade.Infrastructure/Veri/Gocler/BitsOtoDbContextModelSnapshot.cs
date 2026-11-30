@@ -326,6 +326,33 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                     b.ToTable("paylar", (string)null);
                 });
 
+            modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.ServisDurumuKaydi", b =>
+                {
+                    b.Property<string>("Ad")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("ad");
+
+                    b.Property<string>("Durum")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("durum");
+
+                    b.Property<DateTimeOffset>("SonCalisma")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("son_calisma");
+
+                    b.Property<DateTimeOffset?>("SonMum")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("son_mum");
+
+                    b.HasKey("Ad")
+                        .HasName("pk_servis_durumu");
+
+                    b.ToTable("servis_durumu", (string)null);
+                });
+
             modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.UyariKaydi", b =>
                 {
                     b.Property<long>("Id")
