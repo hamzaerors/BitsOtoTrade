@@ -3,4 +3,7 @@
     <ProjectReference Include="..\BitsOtoTrade.Domain\BitsOtoTrade.Domain.csproj" />
   </ItemGroup>
 
-  </Project>
+    <ItemGroup>
+    <InternalsVisibleTo Include="BitsOtoTrade.UnitTests" />
+  </ItemGroup>
+</Project>
