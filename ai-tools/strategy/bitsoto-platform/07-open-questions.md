@@ -19,7 +19,6 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | Q-006 | Uygulama sürekli nerede çalışacak: kendi bilgisayar mı, sunucu mu? | Kurulum aşaması | Ertelendi (kullanıcı, 2026-11-29); kod iki ortamda da çalışacak biçimde yazılır |
 | Q-011 | Ürün olarak sunulacaksa yasal çerçeve (SPK, veri lisansı, kişisel veri) ve çok kullanıcılı güvenlik | Yalnız ürünleşme | Ertelendi (ürün aşaması) |
 | Q-012 | SMS sağlayıcısı | SMS kanalı | Ertelendi (SMS kanalı devreye alınırken) |
-| Q-016 | 5 dakikalık mumlar ne kadar saklansın? Analiz dokümanında süre yok; T18'de varsayılan 24 ay (ayar `Bakim:BesDakikalikSaklamaAy`). Saatlik/günlük mum, uyarı ve işlem kayıtları silinmiyor | Disk kullanımı; geriye dönük test derinliği | Açık (T18, 2026-11-30): kullanıcı kararı bekliyor, varsayılanla çalışılıyor |
 
 ## Kararlar
 
@@ -54,3 +53,4 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | K-027 | 2026-11-29 | K-007 değişti: kod özel GitHub deposunda (`hamzaerors/BitsOtoTrade`). Geliştirme `gelistirme` dalında yapılır ve gönderilir; `main`e merge yalnız kullanıcı onayıyla. Kullanıcı yerelde `git pull` ile alır | Kullanıcı |
 | K-028 | 2026-11-29 | Geliştirme bulut oturumunda sürer; git'e her commit ve GitHub'a her push'tan önce kullanıcıya sorulur | Kullanıcı |
 | K-029 | 2026-11-29 | K-028 güncellendi: kullanıcı PRJ-0003 görevlerinin tamamlanmasını ve her görevin otomatik commit edilip `gelistirme` dalına gönderilmesini istedi; `main`e merge yine yalnız kullanıcı onayıyla | Kullanıcı |
+| K-030 | 2026-11-30 | 5 dakikalık mumlar 24 ay saklanır (`Bakim:BesDakikalikSaklamaAy`); saatlik ve günlük mumlar, uyarılar, işlemler ve risk olayları silinmez (Q-016 kapandı) | Kullanıcı |

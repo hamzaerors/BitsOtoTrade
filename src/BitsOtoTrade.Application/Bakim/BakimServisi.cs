@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace BitsOtoTrade.Application.Bakim;
 
 /// <summary>
-/// Saklama ayarları. 5 dakikalık mum saklama süresi analiz dokümanında belirtilmedi: varsayılan 24 ay (doğrulanacak).
+/// Saklama ayarları. 5 dakikalık mumlar 24 ay saklanır (kullanıcı kararı K-030).
 /// Saatlik ve günlük mumlar silinmez (EMA 200 için uzun geçmiş gerekir). Uyarılar, işlemler ve risk olayları silinmez (N-08).
 /// </summary>
 public sealed record BakimAyarlari(int BesDakikalikSaklamaAy = 24, TimeOnly CalismaSaati = default)

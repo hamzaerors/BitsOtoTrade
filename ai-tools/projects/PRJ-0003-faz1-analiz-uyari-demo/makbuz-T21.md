@@ -1,6 +1,6 @@
 # PRJ-0003 Git Kapanış Makbuzu (T21)
 
-Tarih: 2026-11-30 · Dal: `gelistirme` · Uzak: `origin/gelistirme` · `main`e birleştirme yapılmadı (kullanıcı onayı bekler, kırmızı çizgi 5).
+Tarih: 2026-11-30 · Dal: `gelistirme` · Uzak: `origin/gelistirme` · `main`e birleştirme kullanıcının açık onayıyla yapıldı (2026-11-30, kırmızı çizgi 5).
 
 ## Durum
 
@@ -25,14 +25,13 @@ Kullanıcının bilgisayarında (PostgreSQL 17) aynı sayılar beklenir; rehber:
 | Görev | Durum |
 |---|---|
 | T01, T02 | Kullanıcı onaylı |
-| T03–T18, T20 | Geliştirildi ve doğrulandı; kullanıcı onayı (T kutusu) bekliyor |
+| T03–T18, T20 | Kullanıcı onaylı (2026-11-30) |
 | T19 gerçek veri adaptörü | Q-001 (aracı kurum) bekliyor; yapılmadı |
-| T21 | Bu makbuz; kullanıcının `git log` eşleşmesi ve onayı bekliyor |
+| T21 | Kullanıcı onaylı (2026-11-30); `main`'e birleştirme kullanıcı onayıyla |
 
 ## Açık kalanlar
 
 - Q-001 aracı kurum seçimi (T19, gerçek veri; 2. faz).
-- Q-016 5 dakikalık mum saklama süresi (varsayılan 24 ay).
 - GAP-007 sınırdan sarkma ölçümü yapay veride ölçülemedi; gerçek veriyle Demo'da ölçülecek.
 - Kullanıcıda yapılacaklar: `KURULUM.md` kabul kontrolü (8 adım), yedekten geri yükleme denemesi, Demo ekranlarının kontrolü.
 

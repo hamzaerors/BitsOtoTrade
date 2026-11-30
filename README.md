@@ -95,7 +95,7 @@ Yapay veriyle üretilen sonuçlar strateji başarısını göstermez.
 - **Log:** Worker ve API, yapılandırılmış logu (JSON satır) günlük dosyaya yazar: `loglar/bitsoto-<servis>-yyyyMMdd.log`, 90 gün saklanır
   (`Gunluk:Klasor`, `Gunluk:SaklamaGun`).
 - **Mum saklama:** Worker her gece 02:30'da (`Bakim:Saat`) 24 aydan (`Bakim:BesDakikalikSaklamaAy`) eski 5 dakikalık mumları siler.
-  Saatlik ve günlük mumlar, uyarılar, işlemler ve risk olayları silinmez. 24 ay varsayılandır; analiz dokümanında süre yok (doğrulanacak).
+  Saatlik ve günlük mumlar, uyarılar, işlemler ve risk olayları silinmez. 24 ay kullanıcı kararıdır (K-030).
 - **Gece yedeği:** Tablolar FORCE RLS altında olduğu için yedek uygulama kullanıcısıyla değil, PostgreSQL yöneticisiyle (`postgres`)
   Windows Görev Zamanlayıcı'dan alınır. Uygulamaya RLS'yi aşan yetki verilmez.
   1. Parolayı pgpass dosyasına yazın (repoya değil): `%APPDATA%\postgresql\pgpass.conf` içine `localhost:5432:*:postgres:<parola>`.
