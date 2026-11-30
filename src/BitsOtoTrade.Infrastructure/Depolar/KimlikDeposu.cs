@@ -27,6 +27,17 @@ public sealed class KimlikDeposu(VeriTabaniFabrikasi fabrika)
             .SetProperty(k => k.ParolaOzeti, parolaOzeti).SetProperty(k => k.TotpSifreli, totpSifreli).SetProperty(k => k.TotpOnayli, false), iptal);
     }
 
+    /// <summary>
+    /// 2FA adımını tüketir: yalnız son kabul edilenden yeniyse yazar ve true döner. Koşullu tek güncelleme olduğu için
+    /// aynı kodla eşzamanlı iki girişten yalnız biri geçer.
+    /// </summary>
+    public async Task<bool> TotpAdiminiKullanAsync(Guid id, long adim, CancellationToken iptal)
+    {
+        await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(id));
+        return await db.Kullanicilar.Where(k => k.Id == id && (k.SonTotpAdimi == null || k.SonTotpAdimi < adim))
+            .ExecuteUpdateAsync(s => s.SetProperty(k => k.SonTotpAdimi, adim), iptal) == 1;
+    }
+
     public async Task TotpOnaylaAsync(Guid id, CancellationToken iptal)
     {
         await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(id));

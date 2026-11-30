@@ -49,9 +49,14 @@ public static class Uclar
                 ? Results.Ok((await d.IzlemeListesiAsync(hesapId, c)).Select(i => new IzlemeYaniti(i.Sembol, i.AlimOrani, i.Eklenme)))
                 : Results.NotFound());
         k.MapPut("/hesaplar/{hesapId:guid}/izleme/{sembol}", IzlemeyeEkleAsync);
-        k.MapDelete("/hesaplar/{hesapId:guid}/izleme/{sembol}", async (Guid hesapId, string sembol, ClaimsPrincipal p, HesapDeposu d, CancellationToken c) =>
+        k.MapDelete("/hesaplar/{hesapId:guid}/izleme/{sembol}", async (Guid hesapId, string sembol, ClaimsPrincipal p, HesapDeposu d, IslemDeposu islem, CancellationToken c) =>
         {
             if (!await SahipMi(p, hesapId, d, c) || !SembolMu(sembol, out var s)) return Results.NotFound();
+            // Elde ya da emirde olan pay çıkarılırsa analiz akışı o payı bırakır; stop, emir iptali ve gün sonu kapatma
+            // çalışmaz. Önce pozisyon kapanmalı (ya da Demo durdurulmalı).
+            if (await islem.SonDurumAsync(hesapId, c) is { } son && son.Oturum.Bitis is null
+                && (son.Durum.Pozisyonlar.ContainsKey(s) || son.Durum.Bekleyenler.Any(e => e.Sembol == s)))
+                return Results.Conflict(new HataYaniti($"{s} Demo'da elde ya da emirde; pozisyon kapanmadan izleme listesinden çıkarılamaz."));
             await d.IzlemedenCikarAsync(hesapId, s, c);
             return Results.NoContent();
         });

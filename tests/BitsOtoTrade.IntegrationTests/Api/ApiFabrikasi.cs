@@ -1,10 +1,14 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Json;
+using BitsOtoTrade.Adapters.Simulation.Zaman;
 using BitsOtoTrade.Application.Guvenlik;
+using BitsOtoTrade.Application.Zaman;
 using BitsOtoTrade.Contracts;
 using BitsOtoTrade.IntegrationTests.Veri;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace BitsOtoTrade.IntegrationTests.Api;
@@ -30,8 +34,24 @@ public sealed class ApiFabrikasi : WebApplicationFactory<Program>
             Environment.SetEnvironmentVariable(d, null);
     }
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder) =>
+    /// <summary>
+    /// API'nin saati. 2FA kodu tekrar kullanılamadığı için (RFC 6238 §5.2) her yeni kod için saat 30 sn ilerletilir;
+    /// gerçek kullanıcı da bir sonraki kodu bekler.
+    /// </summary>
+    public SanalSaat Saat { get; } = new(DateTimeOffset.UtcNow);
+
+    /// <summary>Yeni (daha önce kullanılmamış) 2FA kodu: saati bir adım ilerletir.</summary>
+    public string YeniKod(byte[] anahtar)
+    {
+        Saat.Ilerlet(TimeSpan.FromSeconds(Totp.Adim));
+        return Totp.Kod(anahtar, Saat.SimdiUtc);
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.ConfigureLogging(l => l.AddProvider(new ToplayiciLogSaglayici(Loglar)));
+        builder.ConfigureTestServices(s => s.AddSingleton<ISaat>(Saat));
+    }
 
     protected override void Dispose(bool disposing)
     {
@@ -49,7 +69,7 @@ public sealed class ApiFabrikasi : WebApplicationFactory<Program>
         var yanit = await (await istemci.PostAsJsonAsync("/api/v1/kurulum/kullanici", new KurulumIstegi("Test", ePosta, uretilenGiris, sistemSahibi))).EnsureSuccessStatusCode()
             .Content.ReadFromJsonAsync<KurulumYaniti>();
         var anahtar = Base32Coz(new Uri(yanit!.TotpKurulumAdresi).Query.Split('&').Single(p => p.TrimStart('?').StartsWith("secret=")).Split('=')[1]);
-        (await istemci.PostAsJsonAsync("/api/v1/kurulum/totp-onay", new TotpOnayIstegi(ePosta, uretilenGiris, Totp.Kod(anahtar, DateTimeOffset.UtcNow)))).EnsureSuccessStatusCode();
+        (await istemci.PostAsJsonAsync("/api/v1/kurulum/totp-onay", new TotpOnayIstegi(ePosta, uretilenGiris, YeniKod(anahtar)))).EnsureSuccessStatusCode();
         return (ePosta, uretilenGiris, anahtar);
     }
 
@@ -57,7 +77,7 @@ public sealed class ApiFabrikasi : WebApplicationFactory<Program>
     public async Task<HttpClient> WebIstemcisiAsync((string EPosta, string Parola, byte[] Anahtar) k)
     {
         var istemci = CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
-        (await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, Totp.Kod(k.Anahtar, DateTimeOffset.UtcNow)))).EnsureSuccessStatusCode();
+        (await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, YeniKod(k.Anahtar)))).EnsureSuccessStatusCode();
         return istemci;
     }
 

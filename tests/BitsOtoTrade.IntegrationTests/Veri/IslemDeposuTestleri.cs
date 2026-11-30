@@ -77,6 +77,7 @@ public sealed class IslemDeposuTestleri(VeriTabaniOrtami ortam)
         var islem = Assert.Single(await d.IslemlerAsync(hesap, oturum, default));
         Assert.Equal((100.1m, 5m, (long?)7), (islem.Fiyat, islem.Komisyon, islem.UyariId));
         Assert.Contains(await d.OlaylarAsync(hesap, oturum, 10, default), o => o.Tur == (short)RiskOlayiTuru.AlimEmri);
+        Assert.Contains(await d.OlaylarAsync(hesap, oturum, 10, default), o => o.Tur == (short)RiskOlayiTuru.DemoBasladi);
     }
 
     [VeriTabaniFact]

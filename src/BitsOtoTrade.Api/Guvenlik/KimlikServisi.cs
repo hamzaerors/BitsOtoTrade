@@ -63,7 +63,8 @@ public sealed class KimlikServisi(
         }
         if (_ozetleyici.VerifyHashedPassword(k, k.ParolaOzeti, parola) == PasswordVerificationResult.Failed) return null;
         var anahtar = Convert.FromBase64String(TotpKoruyucu(k.Id).Unprotect(k.TotpSifreli));
-        return Totp.Dogrula(anahtar, kod, saat.SimdiUtc) ? k : null;
+        // Kod geçerli ve daha önce kullanılmamış olmalı (ele geçirilen kod ikinci oturum açamaz).
+        return Totp.EslesenAdim(anahtar, kod, saat.SimdiUtc) is { } adim && await kimlik.TotpAdiminiKullanAsync(k.Id, adim, iptal) ? k : null;
     }
 
     public static ClaimsPrincipal Kimlik(KullaniciKaydi k, string sema) => new(new ClaimsIdentity(

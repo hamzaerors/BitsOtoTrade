@@ -478,6 +478,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .HasColumnType("boolean")
                         .HasColumnName("sistem_sahibi");
 
+                    b.Property<long?>("SonTotpAdimi")
+                        .HasColumnType("bigint")
+                        .HasColumnName("son_totp_adimi");
+
                     b.Property<bool>("TotpOnayli")
                         .HasColumnType("boolean")
                         .HasColumnName("totp_onayli");

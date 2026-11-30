@@ -39,6 +39,9 @@ public sealed class DemoServisi(
 
     public RiskAyarlari Ayarlar => _motor.Ayarlar;
 
+    /// <summary>İşlenemeyen hesap-mum sayısı (servis durumu ve testler için).</summary>
+    public int Hatalar { get; private set; }
+
     /// <summary>Kapanan 5 dakikalık mumu çalışan Demo oturumlarına uygular. Dönen değer işlenen oturum sayısı.</summary>
     public async Task<int> MumKapandiAsync(Mum mum, AnalizSonucu sonuc, CancellationToken iptal)
     {
@@ -67,22 +70,36 @@ public sealed class DemoServisi(
                 _log.LogInformation("Demo süresi doldu: hesap {Hesap}", demo.HesapId);
                 continue;
             }
-            if (!_oranlar.TryGetValue(demo.HesapId, out var oranlar))
-                _oranlar[demo.HesapId] = oranlar = await depo.AlimOranlariAsync(demo.HesapId, iptal);
-            var izleniyor = oranlar.TryGetValue(mum.Sembol, out var oran);
-            if (!izleniyor && _eldekiler.TryGetValue(demo.HesapId, out var elde) && !elde.Contains(mum.Sembol)) continue;
-            await depo.GuncelleAsync(demo.HesapId, (_, d) =>
+            try
             {
-                _eldekiler[demo.HesapId] = Eldekiler(d);
-                // İzleme listesinden çıkarılmış olsa da elde ya da emirde olan pay işlenmeye devam eder (stop, gün sonu).
-                if (!izleniyor && !d.Pozisyonlar.ContainsKey(mum.Sembol) && d.Bekleyenler.All(e => e.Sembol != mum.Sembol)) return null;
-                var dolumlar = kurum.Doldur(d, mum, baglam.Bilgi.Sira, baglam.Bilgi.Limit);
-                foreach (var g in dolumlar) _motor.Gerceklesti(d, g);
-                var r = _motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null));
-                _eldekiler[demo.HesapId] = Eldekiler(d);
-                return new IslemKaydi(dolumlar, r.Olaylar);
-            }, iptal);
-            islenen++;
+                if (!_oranlar.TryGetValue(demo.HesapId, out var oranlar))
+                    _oranlar[demo.HesapId] = oranlar = await depo.AlimOranlariAsync(demo.HesapId, iptal);
+                var izleniyor = oranlar.TryGetValue(mum.Sembol, out var oran);
+                if (!izleniyor && _eldekiler.TryGetValue(demo.HesapId, out var elde) && !elde.Contains(mum.Sembol)) continue;
+                HashSet<Sembol>? yeniEldekiler = null;
+                var oldu = await depo.GuncelleAsync(demo.HesapId, (_, d) =>
+                {
+                    yeniEldekiler = Eldekiler(d);
+                    // İzleme listesinden çıkarılmış olsa da elde ya da emirde olan pay işlenmeye devam eder (stop, gün sonu).
+                    if (!izleniyor && !d.Pozisyonlar.ContainsKey(mum.Sembol) && d.Bekleyenler.All(e => e.Sembol != mum.Sembol)) return null;
+                    var dolumlar = kurum.Doldur(d, mum, baglam.Bilgi.Sira, baglam.Bilgi.Limit);
+                    foreach (var g in dolumlar) _motor.Gerceklesti(d, g);
+                    var r = _motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null));
+                    yeniEldekiler = Eldekiler(d);
+                    return new IslemKaydi(dolumlar, r.Olaylar);
+                }, iptal);
+                // Önbellek yalnız kayıt başarıyla yazıldıktan sonra güncellenir; geri alınan durum önbelleğe girmez.
+                if (oldu && yeniEldekiler is not null) _eldekiler[demo.HesapId] = yeniEldekiler;
+                else _eldekiler.Remove(demo.HesapId);
+                islenen++;
+            }
+            catch (Exception hata) when (hata is not OperationCanceledException)
+            {
+                // Bir hesabın hatası diğer hesapların stop ve sınırlarını engellemez; bu hesap bu mumda işlem yapmaz.
+                _eldekiler.Remove(demo.HesapId);
+                _log.LogError(hata, "Demo hesap {Hesap} {Sembol} {Baslangic} mumunda işlenemedi", demo.HesapId, mum.Sembol, mum.Baslangic);
+                Hatalar++;
+            }
         }
         return islenen;
     }

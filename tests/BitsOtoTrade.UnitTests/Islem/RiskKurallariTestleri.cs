@@ -90,9 +90,9 @@ public sealed class RiskKurallariTestleri
     public void R11_islem_basi_risk_yuzde_1_ile_sinirlanir()
     {
         var s = new IslemSenaryosu { AlimOrani = 1m };
-        s.Mum(10, 15, 100m, IslemYonu.Al, stop: 97m);
+        s.Mum(10, 15, 100m, IslemYonu.Al, stop: 98m);
         var e = Assert.Single(s.Emirler);
-        Assert.Equal((long)Math.Floor(1_000m / (100.2m - 97m)), e.Adet); // 312
+        Assert.Equal((long)Math.Floor(1_000m / (100.2m - 98m)), e.Adet); // 454
         Assert.True(e.Adet * (e.LimitFiyat!.Value - e.Stop) <= 1_000m);
     }
 
@@ -319,6 +319,21 @@ public sealed class RiskKurallariTestleri
         Assert.NotNull(s.Son(RiskOlayiTuru.StopTetiklendi));
     }
 
+    [Fact]
+    public void R10_stop_limit_fiyatindan_en_fazla_yuzde_3_uzakta()
+    {
+        var s = new IslemSenaryosu { AlimOrani = 1m };
+        s.Mum(10, 15, 100m, IslemYonu.Al, stop: 97m);          // kapanışa göre %3; limit 100,20'ye göre %3,19 olurdu
+        var e = Assert.Single(s.Emirler);
+        Assert.Equal(97.20m, e.Stop);                           // 100,20 × 0,97 = 97,194 → adıma yukarı 97,20
+        Assert.True((e.LimitFiyat!.Value - e.Stop) / e.LimitFiyat.Value <= 0.03m);
+        Assert.Equal((long)Math.Floor(1_000m / (100.2m - 97.2m)), e.Adet);
+
+        var dar = new IslemSenaryosu { AlimOrani = 1m };
+        dar.Mum(10, 15, 100m, IslemYonu.Al, stop: 98.5m);       // zaten dar stop değişmez
+        Assert.Equal(98.5m, Assert.Single(dar.Emirler).Stop);
+    }
+
     // ---- R-12 / R-13 ----
 
     [Fact]
@@ -389,6 +404,18 @@ public sealed class RiskKurallariTestleri
     {
         var s = new IslemSenaryosu(1_000m);
         Assert.Throws<InvalidOperationException>(() => s.Motor.ParaHareketi(s.Durum, -1_001m, DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public void R15_cekme_yatirim_tutarini_alt_sinirin_altina_indiremez()
+    {
+        var s = new IslemSenaryosu(100_000m);
+        s.Durum.Nakit = 150_000m;                               // kârla nakit yatırım tutarından fazla
+        var hata = Assert.Throws<InvalidOperationException>(() => s.Motor.ParaHareketi(s.Durum, -120_000m, DateTimeOffset.UtcNow));
+        Assert.Contains("1.000", hata.Message);
+        Assert.Equal(100_000m, s.Durum.YatirimTutari);          // durum değişmedi
+        s.Motor.ParaHareketi(s.Durum, -99_000m, DateTimeOffset.UtcNow);
+        Assert.Equal(1_000m, s.Durum.YatirimTutari);
     }
 
     // ---- Piyasa kuralları (G-16, K-024) ----

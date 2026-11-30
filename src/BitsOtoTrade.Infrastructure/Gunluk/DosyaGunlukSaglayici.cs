@@ -14,6 +14,9 @@ public sealed class DosyaGunlukSaglayici : ILoggerProvider
     private readonly string _servis;
     private readonly Func<DateTimeOffset> _saat;
     private readonly object _kilit = new();
+
+    // Türkçe karakterler kaçış dizisine çevrilmez (log dosyası elle okunur; HTML'e gömülmez).
+    private static readonly JsonSerializerOptions Secenek = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
     private DateOnly? _gun;
     private StreamWriter? _yazici;
 
@@ -44,20 +47,38 @@ public sealed class DosyaGunlukSaglayici : ILoggerProvider
             olay = olay.Id == 0 ? null : (int?)olay.Id,
             mesaj,
             hata = hata?.ToString(),
-        });
+        }, Secenek);
         lock (_kilit)
         {
-            var gun = DateOnly.FromDateTime(an.UtcDateTime);
-            if (_gun != gun || _yazici is null)
+            // Log yazılamaması (disk dolu, dosya kilitli, izin) asıl işi durdurmaz: hata sayılır, satır konsola düşer,
+            // sonraki satırda dosya yeniden açılmaya çalışılır.
+            try
             {
-                _yazici?.Dispose();
-                _yazici = new StreamWriter(new FileStream(Path.Combine(_klasor, $"bitsoto-{_servis}-{gun:yyyyMMdd}.log"), FileMode.Append, FileAccess.Write, FileShare.Read)) { AutoFlush = true };
-                _gun = gun;
-                Temizle(gun);
+                var gun = DateOnly.FromDateTime(an.UtcDateTime);
+                if (_gun != gun || _yazici is null)
+                {
+                    _yazici?.Dispose();
+                    _yazici = null;
+                    // Paylaşımlı yazma: yeniden başlatmada eski süreç dosyayı henüz bırakmadıysa yeni süreç de ekleyebilir.
+                    _yazici = new StreamWriter(new FileStream(Path.Combine(_klasor, $"bitsoto-{_servis}-{gun:yyyyMMdd}.log"),
+                        FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) { AutoFlush = true };
+                    _gun = gun;
+                    Temizle(gun);
+                }
+                _yazici.WriteLine(satir);
             }
-            _yazici.WriteLine(satir);
+            catch (Exception yazmaHatasi) when (yazmaHatasi is IOException or UnauthorizedAccessException)
+            {
+                YazmaHatasi++;
+                _yazici?.Dispose();
+                _yazici = null;
+                try { Console.Error.WriteLine(satir); } catch (IOException) { /* konsol da yoksa satır düşer */ }
+            }
         }
     }
+
+    /// <summary>Yazılamayan log satırı sayısı.</summary>
+    public int YazmaHatasi { get; private set; }
 
     /// <summary>Bu servisin saklama süresi dolmuş log dosyalarını siler; diğer dosyalara dokunmaz.</summary>
     private void Temizle(DateOnly bugun)
@@ -66,8 +87,11 @@ public sealed class DosyaGunlukSaglayici : ILoggerProvider
         foreach (var yol in Directory.EnumerateFiles(_klasor, $"bitsoto-{_servis}-*.log"))
         {
             var ad = Path.GetFileNameWithoutExtension(yol);
-            if (DateOnly.TryParseExact(ad[^8..], "yyyyMMdd", out var g) && g < sinir)
-                File.Delete(yol);
+            if (ad.Length >= 8 && DateOnly.TryParseExact(ad[^8..], "yyyyMMdd", out var g) && g < sinir)
+            {
+                try { File.Delete(yol); }
+                catch (Exception hata) when (hata is IOException or UnauthorizedAccessException) { /* sonraki gün yeniden denenir */ }
+            }
         }
     }
 

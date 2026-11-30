@@ -49,5 +49,8 @@ public sealed record RiskAyarlari
     /// <summary>Piyasa kuralı: son 20 günün ortalama günlük işlem tutarı bunun altındaysa otomatik alım yok.</summary>
     public decimal LikiditeEsigi { get; init; } = 25_000_000m;
 
+    /// <summary>R-10: giriş ile stop arası en fazla bu oran. Alım limit fiyatından ölçülür (dolum limitten yüksek olamaz).</summary>
+    public decimal StopEnCok { get; init; } = 0.03m;
+
     public static RiskAyarlari Varsayilan { get; } = new();
 }

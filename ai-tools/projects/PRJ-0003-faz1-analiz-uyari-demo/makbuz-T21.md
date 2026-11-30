@@ -13,8 +13,8 @@ Tarih: 2026-11-30 · Dal: `gelistirme` · Uzak: `origin/gelistirme` · `main`e b
 
 | Takım | Sonuç |
 |---|---|
-| Birim (`BitsOtoTrade.UnitTests`) | 306 geçti, 0 başarısız, 0 atlandı |
-| Entegrasyon (`BitsOtoTrade.IntegrationTests`, veritabanı ortam değişkenleriyle) | 47 geçti, 0 başarısız, 0 atlandı |
+| Birim (`BitsOtoTrade.UnitTests`) | 309 geçti, 0 başarısız, 0 atlandı |
+| Entegrasyon (`BitsOtoTrade.IntegrationTests`, veritabanı ortam değişkenleriyle) | 51 geçti, 0 başarısız, 0 atlandı |
 | `dotnet list package --vulnerable --include-transitive` | açık yok |
 | Bilgi tabanı denetimi | 0 hata, 0 uyarı |
 
@@ -35,3 +35,8 @@ Kullanıcının bilgisayarında (PostgreSQL 17) aynı sayılar beklenir; rehber:
 - Q-016 5 dakikalık mum saklama süresi (varsayılan 24 ay).
 - GAP-007 sınırdan sarkma ölçümü yapay veride ölçülemedi; gerçek veriyle Demo'da ölçülecek.
 - Kullanıcıda yapılacaklar: `KURULUM.md` kabul kontrolü (8 adım), yedekten geri yükleme denemesi, Demo ekranlarının kontrolü.
+
+## Onay öncesi inceleme
+
+Tüm kod incelendi; 1 kritik ve 5 uyarı bulgusu ile 2 bilgi bulgusu düzeltildi, testlerle ve mutasyon kontrolüyle doğrulandı.
+Ayrıntı: `inceleme-raporu.md`. Test sayıları yukarıda inceleme düzeltmelerinden sonraki hâlidir.

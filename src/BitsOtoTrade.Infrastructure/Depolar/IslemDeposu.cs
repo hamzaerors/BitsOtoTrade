@@ -40,7 +40,7 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
         var mevcut = await db.IslemDurumlari.SingleOrDefaultAsync(x => x.HesapId == hesapId, iptal);
         if (mevcut is null) db.IslemDurumlari.Add(new IslemDurumuKaydi { HesapId = hesapId, OturumId = oturum.Id, Durum = belge, Guncelleme = an });
         else { mevcut.OturumId = oturum.Id; mevcut.Durum = belge; mevcut.Guncelleme = an; }
-        db.RiskOlaylari.Add(new RiskOlayiKaydi { HesapId = hesapId, OturumId = oturum.Id, Zaman = an, Tur = (short)RiskOlayiTuru.ParaHareketi,
+        db.RiskOlaylari.Add(new RiskOlayiKaydi { HesapId = hesapId, OturumId = oturum.Id, Zaman = an, Tur = (short)RiskOlayiTuru.DemoBasladi,
             Aciklama = M($"Demo başladı: sanal tutar {tutar:N2} ₺") + (bitisSiniri is { } b ? M($", bitiş {b:dd.MM.yyyy HH:mm} UTC.") : ", süre sınırı yok.") });
         await db.SaveChangesAsync(iptal);
         await tx.CommitAsync(iptal);
@@ -92,7 +92,7 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
         oturum.Bitis = an;
         oturum.BitisNedeni = Kisalt(neden, 200);
         oturum.SonucTutari = Math.Round(durum.Deger(ayar), 2);
-        db.RiskOlaylari.Add(new RiskOlayiKaydi { HesapId = hesapId, OturumId = oturum.Id, Zaman = an, Tur = (short)RiskOlayiTuru.GunSonuKapatma,
+        db.RiskOlaylari.Add(new RiskOlayiKaydi { HesapId = hesapId, OturumId = oturum.Id, Zaman = an, Tur = (short)RiskOlayiTuru.DemoBitti,
             Aciklama = M($"Demo bitti ({oturum.BitisNedeni}): sonuç {oturum.SonucTutari:N2} ₺, başlangıç {oturum.BaslangicTutari:N2} ₺.") });
         await db.SaveChangesAsync(iptal);
         await tx.CommitAsync(iptal);

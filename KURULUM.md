@@ -41,7 +41,7 @@ $env:BITSOTO_TEST_DB_SAHIP = $env:BITSOTO_DB
 dotnet test BitsOtoTrade.slnx
 ```
 
-Beklenen (bu rehberin yazıldığı commit): **birim 306, entegrasyon 47 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
+Beklenen (bu rehberin yazıldığı commit): **birim 309, entegrasyon 51 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
 testleri "Skipped" görünür; atlanan test geçmiş sayılmaz. Entegrasyon testleri `bitsoto` veritabanına test kullanıcıları ve
 yapay mumlar yazar; gerçek kullanımdan önce isterseniz veritabanını silip 3. adımı yeniden yapın.
 
@@ -67,6 +67,7 @@ dotnet run --project src\BitsOtoTrade.Web --launch-profile http   # panel: http:
 
 İlk kullanıcı (bir kez): API'ye `POST /api/v1/kurulum/kullanici` (başlık `X-Kurulum-Anahtari`) gönderin; dönen `otpauth://`
 adresini doğrulayıcı uygulamasına ekleyin ve ilk kodla `POST /api/v1/kurulum/totp-onay` yapın (README, "Servisleri çalıştırma").
+Aynı 2FA kodu iki kez kabul edilmez: onaydan sonra giriş için doğrulayıcının bir sonraki kodunu bekleyin.
 Sonra `Kurulum:Anahtar`ı user-secrets'tan silin: `dotnet user-secrets --project src\BitsOtoTrade.Api remove "Kurulum:Anahtar"`.
 
 ## 7. Kabul kontrolü (sizin yapacaklarınız)

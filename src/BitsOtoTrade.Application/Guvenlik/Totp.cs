@@ -27,14 +27,23 @@ public static class Totp
     }
 
     /// <summary>Kod geçerli mi (±1 adım). Karşılaştırma sabit sürelidir (zamanlama saldırısına karşı).</summary>
-    public static bool Dogrula(byte[] anahtar, string? kod, DateTimeOffset an)
+    public static bool Dogrula(byte[] anahtar, string? kod, DateTimeOffset an) => EslesenAdim(anahtar, kod, an) is not null;
+
+    /// <summary>
+    /// Kodun eşleştiği zaman adımı (±1 adım); eşleşmezse null. Aynı kodun tekrar kullanılmasını engellemek için çağıran,
+    /// kabul ettiği son adımı saklar ve aynı ya da daha eski adımı reddeder (RFC 6238 §5.2).
+    /// </summary>
+    public static long? EslesenAdim(byte[] anahtar, string? kod, DateTimeOffset an)
     {
-        if (kod is null || kod.Length != Hane || !kod.All(char.IsAsciiDigit)) return false;
-        var gecerli = false;
+        if (kod is null || kod.Length != Hane || !kod.All(char.IsAsciiDigit)) return null;
+        long? adim = null;
         foreach (var kayma in new[] { -Adim, 0, Adim })
-            gecerli |= CryptographicOperations.FixedTimeEquals(
-                System.Text.Encoding.ASCII.GetBytes(Kod(anahtar, an.AddSeconds(kayma))), System.Text.Encoding.ASCII.GetBytes(kod));
-        return gecerli;
+        {
+            var t = an.AddSeconds(kayma);
+            if (CryptographicOperations.FixedTimeEquals(System.Text.Encoding.ASCII.GetBytes(Kod(anahtar, t)), System.Text.Encoding.ASCII.GetBytes(kod)))
+                adim ??= t.ToUnixTimeSeconds() / Adim;
+        }
+        return adim;
     }
 
     /// <summary>Doğrulayıcı uygulamalarına (Google Authenticator vb.) eklenecek adres.</summary>

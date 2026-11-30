@@ -62,11 +62,41 @@ public sealed class DemoApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         var api = new ApiIstemcisi(web);
         var kucuk = await web.PostAsJsonAsync($"/api/v1/hesaplar/{hesap.Id}/demo", new DemoBaslatIstegi(10m));
         Assert.Equal(HttpStatusCode.BadRequest, kucuk.StatusCode);
-        var once = DateTimeOffset.UtcNow;
+        var once = _api.Saat.SimdiUtc;
         await api.DemoBaslatAsync(hesap.Id, 25_000m);
         var d = (await api.DemoDurumuAsync(hesap.Id))!;
         Assert.NotNull(d.Oturum.BitisSiniri);
         Assert.InRange(d.Oturum.BitisSiniri!.Value - once, TimeSpan.FromDays(7) - TimeSpan.FromMinutes(1), TimeSpan.FromDays(7) + TimeSpan.FromMinutes(1));
+    }
+
+    [VeriTabaniFact]
+    public async Task Demoda_elde_ya_da_emirde_olan_pay_izleme_listesinden_cikarilamaz()
+    {
+        using var web = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        var hesap = await HesapAsync(web);
+        var api = new ApiIstemcisi(web);
+        foreach (var s in new[] { "THYAO", "GARAN", "ASELS" }) await api.IzlemeyeEkleAsync(hesap.Id, s, 0.2m);
+        await api.DemoBaslatAsync(hesap.Id, 100_000m);
+        var depo = new Infrastructure.Depolar.IslemDeposu(ortam.Fabrika);
+        var thy = new Domain.Piyasa.Sembol("THYAO");
+        await depo.GuncelleAsync(hesap.Id, (_, d) =>
+        {
+            d.Pozisyonlar[thy] = new Domain.Islem.Pozisyon { Sembol = thy, Adet = 10, OrtalamaMaliyet = 100m, SonFiyat = 100m, Stop = 98m, IlkStop = 98m };
+            d.Bekleyenler.Add(new Domain.Islem.BekleyenEmir { IstemciEmirKimligi = Guid.NewGuid(), Sembol = new("GARAN"), Yon = Domain.Islem.IslemYonu.Al,
+                Adet = 5, LimitFiyat = 50m, Stop = 49m, Verilis = DateTimeOffset.UtcNow, Neden = "AL uyarısı" });
+            return new Application.Islem.IslemKaydi([], []);
+        }, default);
+
+        var elde = await web.DeleteAsync($"/api/v1/hesaplar/{hesap.Id}/izleme/THYAO");
+        Assert.Equal(HttpStatusCode.Conflict, elde.StatusCode);
+        Assert.Contains("THYAO", (await elde.Content.ReadFromJsonAsync<HataYaniti>())!.Hata);
+        Assert.Equal(HttpStatusCode.Conflict, (await web.DeleteAsync($"/api/v1/hesaplar/{hesap.Id}/izleme/GARAN")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await web.DeleteAsync($"/api/v1/hesaplar/{hesap.Id}/izleme/ASELS")).StatusCode);
+        Assert.Equal(["GARAN", "THYAO"], (await api.IzlemeAsync(hesap.Id)).Select(i => i.Sembol));
+
+        await api.DemoDurdurAsync(hesap.Id);                    // Demo bitince serbest
+        Assert.Equal(HttpStatusCode.NoContent, (await web.DeleteAsync($"/api/v1/hesaplar/{hesap.Id}/izleme/THYAO")).StatusCode);
+        Assert.Contains(await api.DemoOlaylariAsync(hesap.Id), o => o.Tur == "DemoBitti");
     }
 
     [VeriTabaniFact]

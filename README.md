@@ -74,7 +74,8 @@ Tarayıcı bildirimi HTTPS ister (yerelde `localhost` istisnadır). SMS, sağlay
 
 ## Demo (sanal para)
 Demo hesapta, izleme listesine alım oranıyla eklenen paylarda otomatik işlem kuralları (R-01–R-15) sanal parayla çalışır.
-Gerçek hesapta otomatik işlem 2. fazdadır ve ayrıca onay ister. Şu an veri yapaydır; ekranda "Demo · sanal para" ve "yapay veri" etiketleri görünür.
+Gerçek hesapta otomatik işlem 2. fazdadır ve ayrıca onay ister. Demo'da elde ya da emirde olan pay, pozisyon kapanmadan
+izleme listesinden çıkarılamaz (çıkarılırsa analiz akışı o payı bırakır; stop ve gün sonu kapatma çalışmaz). Şu an veri yapaydır; ekranda "Demo · sanal para" ve "yapay veri" etiketleri görünür.
 
 - Başlat: `POST /api/v1/hesaplar/{hesap}/demo` gövde `{"tutar": 100000}`. Son kullanıcıda 7 gün sonra durur; sistem sahibinde süre sınırı yok.
 - Durum: `GET .../demo` (tutar, nakit, pozisyonlar, bekleyen emirler, gün başı, koruma çizgisi, günlük ve toplam sınır).

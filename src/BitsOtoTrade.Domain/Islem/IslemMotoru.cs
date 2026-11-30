@@ -198,9 +198,11 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         if (d.BugunAlim >= _a.GunlukEnCokAlim) return (null, $"günlük en çok {_a.GunlukEnCokAlim} alım (R-13)");
         if (g.AlimOrani is not { } oran || oran <= 0) return (null, "bu pay için alım oranı tanımlı değil (R-02)");
 
-        var stop = al.OnerilenStop;
-        if (stop >= fiyat) return (null, "stop girişin altında değil");
+        if (al.OnerilenStop >= fiyat) return (null, "stop girişin altında değil");
         var limitFiyat = FiyatAdimi.Yuvarla(fiyat * (1 + _a.LimitPayi), YuvarlamaYonu.Asagi);
+        // R-10: önerilen stop uyarı kapanışına göre en çok %3; limit kapanışın üstünde olabildiği için stop, limit fiyatından
+        // en çok %3 uzakta olacak şekilde yukarı çekilir (fiyat adımına yukarı yuvarlanır).
+        var stop = Math.Max(al.OnerilenStop, FiyatAdimi.Yuvarla(limitFiyat * (1 - _a.StopEnCok), YuvarlamaYonu.Yukari));
         var riskBasina = limitFiyat - stop;
         // R-11: adet = en küçüğü(alım oranı × yatırım ÷ fiyat; işlem başı risk ÷ (giriş − stop)); aşağı yuvarlanır.
         var oranAdet = (long)Math.Floor(oran * d.YatirimTutari / limitFiyat);
@@ -272,6 +274,8 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
     public RiskOlayi ParaHareketi(HesapDurumu d, decimal tutar, DateTimeOffset an)
     {
         if (tutar < 0 && -tutar > d.Nakit) throw new InvalidOperationException("Çekilecek tutar nakitten büyük.");
+        if (d.YatirimTutari + tutar < DemoKurallari.EnAzTutar)
+            throw new InvalidOperationException(M($"Yatırım tutarı {DemoKurallari.EnAzTutar:N0} ₺'nin altına inemez."));
         d.Nakit += tutar;
         d.YatirimTutari += tutar;
         d.Zirve += tutar;

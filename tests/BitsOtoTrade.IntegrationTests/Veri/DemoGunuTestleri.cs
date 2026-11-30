@@ -10,6 +10,7 @@ using BitsOtoTrade.Domain.Seans;
 using BitsOtoTrade.Infrastructure.Depolar;
 using BitsOtoTrade.Infrastructure.Veri.Kayitlar;
 using Xunit.Abstractions;
+using Microsoft.EntityFrameworkCore;
 using FYon = BitsOtoTrade.Analysis.Formasyonlar.Yon;
 
 namespace BitsOtoTrade.IntegrationTests.Veri;
@@ -93,5 +94,55 @@ public sealed class DemoGunuTestleri(VeriTabaniOrtami ortam, ITestOutputHelper c
         var biten = Assert.Single(await depo.OturumlarAsync(hesap, default));
         Assert.Equal("süre doldu (7 gün)", biten.BitisNedeni);
         Assert.NotNull(biten.SonucTutari);
+    }
+}
+
+[Collection(VeriTabaniKoleksiyonu.Ad)]
+public sealed class DemoHataYalitimiTestleri(VeriTabaniOrtami ortam)
+{
+    [VeriTabaniFact]
+    public async Task Bir_hesabin_hatasi_diger_hesaplarin_islenmesini_engellemez()
+    {
+        var takvim = new SeansTakvimi([], []);
+        var gun = new DateOnly(2026, 12, 7);
+        var saat = new SanalSaat(IstanbulSaati.Utc(gun, new TimeOnly(9, 0)));
+        var veri = new YapayPiyasaVerisi(takvim, saat);
+        var s = new Sembol("Y" + Guid.NewGuid().ToString("N")[..4].ToUpperInvariant().Replace('0', 'A'));
+        var h = new HesapDeposu(ortam.Fabrika);
+        var depo = new IslemDeposu(ortam.Fabrika);
+        var hesaplar = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+        {
+            var k = await h.KullaniciOlusturAsync("Y", $"y-{Guid.NewGuid():N}@ornek.invalid", saat.SimdiUtc, default);
+            var hesap = await h.HesapOlusturAsync(k, "Demo", HesapTuru.Demo, 100_000m, saat.SimdiUtc, default);
+            await h.IzlemeyeEkleAsync(hesap, s, 0.2m, saat.SimdiUtc, default);
+            await depo.OturumBaslatAsync(hesap, 100_000m, saat.SimdiUtc, null, default);
+            hesaplar.Add(hesap);
+        }
+        // Sıralamada (hesap kimliği) ilk gelen hesabın kaydı bozuk: her okumada hata verir; diğer ikisi ondan sonra işlenir.
+        hesaplar = [.. hesaplar.OrderBy(x => x.ToString(), StringComparer.Ordinal)];
+        Assert.Equal(hesaplar, (await depo.AktifDemolarAsync(default)).Select(a => a.HesapId).Where(hesaplar.Contains));
+        await using (var db = ortam.Fabrika.Ac(Infrastructure.Veri.HesapKapsami.Tek(hesaplar[0])))
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE islem_durumlari SET durum = '[]'::jsonb WHERE hesap_id = {hesaplar[0]}");
+
+        var mumlar = new MumDeposu(ortam.Fabrika);
+        await new GecmisYukleyici(veri, mumlar, takvim, saat).YukleAsync(s, default);
+        var uyarilar = new UyariDeposu(ortam.Fabrika);
+        var dongu = new AnalizDongusu(mumlar, new FormasyonDeposu(ortam.Fabrika), uyarilar, new ServisDurumuDeposu(ortam.Fabrika), takvim, saat);
+        var demo = new DemoServisi(depo, new SanalAraciKurum(), veri, mumlar, uyarilar, takvim);
+        await dongu.BaslatAsync([s], default);
+        var mum = (await new YapayPiyasaVerisi(takvim, new SanalSaat(IstanbulSaati.Utc(gun, new TimeOnly(19, 0))))
+            .GecmisMumlarAsync(s, ZamanDilimi.BesDakika, IstanbulSaati.Utc(gun, TimeOnly.MinValue), IstanbulSaati.Utc(gun, new TimeOnly(19, 0)), default))[0];
+        saat.Ayarla(mum.Baslangic.AddMinutes(5));
+        await demo.MumKapandiAsync(mum, await dongu.IsleAsync(mum, default), default);
+
+        Assert.True(demo.Hatalar >= 1);
+        foreach (var saglam in new[] { hesaplar[1], hesaplar[2] })
+            Assert.Equal(gun, (await depo.SonDurumAsync(saglam, default))!.Value.Durum.Gun); // ikisi de işlendi
+
+        // Temizlik: bozuk kaydı düzeltip oturumları bitir.
+        await using (var db = ortam.Fabrika.Ac(Infrastructure.Veri.HesapKapsami.Tek(hesaplar[0])))
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE islem_durumlari SET durum = '{{\"nakit\":100000,\"yatirimTutari\":100000,\"zirve\":100000}}'::jsonb WHERE hesap_id = {hesaplar[0]}");
+        foreach (var x in hesaplar) await depo.OturumuBitirAsync(x, "test bitti", saat.SimdiUtc, RiskAyarlari.Varsayilan, default);
     }
 }

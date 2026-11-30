@@ -69,6 +69,8 @@ public static class IslemOzeti
         "GunBasladi" => "Gün başladı",
         "ParaHareketi" => "Para hareketi",
         "YenidenBaslatildi" => "Yeniden başlatıldı",
+        "DemoBasladi" => "Demo başladı",
+        "DemoBitti" => "Demo bitti",
         _ => tur,
     };
 

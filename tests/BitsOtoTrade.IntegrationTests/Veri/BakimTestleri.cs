@@ -63,3 +63,33 @@ public sealed class BakimTestleri(VeriTabaniOrtami ortam)
         Assert.Single(await d.OkuAsync(s, ZamanDilimi.BesDakika, yeni.AddDays(-1), yeni.AddDays(1), default));
     }
 }
+
+public sealed class GunlukYazmaHatasiTestleri
+{
+    [Fact]
+    public void Log_dosyasi_yazilamazsa_istisna_firlatmaz_satir_sayilir()
+    {
+        var klasor = Path.Combine(Path.GetTempPath(), "bitsoto-log-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(klasor);
+        var an = new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero);
+        try
+        {
+            // Dosyayı başka bir süreç gibi özel kilitle tut: log yazılamaz ama uygulama kodu istisna görmemeli.
+            using (new FileStream(Path.Combine(klasor, "bitsoto-worker-20261201.log"), FileMode.Create, FileAccess.ReadWrite, FileShare.None))
+            using (var s = new DosyaGunlukSaglayici(klasor, "worker", saat: () => an))
+            {
+                var log = s.CreateLogger("Test");
+                log.LogInformation("kilitliyken");
+                log.LogError("yine kilitliyken");
+                Assert.Equal(2, s.YazmaHatasi);
+            }
+            using (var s = new DosyaGunlukSaglayici(klasor, "worker", saat: () => an))
+            {
+                s.CreateLogger("Test").LogInformation("kilit kalkınca");
+                Assert.Equal(0, s.YazmaHatasi);
+            }
+            Assert.Contains("kilit kalkınca", File.ReadAllText(Path.Combine(klasor, "bitsoto-worker-20261201.log")));
+        }
+        finally { Directory.Delete(klasor, true); }
+    }
+}

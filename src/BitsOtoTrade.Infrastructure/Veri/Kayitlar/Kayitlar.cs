@@ -19,6 +19,9 @@ public sealed class KullaniciKaydi
     /// <summary>Kullanıcı doğrulayıcı uygulamasından ilk kodu girip onayladı mı. Onaysızsa giriş yapılamaz.</summary>
     public bool TotpOnayli { get; set; }
 
+    /// <summary>Son kabul edilen 2FA zaman adımı; aynı ya da daha eski adımdaki kod reddedilir (tekrar kullanım yok).</summary>
+    public long? SonTotpAdimi { get; set; }
+
     /// <summary>Sistem sahibi: Demo süre sınırı yok (G-11). Kurulumda verilir.</summary>
     public bool SistemSahibi { get; set; }
 }

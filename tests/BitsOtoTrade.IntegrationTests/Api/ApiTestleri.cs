@@ -48,15 +48,31 @@ public sealed class ApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         var kur = await (await istemci.PostAsJsonAsync("/api/v1/kurulum/kullanici", new KurulumIstegi("T", ePosta, "Yeterince-uzun-parola"))).Content.ReadFromJsonAsync<KurulumYaniti>();
         var anahtar = ApiFabrikasi.Base32Coz(kur!.TotpKurulumAdresi.Split("secret=")[1].Split('&')[0]);
 
-        var onaysiz = await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(ePosta, "Yeterince-uzun-parola", Totp.Kod(anahtar, DateTimeOffset.UtcNow)));
+        var onaysiz = await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(ePosta, "Yeterince-uzun-parola", _api.YeniKod(anahtar)));
         Assert.Equal(HttpStatusCode.Unauthorized, onaysiz.StatusCode);
 
-        (await istemci.PostAsJsonAsync("/api/v1/kurulum/totp-onay", new TotpOnayIstegi(ePosta, "Yeterince-uzun-parola", Totp.Kod(anahtar, DateTimeOffset.UtcNow)))).EnsureSuccessStatusCode();
+        (await istemci.PostAsJsonAsync("/api/v1/kurulum/totp-onay", new TotpOnayIstegi(ePosta, "Yeterince-uzun-parola", _api.YeniKod(anahtar)))).EnsureSuccessStatusCode();
         var hataliKod = await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(ePosta, "Yeterince-uzun-parola", "000000"));
-        var yanlisGirisYaniti = await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(ePosta, "Yanlis-parola-xxxx", Totp.Kod(anahtar, DateTimeOffset.UtcNow)));
+        var yanlisGirisYaniti = await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(ePosta, "Yanlis-parola-xxxx", _api.YeniKod(anahtar)));
         Assert.Equal(HttpStatusCode.Unauthorized, hataliKod.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, yanlisGirisYaniti.StatusCode);
         Assert.Equal(await hataliKod.Content.ReadAsStringAsync(), await yanlisGirisYaniti.Content.ReadAsStringAsync()); // hangisinin yanlış olduğu söylenmez
+    }
+
+    [VeriTabaniFact]
+    public async Task Ayni_2fa_kodu_ikinci_kez_kullanilamaz()
+    {
+        var k = await _api.KullaniciKurAsync();
+        using var istemci = _api.CreateClient();
+        var kod = _api.YeniKod(k.Anahtar);
+        var ilk = await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, kod));
+        var tekrar = await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, kod));
+        Assert.Equal(HttpStatusCode.OK, ilk.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, tekrar.StatusCode);
+        // Bir önceki adımın kodu da (hâlâ ±30 sn penceresinde olsa) kabul edilmez.
+        var onceki = Totp.Kod(k.Anahtar, _api.Saat.SimdiUtc.AddSeconds(-Totp.Adim));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, onceki))).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, _api.YeniKod(k.Anahtar)))).StatusCode);
     }
 
     [VeriTabaniFact]
@@ -116,7 +132,7 @@ public sealed class ApiTestleri(VeriTabaniOrtami ortam) : IDisposable
     {
         var k = await _api.KullaniciKurAsync();
         using var istemci = _api.CreateClient();
-        var giris = await (await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, Totp.Kod(k.Anahtar, DateTimeOffset.UtcNow), "mobil")))
+        var giris = await (await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, _api.YeniKod(k.Anahtar), "mobil")))
             .EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>();
         var erisim = giris.GetProperty("accessToken").GetString();
         var yenileme = giris.GetProperty("refreshToken").GetString()!;
@@ -151,7 +167,7 @@ public sealed class ApiTestleri(VeriTabaniOrtami ortam) : IDisposable
     {
         var k = await _api.KullaniciKurAsync();
         using var istemci = _api.CreateClient();
-        var giris = await (await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, Totp.Kod(k.Anahtar, DateTimeOffset.UtcNow), "mobil")))
+        var giris = await (await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, _api.YeniKod(k.Anahtar), "mobil")))
             .Content.ReadFromJsonAsync<JsonElement>();
         var belirtec = giris.GetProperty("accessToken").GetString();
         istemci.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", belirtec);
