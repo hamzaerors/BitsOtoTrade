@@ -3,8 +3,10 @@ source_paths:
   - ai-tools/rules/architecture-rules.md
   - ai-tools/rules/database-rules.md
   - ai-tools/rules/security-rules.md
+  - src/BitsOtoTrade.Infrastructure/Veri/**
+  - src/BitsOtoTrade.Application/Veri/**
 owner: architect
-last_verified_commit: e35e03f
+last_verified_commit: 1ed1a9b
 last_verified_at: 2026-11-29
 staleness_policy: update-when-source-path-changes
 ---
@@ -50,7 +52,7 @@ Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
 
 ## Durum ve kalıcılık
 
-Tüm durum PostgreSQL'dedir: kullanıcılar, hesaplar, izleme listeleri, ayarlar, mumlar, formasyon eşleşmeleri, uyarılar ve
+Tüm durum PostgreSQL'dedir (şema: `src/BitsOtoTrade.Infrastructure/Veri`, mumlar ay bazında bölümlü): kullanıcılar, hesaplar, izleme listeleri, ayarlar, mumlar, formasyon eşleşmeleri, uyarılar ve
 bildirim kayıtları, Demo oturumları, işlem günleri, emirler ve gerçekleşmeler, risk olayları, şifreli kimlikler. Kullanıcıya ve
 hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden başlarsa günü kayıtlardan kurar; kapanmış mumlarla işlem yapmaz.
 

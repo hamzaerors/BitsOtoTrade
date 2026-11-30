@@ -1,3 +1,4 @@
+using BitsOtoTrade.Application.Veri;
 using BitsOtoTrade.Domain.Piyasa;
 using BitsOtoTrade.Infrastructure.Veri;
 using BitsOtoTrade.Infrastructure.Veri.Kayitlar;
@@ -11,7 +12,7 @@ namespace BitsOtoTrade.Infrastructure.Depolar;
 /// Mum kaydı ve okuması. Toplu yazma tek parametreli komutla yapılır (unnest); aynı mum yeniden gelirse
 /// düzeltme olarak üzerine yazılır. Yazmadan önce ilgili ayların bölümleri hazırlanır.
 /// </summary>
-public sealed class MumDeposu(VeriTabaniFabrikasi fabrika)
+public sealed class MumDeposu(VeriTabaniFabrikasi fabrika) : IMumDeposu
 {
     private const string EkleSql = """
         INSERT INTO mumlar (sembol, dilim, baslangic, acilis, en_yuksek, en_dusuk, kapanis, hacim, duzeltilmis)
