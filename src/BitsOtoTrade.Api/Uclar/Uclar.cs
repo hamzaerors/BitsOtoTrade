@@ -59,8 +59,14 @@ public static class Uclar
         k.MapGet("/paylar/{sembol}/mumlar", MumlarAsync);
         k.MapGet("/paylar/{sembol}/formasyonlar", FormasyonlarAsync);
         k.MapGet("/paylar/{sembol}/ozet", OzetAsync);
+        k.MapGet("/paylar/{sembol}/gostergeler", GostergelerAsync);
         k.MapGet("/uyarilar", UyarilarAsync);
         k.MapGet("/servis", ServisAsync);
+        k.MapGet("/ortam", (IConfiguration ayar) =>
+        {
+            var kaynak = ayar["Veri:Kaynak"] ?? "yapay";
+            return new OrtamYaniti(kaynak, kaynak == "yapay");
+        });
     }
 
     private static async Task<IResult> KurulumAsync(KurulumIstegi istek, HttpRequest h, KimlikServisi kimlik, CancellationToken c)
@@ -142,6 +148,22 @@ public static class Uclar
         var o = GenelDurumOzeti.Hesapla(new AnalizSerisi(mumlar), FormasyonTarayici.Tumu());
         return Results.Ok(new GenelDurumYaniti(s.Kod, Donusum.Dilim(z), o.Trend.ToString(), o.Fiyat, o.Ema50, o.Ema100, o.Ema200,
             o.Rsi, o.RsiBolgesi, o.MacdSinyalUstunde, o.HacimKati, (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
+    }
+
+    /// <summary>Grafikteki göstergeler: mumlarla aynı zamanlarda EMA 50/100/200, RSI 14, MACD 12-26-9 (ısınmamış değer null).</summary>
+    private static async Task<IResult> GostergelerAsync(string sembol, string? dilim, int? adet, IMumDeposu d, ISaat saat, CancellationToken c)
+    {
+        if (!SembolMu(sembol, out var s) || Donusum.Dilim(dilim) is not { } z) return Results.BadRequest(new HataYaniti("Geçersiz pay ya da dilim."));
+        var istenen = Math.Clamp(adet ?? 300, 1, 1000);
+        // EMA 200'ün ısınması için istenenden 260 mum fazla okunur; yalnız istenen kadarı döner.
+        var mumlar = await d.SonMumlarAsync(s, z, istenen + AnalizDongusu.GecmisMumSayisi, saat.SimdiUtc, c);
+        var kapanislar = mumlar.Select(m => m.Kapanis).ToList();
+        var bas = Math.Max(0, mumlar.Count - istenen);
+        IReadOnlyList<decimal?> Kes(decimal?[] seri) => seri.Skip(bas).ToList();
+        var macd = Analysis.Gostergeler.Macd.Hesapla(kapanislar);
+        return Results.Ok(new GostergeYaniti(mumlar.Skip(bas).Select(m => m.Baslangic).ToList(),
+            Kes(Analysis.Gostergeler.Ema.Hesapla(kapanislar, 50)), Kes(Analysis.Gostergeler.Ema.Hesapla(kapanislar, 100)), Kes(Analysis.Gostergeler.Ema.Hesapla(kapanislar, 200)),
+            Kes(Analysis.Gostergeler.Rsi.Hesapla(kapanislar)), Kes(macd.Macd), Kes(macd.Sinyal), Kes(macd.Histogram)));
     }
 
     private static async Task<IResult> UyarilarAsync(int? adet, ClaimsPrincipal p, HesapDeposu h, UyariDeposu u, CancellationToken c)

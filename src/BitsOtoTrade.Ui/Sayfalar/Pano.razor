@@ -1,0 +1,142 @@
+@page "/"
+@implements IDisposable
+@inject ApiIstemcisi Api
+@inject OturumDurumu Oturum
+@inject CanliUyariServisi Canli
+@inject ISnackbar Bildirim
+
+<ServisBandi Durum="_servis" />
+@if (_ortam?.YapayVeri == true)
+{
+    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2" data-test="yapay-bandi">
+        Yapay veri: fiyatlar ve uyarılar yazılım testi için üretilmiştir; öngörü gücü yoktur. Gerçek veri aracı kurum seçilince bağlanacak.
+    </MudAlert>
+}
+
+@if (Oturum.SeciliHesap is null)
+{
+    <MudPaper Class="pa-4 mt-3">
+        <MudText Typo="Typo.h6">Demo hesabı açın</MudText>
+        <MudText Typo="Typo.body2" Class="mb-2">Demo sanal parayla çalışır; gerçek emir gönderilmez.</MudText>
+        <div class="d-flex flex-wrap gap-2 align-end">
+            <MudTextField @bind-Value="_yeniHesapAdi" Label="Hesap adı" data-test="hesap-adi" />
+            <MudNumericField @bind-Value="_yeniHesapTutari" Label="Sanal tutar (₺)" Min="1000m" Step="1000m" data-test="hesap-tutar" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="HesapAcAsync" data-test="hesap-ac">Aç</MudButton>
+        </div>
+    </MudPaper>
+}
+else
+{
+    <MudGrid Class="mt-1">
+        <MudItem xs="12" md="5">
+            <MudPaper Class="pa-4">
+                <div class="d-flex align-center gap-2">
+                    <MudText Typo="Typo.h6">İzleme listesi</MudText>
+                    @if (Oturum.SeciliHesap.Tur == "demo")
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Info" data-test="demo-etiketi">Demo · sanal para</MudChip>
+                    }
+                </div>
+                <div class="d-flex gap-2 align-end">
+                    <MudTextField @bind-Value="_yeniSembol" Label="Pay kodu (ör. THYAO)" MaxLength="6" data-test="sembol" />
+                    <MudNumericField @bind-Value="_yeniOran" Label="Alım oranı %" Min="0m" Max="100m" data-test="oran" />
+                    <MudIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Primary" OnClick="EkleAsync" aria-label="Ekle" data-test="ekle" />
+                </div>
+                <MudList T="IzlemeYaniti" Dense="true">
+                    @foreach (var i in _izleme)
+                    {
+                        <MudListItem T="IzlemeYaniti" data-test="izlenen">
+                            <div class="d-flex align-center justify-space-between">
+                                <MudLink Href="@($"hisse/{i.Sembol}")"><b>@i.Sembol</b></MudLink>
+                                <MudText Typo="Typo.body2">@(i.AlimOrani is { } o ? $"alım %{o * 100:0.##}" : "")</MudText>
+                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => CikarAsync(i.Sembol)" aria-label="@($"{i.Sembol} çıkar")" />
+                            </div>
+                        </MudListItem>
+                    }
+                </MudList>
+                <MudText Typo="Typo.caption">En fazla 50 pay; alım oranlarının toplamı %100'ü aşamaz.</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="7">
+            <MudPaper Class="pa-4">
+                <div class="d-flex align-center justify-space-between">
+                    <MudText Typo="Typo.h6">Son uyarılar</MudText>
+                    <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="YenileAsync" aria-label="Yenile" />
+                </div>
+                <UyariListesi Uyarilar="_uyarilar" />
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private IReadOnlyList<IzlemeYaniti> _izleme = [];
+    private IReadOnlyList<UyariYaniti> _uyarilar = [];
+    private ServisDurumuYaniti? _servis;
+    private OrtamYaniti? _ortam;
+    private string _yeniSembol = "";
+    private decimal? _yeniOran;
+    private string _yeniHesapAdi = "Demo";
+    private decimal _yeniHesapTutari = 100_000m;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Oturum.Degisti += DegistiAsync;
+        Canli.YeniUyari += YeniUyari;
+        await Canli.BaslatAsync();
+        await YenileAsync();
+    }
+
+    private async Task YenileAsync()
+    {
+        try
+        {
+            _servis = await Api.ServisAsync();
+            _ortam ??= await Api.OrtamAsync();
+            _uyarilar = await Api.UyarilarAsync();
+            _izleme = Oturum.SeciliHesap is { } h ? await Api.IzlemeAsync(h.Id) : [];
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private async Task HesapAcAsync()
+    {
+        try { await Oturum.HesapAcAsync(_yeniHesapAdi, _yeniHesapTutari); await YenileAsync(); }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private async Task EkleAsync()
+    {
+        if (Oturum.SeciliHesap is not { } h || string.IsNullOrWhiteSpace(_yeniSembol)) return;
+        try
+        {
+            await Api.IzlemeyeEkleAsync(h.Id, _yeniSembol.Trim().ToUpperInvariant(), _yeniOran / 100m);
+            _yeniSembol = "";
+            _yeniOran = null;
+            await YenileAsync();
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private async Task CikarAsync(string sembol)
+    {
+        if (Oturum.SeciliHesap is not { } h) return;
+        await Api.IzlemedenCikarAsync(h.Id, sembol);
+        await YenileAsync();
+    }
+
+    private void YeniUyari(UyariYaniti u) => InvokeAsync(() =>
+    {
+        _uyarilar = [u, .. _uyarilar];
+        Bildirim.Add($"{Bicim.Yon(u.Yon)} {u.Sembol} · {Bicim.Dilim(u.Dilim)} · {Bicim.Puan(u.Puan)} puan", u.Yon == "al" ? Severity.Success : Severity.Warning);
+        StateHasChanged();
+    });
+
+    private void DegistiAsync() => InvokeAsync(async () => { await YenileAsync(); StateHasChanged(); });
+
+    public void Dispose()
+    {
+        Oturum.Degisti -= DegistiAsync;
+        Canli.YeniUyari -= YeniUyari;
+    }
+}

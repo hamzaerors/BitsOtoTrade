@@ -1,0 +1,11 @@
+@* Servis gecikmesi: sürekli işlemde son mumdan 10 dakikadan fazla geçtiyse uyarılar güncel değildir. *@
+@if (Durum is { Gecikmede: true })
+{
+    <MudAlert Severity="Severity.Warning" Dense="true" data-test="servis-gecikme">
+        Analiz servisi gecikmede (son işlenen mum: @(Durum.SonMum is { } s ? Bicim.Saat(s) : "yok"); durum: @Durum.Durum). Uyarılar güncel olmayabilir.
+    </MudAlert>
+}
+
+@code {
+    [Parameter] public ServisDurumuYaniti? Durum { get; set; }
+}

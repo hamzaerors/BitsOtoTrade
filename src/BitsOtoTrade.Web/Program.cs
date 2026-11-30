@@ -1,24 +1,23 @@
-using BitsOtoTrade.Web.Components;
+using System.Globalization;
+using BitsOtoTrade.Contracts;
+using BitsOtoTrade.Ui.Servisler;
+using BitsOtoTrade.Web;
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.AspNetCore.Components.WebAssembly.Hosting;
+using MudBlazor.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+var builder = WebAssemblyHostBuilder.CreateDefault(args);
+builder.RootComponents.Add<BitsOtoTrade.Ui.Kok>("#app");
+builder.RootComponents.Add<HeadOutlet>("head::after");
 
-builder.Services.AddRazorComponents()
-    .AddInteractiveServerComponents();
+CultureInfo.DefaultThreadCurrentCulture = CultureInfo.DefaultThreadCurrentUICulture = CultureInfo.GetCultureInfo("tr-TR");
 
-var app = builder.Build();
+// API adresi wwwroot/appsettings.json'dan; aynı sunucudan yayımlanıyorsa boş bırakılır.
+var apiAdresi = new Uri(new Uri(builder.HostEnvironment.BaseAddress), builder.Configuration["ApiAdresi"] ?? "/");
+builder.Services.AddScoped(_ => new HttpClient(new CerezIsleyicisi { InnerHandler = new HttpClientHandler() }) { BaseAddress = apiAdresi });
+builder.Services.AddScoped<ApiIstemcisi>();
+builder.Services.AddScoped<OturumDurumu>();
+builder.Services.AddScoped(_ => new CanliUyariServisi(new Uri(apiAdresi, CanliHub.Yol.TrimStart('/')), h => new CerezIsleyicisi { InnerHandler = h }));
+builder.Services.AddMudServices();
 
-if (!app.Environment.IsDevelopment())
-{
-    app.UseExceptionHandler("/Error", createScopeForErrors: true);
-    app.UseHsts();
-}
-app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
-
-app.UseAntiforgery();
-
-app.MapStaticAssets();
-app.MapRazorComponents<App>()
-    .AddInteractiveServerRenderMode();
-
-app.Run();
+await builder.Build().RunAsync();

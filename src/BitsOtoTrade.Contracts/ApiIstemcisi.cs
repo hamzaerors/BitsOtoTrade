@@ -1,0 +1,85 @@
+using System.Net;
+using System.Net.Http.Json;
+
+namespace BitsOtoTrade.Contracts;
+
+/// <summary>API çağrısı başarısız olduğunda: durum kodu ve sunucunun Türkçe hata mesajı.</summary>
+public sealed class ApiHatasi(HttpStatusCode durum, string mesaj) : Exception(mesaj)
+{
+    public HttpStatusCode Durum { get; } = durum;
+}
+
+/// <summary>
+/// /api/v1 tipli istemcisi. Web ve mobil aynı istemciyi kullanır; kimlik bilgisini taşıma biçimi (tarayıcı çerezi ya da
+/// belirteç) istemcinin HttpClient'ına aittir. Oturum yoksa <see cref="ApiHatasi"/> (401) fırlatılır.
+/// </summary>
+public sealed class ApiIstemcisi(HttpClient http)
+{
+    public Task<SaglikYaniti?> SaglikAsync(CancellationToken iptal = default) => Al<SaglikYaniti>("api/v1/saglik", iptal);
+
+    public async Task GirisAsync(string ePosta, string parola, string kod, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, "api/v1/oturum/giris", new GirisIstegi(ePosta, parola, kod, "web"), iptal);
+
+    public async Task CikisAsync(CancellationToken iptal = default) => await Gonder(HttpMethod.Post, "api/v1/oturum/cikis", null, iptal);
+
+    public Task<KullaniciYaniti?> BenAsync(CancellationToken iptal = default) => Al<KullaniciYaniti>("api/v1/kullanici/ben", iptal);
+
+    public async Task<IReadOnlyList<HesapYaniti>> HesaplarAsync(CancellationToken iptal = default) =>
+        await Al<List<HesapYaniti>>("api/v1/hesaplar", iptal) ?? [];
+
+    public async Task<HesapYaniti> HesapAcAsync(string ad, decimal yatirimTutari, CancellationToken iptal = default) =>
+        (await (await Gonder(HttpMethod.Post, "api/v1/hesaplar", new HesapIstegi(ad, "demo", yatirimTutari), iptal)).Content.ReadFromJsonAsync<HesapYaniti>(iptal))!;
+
+    public async Task<IReadOnlyList<IzlemeYaniti>> IzlemeAsync(Guid hesap, CancellationToken iptal = default) =>
+        await Al<List<IzlemeYaniti>>($"api/v1/hesaplar/{hesap}/izleme", iptal) ?? [];
+
+    public async Task IzlemeyeEkleAsync(Guid hesap, string sembol, decimal? alimOrani, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Put, $"api/v1/hesaplar/{hesap}/izleme/{Uri.EscapeDataString(sembol)}", new IzlemeIstegi(alimOrani), iptal);
+
+    public async Task IzlemedenCikarAsync(Guid hesap, string sembol, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Delete, $"api/v1/hesaplar/{hesap}/izleme/{Uri.EscapeDataString(sembol)}", null, iptal);
+
+    public async Task<IReadOnlyList<MumYaniti>> MumlarAsync(string sembol, string dilim, int adet = 300, CancellationToken iptal = default) =>
+        await Al<List<MumYaniti>>($"api/v1/paylar/{Uri.EscapeDataString(sembol)}/mumlar?dilim={dilim}&adet={adet}", iptal) ?? [];
+
+    public Task<GostergeYaniti?> GostergelerAsync(string sembol, string dilim, int adet = 300, CancellationToken iptal = default) =>
+        Al<GostergeYaniti>($"api/v1/paylar/{Uri.EscapeDataString(sembol)}/gostergeler?dilim={dilim}&adet={adet}", iptal);
+
+    public async Task<IReadOnlyList<FormasyonYaniti>> FormasyonlarAsync(string sembol, string dilim, int gun = 5, CancellationToken iptal = default) =>
+        await Al<List<FormasyonYaniti>>($"api/v1/paylar/{Uri.EscapeDataString(sembol)}/formasyonlar?dilim={dilim}&gun={gun}", iptal) ?? [];
+
+    public Task<GenelDurumYaniti?> OzetAsync(string sembol, string dilim, CancellationToken iptal = default) =>
+        Al<GenelDurumYaniti>($"api/v1/paylar/{Uri.EscapeDataString(sembol)}/ozet?dilim={dilim}", iptal);
+
+    public async Task<IReadOnlyList<UyariYaniti>> UyarilarAsync(int adet = 50, CancellationToken iptal = default) =>
+        await Al<List<UyariYaniti>>($"api/v1/uyarilar?adet={adet}", iptal) ?? [];
+
+    public Task<OrtamYaniti?> OrtamAsync(CancellationToken iptal = default) => Al<OrtamYaniti>("api/v1/ortam", iptal);
+
+    public Task<ServisDurumuYaniti?> ServisAsync(CancellationToken iptal = default) => Al<ServisDurumuYaniti>("api/v1/servis", iptal);
+
+    private async Task<T?> Al<T>(string yol, CancellationToken iptal)
+    {
+        using var yanit = await http.GetAsync(yol, iptal);
+        if (yanit.StatusCode == HttpStatusCode.NotFound) return default;
+        await Denetle(yanit, iptal);
+        return await yanit.Content.ReadFromJsonAsync<T>(iptal);
+    }
+
+    private async Task<HttpResponseMessage> Gonder(HttpMethod yontem, string yol, object? govde, CancellationToken iptal)
+    {
+        var istek = new HttpRequestMessage(yontem, yol) { Content = govde is null ? null : JsonContent.Create(govde) };
+        var yanit = await http.SendAsync(istek, iptal);
+        await Denetle(yanit, iptal);
+        return yanit;
+    }
+
+    private static async Task Denetle(HttpResponseMessage yanit, CancellationToken iptal)
+    {
+        if (yanit.IsSuccessStatusCode) return;
+        string mesaj;
+        try { mesaj = (await yanit.Content.ReadFromJsonAsync<HataYaniti>(iptal))?.Hata ?? yanit.ReasonPhrase ?? "Hata"; }
+        catch (System.Text.Json.JsonException) { mesaj = yanit.ReasonPhrase ?? "Hata"; }
+        throw new ApiHatasi(yanit.StatusCode, yanit.StatusCode == HttpStatusCode.Unauthorized && mesaj == "Unauthorized" ? "Oturum açın." : mesaj);
+    }
+}

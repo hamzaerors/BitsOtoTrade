@@ -1,0 +1,56 @@
+@page "/giris"
+@inject OturumDurumu Oturum
+@inject NavigationManager Yonlendirici
+
+<MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="mt-8">
+    <MudPaper Class="pa-6" Elevation="2">
+        <MudText Typo="Typo.h5" GutterBottom="true">BitsOtoTrade</MudText>
+        <MudText Typo="Typo.body2" Class="mb-4">E-posta, parola ve doğrulayıcı uygulamanızdaki 6 haneli kodla giriş yapın.</MudText>
+        <EditForm Model="_model" OnValidSubmit="GirAsync">
+            <MudTextField @bind-Value="_model.EPosta" Label="E-posta" InputType="InputType.Email" Required="true" autocomplete="username" data-test="eposta" />
+            <MudTextField @bind-Value="_model.Parola" Label="Parola" InputType="InputType.Password" Required="true" autocomplete="current-password" data-test="parola" />
+            <MudTextField @bind-Value="_model.Kod" Label="Doğrulama kodu" MaxLength="6" Required="true" autocomplete="one-time-code" InputMode="InputMode.numeric" data-test="kod" />
+            @if (_hata is not null)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3" data-test="giris-hata">@_hata</MudAlert>
+            }
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-4" Disabled="_bekliyor" data-test="giris-dugme">
+                Giriş yap
+            </MudButton>
+        </EditForm>
+    </MudPaper>
+</MudContainer>
+
+@code {
+    private readonly GirisModeli _model = new();
+    private string? _hata;
+    private bool _bekliyor;
+
+    private async Task GirAsync()
+    {
+        _bekliyor = true;
+        _hata = null;
+        try
+        {
+            await Oturum.GirisAsync(_model.EPosta, _model.Parola, _model.Kod);
+            _model.Parola = "";
+            Yonlendirici.NavigateTo("");
+        }
+        catch (ApiHatasi e)
+        {
+            _hata = e.Durum == System.Net.HttpStatusCode.TooManyRequests ? "Çok fazla deneme. Bir dakika sonra tekrar deneyin." : e.Message;
+        }
+        catch (HttpRequestException)
+        {
+            _hata = "Sunucuya ulaşılamadı.";
+        }
+        finally { _bekliyor = false; }
+    }
+
+    private sealed class GirisModeli
+    {
+        public string EPosta { get; set; } = "";
+        public string Parola { get; set; } = "";
+        public string Kod { get; set; } = "";
+    }
+}

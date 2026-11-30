@@ -1,0 +1,62 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+@inject OturumDurumu Oturum
+@inject NavigationManager Yonlendirici
+
+<MudThemeProvider />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Dense="true">
+        <MudLink Href="" Color="Color.Inherit" Typo="Typo.h6" Underline="Underline.None">BitsOtoTrade</MudLink>
+        <MudSpacer />
+        @if (Oturum.Kullanici is not null)
+        {
+            @if (Oturum.Hesaplar.Count > 1)
+            {
+                <MudSelect T="HesapYaniti" Value="Oturum.SeciliHesap" ValueChanged="Oturum.HesapSec" ToStringFunc="h => h?.Ad" Dense="true" Class="mx-2" Style="max-width: 180px">
+                    @foreach (var h in Oturum.Hesaplar) { <MudSelectItem Value="h">@h.Ad</MudSelectItem> }
+                </MudSelect>
+            }
+            <MudText Typo="Typo.body2" Class="mx-2 d-none d-sm-flex">@Oturum.Kullanici.Ad</MudText>
+            <MudIconButton Icon="@Icons.Material.Filled.Logout" Color="Color.Inherit" OnClick="CikisAsync" aria-label="Çıkış" data-test="cikis" />
+        }
+    </MudAppBar>
+    <MudMainContent>
+        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-2 pa-sm-4">
+            @if (!Oturum.Yuklendi)
+            {
+                <MudProgressLinear Indeterminate="true" />
+            }
+            else if (Oturum.Kullanici is null && !Yonlendirici.Uri.EndsWith("/giris", StringComparison.Ordinal))
+            {
+                <BitsOtoTrade.Ui.Sayfalar.Giris />
+            }
+            else
+            {
+                @Body
+            }
+            <div class="mt-6"><Atif /></div>
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Oturum.Degisti += Yenile;
+        await Oturum.YukleAsync();
+    }
+
+    private async Task CikisAsync()
+    {
+        await Oturum.CikisAsync();
+        Yonlendirici.NavigateTo("giris");
+    }
+
+    private void Yenile() => InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Oturum.Degisti -= Yenile;
+}

@@ -54,3 +54,12 @@ public static class CanliHub
     public const string Yol = "/hub/v1/canli";
     public const string YeniUyari = "YeniUyari";
 }
+
+/// <summary>Grafik için gösterge serileri; her dizi <see cref="Zamanlar"/> ile aynı uzunlukta, değer yoksa null (ısınma).</summary>
+public sealed record GostergeYaniti(
+    IReadOnlyList<DateTimeOffset> Zamanlar,
+    IReadOnlyList<decimal?> Ema50, IReadOnlyList<decimal?> Ema100, IReadOnlyList<decimal?> Ema200,
+    IReadOnlyList<decimal?> Rsi, IReadOnlyList<decimal?> Macd, IReadOnlyList<decimal?> Sinyal, IReadOnlyList<decimal?> Histogram);
+
+/// <summary>Veri kaynağı: "yapay" ise ekranlar her yerde "yapay veri" etiketi gösterir (kırmızı çizgi 7).</summary>
+public sealed record OrtamYaniti(string VeriKaynagi, bool YapayVeri);

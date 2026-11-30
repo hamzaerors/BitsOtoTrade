@@ -1,0 +1,82 @@
+@page "/hisse/{Sembol}"
+@implements IAsyncDisposable
+@inject ApiIstemcisi Api
+@inject IJSRuntime Js
+
+<div class="d-flex flex-wrap align-center gap-3 mt-2">
+    <MudText Typo="Typo.h5" data-test="hisse-baslik">@Sembol</MudText>
+    <MudToggleGroup T="string" Value="_dilim" ValueChanged="DilimDegistiAsync" Size="Size.Small" Color="Color.Primary">
+        <MudToggleItem Value="@("5dk")" Text="5 dk" />
+        <MudToggleItem Value="@("1s")" Text="1 saat" />
+        <MudToggleItem Value="@("1g")" Text="Günlük" />
+    </MudToggleGroup>
+    @if (_ozet?.YapayVeri == true)
+    {
+        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="yapay-etiketi">Yapay veri · öngörü gücü yok</MudChip>
+    }
+</div>
+
+@if (_ozet is not null)
+{
+    <MudPaper Class="pa-3 my-2" data-test="ozet">
+        <div class="d-flex flex-wrap gap-4">
+            <span>Trend: <b>@TrendMetni(_ozet.Trend)</b></span>
+            <span>Fiyat: <b>@Bicim.Fiyat(_ozet.Fiyat)</b></span>
+            <span>EMA 50/100/200: @Bicim.Fiyat(_ozet.Ema50) / @Bicim.Fiyat(_ozet.Ema100) / @Bicim.Fiyat(_ozet.Ema200)</span>
+            <span>RSI: @(_ozet.Rsi?.ToString("0.0", Bicim.Tr) ?? "—") (@_ozet.RsiBolgesi)</span>
+            <span>MACD: @(_ozet.MacdSinyalUstunde switch { true => "sinyal üstünde", false => "sinyal altında", null => "veri yetersiz" })</span>
+            <span>Hacim: @(_ozet.HacimKati is { } h ? $"ortalamanın {h.ToString("0.0", Bicim.Tr)} katı" : "—")</span>
+        </div>
+    </MudPaper>
+}
+
+<div id="@_grafikKimligi" style="height: 520px; width: 100%;" data-test="grafik"></div>
+@if (_bos)
+{
+    <MudText Typo="Typo.body2" data-test="veri-yok">Bu pay ve dilim için henüz mum yok.</MudText>
+}
+
+<MudPaper Class="pa-3 mt-2">
+    <MudText Typo="Typo.h6">Uyarılar</MudText>
+    <UyariListesi Uyarilar="_uyarilar" />
+</MudPaper>
+
+@code {
+    [Parameter] public string Sembol { get; set; } = "";
+    private readonly string _grafikKimligi = "grafik-" + Guid.NewGuid().ToString("N")[..8];
+    private string _dilim = "5dk";
+    private GenelDurumYaniti? _ozet;
+    private IReadOnlyList<UyariYaniti> _uyarilar = [];
+    private IJSObjectReference? _modul;
+    private bool _bos;
+
+    protected override async Task OnParametersSetAsync() => await YukleAsync();
+
+    private async Task DilimDegistiAsync(string dilim)
+    {
+        _dilim = dilim;
+        await YukleAsync();
+    }
+
+    private async Task YukleAsync()
+    {
+        var mumlar = await Api.MumlarAsync(Sembol, _dilim, 300);
+        var gostergeler = await Api.GostergelerAsync(Sembol, _dilim, 300);
+        var formasyonlar = await Api.FormasyonlarAsync(Sembol, _dilim, _dilim == "1g" ? 365 : 10);
+        _ozet = await Api.OzetAsync(Sembol, _dilim);
+        _uyarilar = (await Api.UyarilarAsync(200)).Where(u => u.Sembol == Sembol && u.Dilim == _dilim).ToList();
+        _bos = mumlar.Count == 0;
+        StateHasChanged();
+        _modul ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/BitsOtoTrade.Ui/grafik.js");
+        await _modul.InvokeVoidAsync("ciz", _grafikKimligi, new { dilim = _dilim, mumlar, gostergeler, formasyonlar, uyarilar = _uyarilar });
+    }
+
+    private static string TrendMetni(string t) => t switch { "Yukselis" => "yükseliş", "Dusus" => "düşüş", "Yatay" => "yatay", _ => "belirsiz" };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_modul is null) return;
+        try { await _modul.InvokeVoidAsync("yokEt", _grafikKimligi); await _modul.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+}

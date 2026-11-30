@@ -1,0 +1,34 @@
+@* Uyarı listesi: gerekçe, giriş, stop, ilk hedef. Gecikmiş uyarı işlem kararı vermez (N-03) ve öyle etiketlenir. *@
+@if (Uyarilar.Count == 0)
+{
+    <MudText Typo="Typo.body2" Class="mud-text-secondary" data-test="uyari-yok">Henüz uyarı yok.</MudText>
+}
+else
+{
+    <MudList T="UyariYaniti" Dense="true">
+        @foreach (var u in Uyarilar)
+        {
+            <MudListItem T="UyariYaniti" data-test="uyari">
+                <div class="d-flex flex-wrap align-center gap-2">
+                    <MudChip T="string" Size="Size.Small" Color="@(u.Yon == "al" ? Color.Success : Color.Error)">@Bicim.Yon(u.Yon)</MudChip>
+                    <MudLink Href="@($"hisse/{u.Sembol}")"><b>@u.Sembol</b></MudLink>
+                    <MudText Typo="Typo.body2">@Bicim.Dilim(u.Dilim) · @Bicim.Saat(u.MumBaslangici)</MudText>
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(u.Guc == "guclu" ? Color.Primary : Color.Default)">
+                        @Bicim.Puan(u.Puan) puan · @(u.Guc == "guclu" ? "güçlü" : "orta")
+                    </MudChip>
+                    @if (u.Gecikmis)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="gecikmis">gecikmiş</MudChip>
+                    }
+                </div>
+                <MudText Typo="Typo.caption">
+                    Giriş @Bicim.Fiyat(u.Giris) · Stop @Bicim.Fiyat(u.Stop) · İlk hedef @Bicim.Fiyat(u.IlkHedef) · @string.Join(", ", u.Tetikler)
+                </MudText>
+            </MudListItem>
+        }
+    </MudList>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<UyariYaniti> Uyarilar { get; set; } = [];
+}

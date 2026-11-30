@@ -5,6 +5,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="bunit" Version="2.13.3" />
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
@@ -20,6 +21,8 @@
     <ProjectReference Include="..\..\src\BitsOtoTrade.Analysis\BitsOtoTrade.Analysis.csproj" />
     <ProjectReference Include="..\..\src\BitsOtoTrade.Application\BitsOtoTrade.Application.csproj" />
     <ProjectReference Include="..\..\src\BitsOtoTrade.Adapters.Simulation\BitsOtoTrade.Adapters.Simulation.csproj" />
+    <ProjectReference Include="..\..\src\BitsOtoTrade.Ui\BitsOtoTrade.Ui.csproj" />
+    <ProjectReference Include="..\..\src\BitsOtoTrade.Contracts\BitsOtoTrade.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>
