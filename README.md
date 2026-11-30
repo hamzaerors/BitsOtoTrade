@@ -56,6 +56,20 @@ dotnet run --project src\BitsOtoTrade.Api
 doğrulayıcı uygulamasına (Google Authenticator vb.) eklenir ve ilk kodla `POST /api/v1/kurulum/totp-onay` yapılır.
 Sonra kurulum anahtarını user-secrets'tan silin. API belgesi: `/openapi/v1.json`.
 
+## Bildirimler (isteğe bağlı)
+
+Uyarılar her zaman ekranda görünür. Tarayıcı bildirimi ve e-posta profil sayfasından açılır; önce sunucu tarafını ayarlayın:
+
+```powershell
+dotnet run --project src\BitsOtoTrade.Worker -- vapid-uret      # çıkan iki komutu çalıştırın (tarayıcı bildirimi anahtarı)
+dotnet user-secrets --project src\BitsOtoTrade.Worker set "Smtp:Sunucu" "smtp.ornek.com"
+dotnet user-secrets --project src\BitsOtoTrade.Worker set "Smtp:Kullanici" "<kullanıcı>"
+dotnet user-secrets --project src\BitsOtoTrade.Worker set "Smtp:Parola" "<parola>"
+dotnet user-secrets --project src\BitsOtoTrade.Worker set "Smtp:Gonderen" "bitsoto@ornek.com"
+```
+
+Tarayıcı bildirimi HTTPS ister (yerelde `localhost` istisnadır). SMS, sağlayıcı seçilince eklenecek.
+
 ## Projeler
 
 | Proje | Görev |

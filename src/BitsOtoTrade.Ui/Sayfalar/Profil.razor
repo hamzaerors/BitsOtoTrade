@@ -1,0 +1,56 @@
+@page "/profil"
+@inject ApiIstemcisi Api
+@inject IJSRuntime Js
+@inject ISnackbar Bildirim
+
+<MudText Typo="Typo.h5" Class="mt-2">Bildirimler</MudText>
+<MudText Typo="Typo.body2" Class="mb-3">Uyarılar her zaman ekranda görünür. Aşağıdaki kanalları isterseniz açabilirsiniz; Demo hesabın alım-satım olayları yalnız ekranda gösterilir.</MudText>
+
+@if (_tercihler is not null)
+{
+    <MudPaper Class="pa-4">
+        <MudSwitch T="bool" Value="Acik(Kanal_Tarayici)" ValueChanged="v => TarayiciAsync(v)" Color="Color.Primary" Disabled="_tercihler.VapidAcikAnahtar is null" data-test="kanal-tarayici">
+            Tarayıcı bildirimi (sayfa kapalıyken de)
+        </MudSwitch>
+        @if (_tercihler.VapidAcikAnahtar is null)
+        {
+            <MudText Typo="Typo.caption" Class="ml-12">Sunucuda tarayıcı bildirimi anahtarı (VAPID) ayarlanmamış.</MudText>
+        }
+        <MudSwitch T="bool" Value="Acik(Kanal_EPosta)" ValueChanged="v => YazAsync(Kanal_EPosta, v)" Color="Color.Primary" data-test="kanal-eposta">
+            E-posta
+        </MudSwitch>
+        <MudSwitch T="bool" Value="false" Disabled="true" data-test="kanal-sms">SMS (sağlayıcı seçilince)</MudSwitch>
+    </MudPaper>
+}
+
+@code {
+    private const string Kanal_Tarayici = "tarayici", Kanal_EPosta = "eposta";
+    private BildirimTercihleriYaniti? _tercihler;
+    private IJSObjectReference? _modul;
+
+    protected override async Task OnInitializedAsync() => _tercihler = await Api.BildirimTercihleriAsync();
+
+    private bool Acik(string kanal) => _tercihler?.Kanallar.TryGetValue(kanal, out var a) == true && a;
+
+    private async Task YazAsync(string kanal, bool acik)
+    {
+        try
+        {
+            await Api.TercihYazAsync(kanal, acik);
+            _tercihler = await Api.BildirimTercihleriAsync();
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private async Task TarayiciAsync(bool acik)
+    {
+        if (acik && _tercihler?.VapidAcikAnahtar is { } anahtar)
+        {
+            _modul ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/BitsOtoTrade.Ui/bildirim.js");
+            var sonuc = await _modul.InvokeAsync<Dictionary<string, string>>("abonelikAl", anahtar);
+            if (sonuc.TryGetValue("hata", out var hata)) { Bildirim.Add(hata, Severity.Warning); return; }
+            await Api.TarayiciAboneligiEkleAsync(new TarayiciAboneligiIstegi(sonuc["adres"], sonuc["p256dh"], sonuc["auth"]));
+        }
+        await YazAsync(Kanal_Tarayici, acik);
+    }
+}

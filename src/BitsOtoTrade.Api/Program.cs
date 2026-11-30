@@ -30,6 +30,7 @@ builder.Services.AddSingleton<FormasyonDeposu>();
 builder.Services.AddSingleton<UyariDeposu>();
 builder.Services.AddSingleton<IServisDurumuDeposu, ServisDurumuDeposu>();
 builder.Services.AddSingleton<KimlikServisi>();
+builder.Services.AddSingleton<BildirimDeposu>();
 
 // ---- Güvenlik ----
 // Data Protection anahtarları veritabanı dışında, ayrı klasörde; Windows'ta DPAPI ile korunur (security-rules).

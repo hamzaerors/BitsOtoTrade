@@ -212,6 +212,20 @@ public sealed class ApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         Assert.DoesNotContain(_api.Loglar, l => l.Contains(Totp.Base32Kodla(k.Anahtar), StringComparison.Ordinal));
     }
 
+    [VeriTabaniFact]
+    public async Task Bildirim_tercihleri_profilden_degisir_sms_acilamaz()
+    {
+        using var web = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        var ilk = await web.GetFromJsonAsync<BildirimTercihleriYaniti>("/api/v1/profil/bildirim");
+        Assert.All(ilk!.Kanallar.Values, Assert.False);                   // varsayılan kapalı (G-07)
+        (await web.PutAsJsonAsync("/api/v1/profil/bildirim/eposta", new TercihIstegi(true))).EnsureSuccessStatusCode();
+        Assert.True((await web.GetFromJsonAsync<BildirimTercihleriYaniti>("/api/v1/profil/bildirim"))!.Kanallar["eposta"]);
+        Assert.Equal(HttpStatusCode.BadRequest, (await web.PutAsJsonAsync("/api/v1/profil/bildirim/sms", new TercihIstegi(true))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await web.PutAsJsonAsync("/api/v1/profil/bildirim/guvercin", new TercihIstegi(true))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await web.PostAsJsonAsync("/api/v1/profil/tarayici-aboneligi", new TarayiciAboneligiIstegi("http://guvensiz.invalid/x", "p", "a"))).StatusCode);
+        (await web.PostAsJsonAsync("/api/v1/profil/tarayici-aboneligi", new TarayiciAboneligiIstegi($"https://push.ornek.invalid/{Guid.NewGuid():N}", "p", "a"))).EnsureSuccessStatusCode();
+    }
+
     private static Uyari OrnekUyari(Sembol s, DateTimeOffset an) =>
         new(s, ZamanDilimi.BesDakika, Yon.Al, 0, an, an.AddMinutes(20), 70m, UyariGucu.Orta,
             [new UyariBileseni("Tetik", 30, 30, "test")], ["test"], 100m, 99m, 102m, []);

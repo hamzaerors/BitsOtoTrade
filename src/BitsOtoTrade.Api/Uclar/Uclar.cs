@@ -62,6 +62,29 @@ public static class Uclar
         k.MapGet("/paylar/{sembol}/gostergeler", GostergelerAsync);
         k.MapGet("/uyarilar", UyarilarAsync);
         k.MapGet("/servis", ServisAsync);
+
+        // ---- Bildirim tercihleri (G-07): varsayılan kapalı; kullanıcı profilden açar ----
+        k.MapGet("/profil/bildirim", async (ClaimsPrincipal p, BildirimDeposu d, IConfiguration ayar, CancellationToken c) =>
+            new BildirimTercihleriYaniti(await d.TercihlerAsync(p.KullaniciId(), c), ayar["Bildirim:VapidAcik"], SmsHazir: false));
+        k.MapPut("/profil/bildirim/{kanal}", async (string kanal, TercihIstegi istek, ClaimsPrincipal p, BildirimDeposu d, CancellationToken c) =>
+        {
+            if (!Application.Bildirim.Kanal.Hepsi.Contains(kanal)) return Results.NotFound();
+            if (kanal == Application.Bildirim.Kanal.Sms && istek.Acik) return Results.BadRequest(new HataYaniti("SMS sağlayıcısı henüz seçilmedi."));
+            await d.TercihYazAsync(p.KullaniciId(), kanal, istek.Acik, c);
+            return Results.NoContent();
+        });
+        k.MapPost("/profil/tarayici-aboneligi", async (TarayiciAboneligiIstegi istek, ClaimsPrincipal p, BildirimDeposu d, ISaat saat, CancellationToken c) =>
+        {
+            if (!Uri.TryCreate(istek.Adres, UriKind.Absolute, out var adres) || adres.Scheme != Uri.UriSchemeHttps || istek.P256dh.Length > 200 || istek.Auth.Length > 100)
+                return Results.BadRequest(new HataYaniti("Geçersiz tarayıcı aboneliği."));
+            await d.TarayiciAboneligiEkleAsync(p.KullaniciId(), istek.Adres, istek.P256dh, istek.Auth, saat.SimdiUtc, c);
+            return Results.NoContent();
+        });
+        k.MapDelete("/profil/tarayici-aboneligi", async (string adres, ClaimsPrincipal p, BildirimDeposu d, CancellationToken c) =>
+        {
+            await d.TarayiciAboneliginiSilAsync(p.KullaniciId(), adres, c);
+            return Results.NoContent();
+        });
         k.MapGet("/ortam", (IConfiguration ayar) =>
         {
             var kaynak = ayar["Veri:Kaynak"] ?? "yapay";

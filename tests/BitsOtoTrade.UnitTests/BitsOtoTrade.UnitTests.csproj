@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\BitsOtoTrade.Adapters.Simulation\BitsOtoTrade.Adapters.Simulation.csproj" />
     <ProjectReference Include="..\..\src\BitsOtoTrade.Ui\BitsOtoTrade.Ui.csproj" />
     <ProjectReference Include="..\..\src\BitsOtoTrade.Contracts\BitsOtoTrade.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\BitsOtoTrade.Adapters.Notifications\BitsOtoTrade.Adapters.Notifications.csproj" />
   </ItemGroup>
 
   <ItemGroup>

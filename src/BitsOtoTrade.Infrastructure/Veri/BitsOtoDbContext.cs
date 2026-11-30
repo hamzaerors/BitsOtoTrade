@@ -19,6 +19,9 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
     public DbSet<AyarKaydi> Ayarlar => Set<AyarKaydi>();
     public DbSet<AyarGecmisiKaydi> AyarGecmisi => Set<AyarGecmisiKaydi>();
     public DbSet<ServisDurumuKaydi> ServisDurumu => Set<ServisDurumuKaydi>();
+    public DbSet<BildirimTercihiKaydi> BildirimTercihleri => Set<BildirimTercihiKaydi>();
+    public DbSet<TarayiciAboneligiKaydi> TarayiciAbonelikleri => Set<TarayiciAboneligiKaydi>();
+    public DbSet<BildirimKaydi> BildirimKuyrugu => Set<BildirimKaydi>();
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -109,6 +112,35 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.HasKey(x => x.Ad);
             e.Property(x => x.Ad).HasMaxLength(50);
             e.Property(x => x.Durum).HasMaxLength(200);
+        });
+
+        m.Entity<BildirimTercihiKaydi>(e =>
+        {
+            e.ToTable("bildirim_tercihleri");
+            e.HasKey(x => new { x.KullaniciId, x.Kanal });
+            e.Property(x => x.Kanal).HasMaxLength(20);
+            e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<TarayiciAboneligiKaydi>(e =>
+        {
+            e.ToTable("tarayici_abonelikleri");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Adres).HasMaxLength(1000);
+            e.Property(x => x.P256dh).HasMaxLength(200);
+            e.Property(x => x.Auth).HasMaxLength(100);
+            e.HasIndex(x => x.Adres).IsUnique();
+            e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<BildirimKaydi>(e =>
+        {
+            e.ToTable("bildirim_kuyrugu");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Kanal).HasMaxLength(20);
+            e.Property(x => x.SonHata).HasMaxLength(500);
+            e.HasIndex(x => new { x.UyariId, x.KullaniciId, x.Kanal }).IsUnique();
+            e.HasIndex(x => new { x.KullaniciId, x.Durum });
+            e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<UyariKaydi>().WithMany().HasForeignKey(x => x.UyariId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Sütun, anahtar ve indeks adları snake_case: EPosta → e_posta, YatirimTutari → yatirim_tutari.

@@ -131,3 +131,36 @@ public sealed class ServisDurumuKaydi
     public DateTimeOffset SonCalisma { get; set; }
     public required string Durum { get; set; }
 }
+
+/// <summary>Kullanıcının bir bildirim kanalını açıp açmadığı (varsayılan kapalı, G-07).</summary>
+public sealed class BildirimTercihiKaydi
+{
+    public Guid KullaniciId { get; set; }
+    public required string Kanal { get; set; }
+    public bool Acik { get; set; }
+}
+
+/// <summary>Tarayıcı push aboneliği (endpoint + şifreleme anahtarları). Sır değil ama kullanıcıya aittir.</summary>
+public sealed class TarayiciAboneligiKaydi
+{
+    public long Id { get; set; }
+    public Guid KullaniciId { get; set; }
+    public required string Adres { get; set; }
+    public required string P256dh { get; set; }
+    public required string Auth { get; set; }
+    public DateTimeOffset Olusturma { get; set; }
+}
+
+/// <summary>Bildirim kuyruğu (outbox): (uyarı, kullanıcı, kanal) başına bir satır.</summary>
+public sealed class BildirimKaydi
+{
+    public long Id { get; set; }
+    public Guid KullaniciId { get; set; }
+    public long UyariId { get; set; }
+    public required string Kanal { get; set; }
+    public short Durum { get; set; }
+    public int Deneme { get; set; }
+    public string? SonHata { get; set; }
+    public DateTimeOffset Olusturma { get; set; }
+    public DateTimeOffset Guncelleme { get; set; }
+}

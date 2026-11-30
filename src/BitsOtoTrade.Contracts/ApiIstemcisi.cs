@@ -56,6 +56,15 @@ public sealed class ApiIstemcisi(HttpClient http)
 
     public Task<OrtamYaniti?> OrtamAsync(CancellationToken iptal = default) => Al<OrtamYaniti>("api/v1/ortam", iptal);
 
+    public Task<BildirimTercihleriYaniti?> BildirimTercihleriAsync(CancellationToken iptal = default) =>
+        Al<BildirimTercihleriYaniti>("api/v1/profil/bildirim", iptal);
+
+    public async Task TercihYazAsync(string kanal, bool acik, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Put, $"api/v1/profil/bildirim/{kanal}", new TercihIstegi(acik), iptal);
+
+    public async Task TarayiciAboneligiEkleAsync(TarayiciAboneligiIstegi abonelik, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, "api/v1/profil/tarayici-aboneligi", abonelik, iptal);
+
     public Task<ServisDurumuYaniti?> ServisAsync(CancellationToken iptal = default) => Al<ServisDurumuYaniti>("api/v1/servis", iptal);
 
     private async Task<T?> Al<T>(string yol, CancellationToken iptal)

@@ -35,7 +35,7 @@ Hedef çözüm yapısı (proje adları bu kurallarla bağlayıcıdır; yeni proj
 | `BitsOtoTrade.Ui` | Ortak Razor bileşenleri (web ve mobil) | Contracts |
 | `BitsOtoTrade.Web` | Web istemcisi (Blazor, PWA) | Ui, Contracts |
 | `BitsOtoTrade.Mobile` (1. fazdan sonra) | .NET MAUI Blazor Hybrid istemcisi | Ui, Contracts |
-| `tests/BitsOtoTrade.UnitTests` | Domain, Analysis, Application testleri; Ui bileşen testleri (bUnit) | Domain, Analysis, Application, Simulation, Ui, Contracts |
+| `tests/BitsOtoTrade.UnitTests` | Domain, Analysis, Application testleri; Ui bileşen testleri (bUnit) | Domain, Analysis, Application, Simulation, Notifications, Ui, Contracts |
 | `tests/BitsOtoTrade.IntegrationTests` | PostgreSQL, RLS, API ve uçtan uca gün testleri | Hepsi |
 
 ## Zorunlu Kurallar

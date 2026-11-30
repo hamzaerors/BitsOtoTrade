@@ -1,4 +1,7 @@
+using BitsOtoTrade.Adapters.Notifications.EPosta;
+using BitsOtoTrade.Adapters.Notifications.Tarayici;
 using BitsOtoTrade.Adapters.Simulation.Veri;
+using BitsOtoTrade.Application.Bildirim;
 using BitsOtoTrade.Application.Analiz;
 using BitsOtoTrade.Application.Veri;
 using BitsOtoTrade.Application.Zaman;
@@ -7,6 +10,16 @@ using BitsOtoTrade.Infrastructure.Depolar;
 using BitsOtoTrade.Infrastructure.Veri;
 using BitsOtoTrade.Infrastructure.Zaman;
 using BitsOtoTrade.Worker;
+
+// Tek seferlik: tarayıcı bildirimi (VAPID) anahtar çifti üretir. Özel anahtarı user-secrets'a siz kaydedersiniz.
+if (args.Contains("vapid-uret"))
+{
+    var (ozel, acik) = Vapid.AnahtarUret();
+    Console.WriteLine("Aşağıdakileri kaydedin (özel anahtarı kimseyle paylaşmayın, repoya yazmayın):");
+    Console.WriteLine($"  dotnet user-secrets --project src\\BitsOtoTrade.Worker set \"Bildirim:VapidOzel\" \"{ozel}\"");
+    Console.WriteLine($"  dotnet user-secrets --project src\\BitsOtoTrade.Api set \"Bildirim:VapidAcik\" \"{acik}\"");
+    return;
+}
 
 var builder = Host.CreateApplicationBuilder(args);
 
@@ -37,6 +50,22 @@ builder.Services.AddSingleton(sp => new AnalizDongusu(
     sp.GetRequiredService<IServisDurumuDeposu>(), sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<ISaat>(),
     log: sp.GetRequiredService<ILogger<AnalizDongusu>>()));
 builder.Services.AddHostedService<ArkaPlanServisi>();
+
+// ---- Bildirimler (T13) ----
+var ayar = builder.Configuration;
+var vapid = string.IsNullOrEmpty(ayar["Bildirim:VapidOzel"]) ? null
+    : Vapid.Yukle(ayar["Bildirim:VapidOzel"]!, ayar["Bildirim:Iletisim"] ?? "mailto:bildirim@localhost");
+var smtp = string.IsNullOrEmpty(ayar["Smtp:Sunucu"]) ? null : new SmtpAyarlari(ayar["Smtp:Sunucu"]!, ayar.GetValue("Smtp:Port", 587),
+    ayar["Smtp:Kullanici"] ?? "", ayar["Smtp:Parola"] ?? "", ayar["Smtp:Gonderen"] ?? "bitsoto@localhost", ayar.GetValue("Smtp:StartTls", true));
+// Tek HttpClient: push servisi bağlantıları yeniden kullanılır.
+var pushIstemcisi = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+builder.Services.AddSingleton<IBildirimDeposu, BitsOtoTrade.Infrastructure.Depolar.BildirimDeposu>();
+builder.Services.AddSingleton<IBildirimKanali>(sp => new TarayiciKanali(pushIstemcisi, vapid, sp.GetRequiredService<ISaat>()));
+builder.Services.AddSingleton<IBildirimKanali>(new EPostaKanali(smtp, ayar["UygulamaAdresi"] ?? "http://localhost:5090"));
+builder.Services.AddSingleton<IBildirimKanali, SmsKanali>();
+builder.Services.AddSingleton(sp => new BildirimServisi(sp.GetRequiredService<IBildirimDeposu>(), sp.GetServices<IBildirimKanali>(),
+    sp.GetRequiredService<ISaat>(), log: sp.GetRequiredService<ILogger<BildirimServisi>>()));
+builder.Services.AddHostedService<BildirimArkaPlanServisi>();
 
 var host = builder.Build();
 host.Run();

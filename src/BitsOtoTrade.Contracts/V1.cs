@@ -63,3 +63,10 @@ public sealed record GostergeYaniti(
 
 /// <summary>Veri kaynağı: "yapay" ise ekranlar her yerde "yapay veri" etiketi gösterir (kırmızı çizgi 7).</summary>
 public sealed record OrtamYaniti(string VeriKaynagi, bool YapayVeri);
+
+/// <summary>Bildirim tercihleri: kanal → açık mı. Ekran her zaman açıktır. VAPID açık anahtarı tarayıcı aboneliği içindir.</summary>
+public sealed record BildirimTercihleriYaniti(IReadOnlyDictionary<string, bool> Kanallar, string? VapidAcikAnahtar, bool SmsHazir);
+
+public sealed record TercihIstegi(bool Acik);
+
+public sealed record TarayiciAboneligiIstegi(string Adres, string P256dh, string Auth);

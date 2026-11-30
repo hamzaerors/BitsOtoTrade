@@ -20,6 +20,7 @@
                     @foreach (var h in Oturum.Hesaplar) { <MudSelectItem Value="h">@h.Ad</MudSelectItem> }
                 </MudSelect>
             }
+            <MudIconButton Icon="@Icons.Material.Filled.NotificationsActive" Color="Color.Inherit" Href="profil" aria-label="Bildirim ayarları" data-test="profil" />
             <MudText Typo="Typo.body2" Class="mx-2 d-none d-sm-flex">@Oturum.Kullanici.Ad</MudText>
             <MudIconButton Icon="@Icons.Material.Filled.Logout" Color="Color.Inherit" OnClick="CikisAsync" aria-label="Çıkış" data-test="cikis" />
         }
