@@ -8,7 +8,7 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: 6233604
+last_verified_commit: 74c2dbc
 last_verified_at: 2026-11-30
 staleness_policy: update-when-source-path-changes
 ---
@@ -71,6 +71,12 @@ hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden b
 - `aktif_demolar`: tetikleyiciyle güncellenen ortak tablo; yalnız hesap kimliği, oturum kimliği ve süre sınırı. Arka plan servisi hangi
   hesapları işleyeceğini buradan öğrenir, sonra her hesabı kendi kapsamıyla açar (RLS aşılmaz).
 - Süre: son kullanıcıda 7 takvim günü, sistem sahibinde sınırsız (`kullanicilar.sistem_sahibi`, kurulumda verilir).
+
+## Uyarı başarısı (T17, G-19)
+
+`uyarilar` tablosundaki `sonuc_*` sütunları, uyarıdan sonra fiyatın önce ilk hedefe mi stopa mı ulaştığını bir kez yazar
+(`Analysis/Uyarilar/UyariSonucu`, `Application/Analiz/UyariSonucServisi`; arka plan servisi başlangıçta ve gün sonunda çalıştırır).
+Rapor kullanıcının izlediği paylarla sınırlıdır (`GET /api/v1/rapor/uyari-basarisi`).
 
 ## Güvenlik sınırları
 
