@@ -5,9 +5,11 @@ source_paths:
   - ai-tools/rules/security-rules.md
   - src/BitsOtoTrade.Infrastructure/Veri/**
   - src/BitsOtoTrade.Application/Veri/**
+  - src/BitsOtoTrade.Application/Islem/**
+  - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: a8ebe3f
-last_verified_at: 2026-11-29
+last_verified_commit: 3979eff
+last_verified_at: 2026-11-30
 staleness_policy: update-when-source-path-changes
 ---
 
@@ -55,6 +57,20 @@ Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
 Tüm durum PostgreSQL'dedir (şema: `src/BitsOtoTrade.Infrastructure/Veri`, mumlar ay bazında bölümlü): kullanıcılar, hesaplar, izleme listeleri, ayarlar, mumlar, formasyon eşleşmeleri, uyarılar ve
 bildirim kayıtları, Demo oturumları, işlem günleri, emirler ve gerçekleşmeler, risk olayları, şifreli kimlikler; servis durumu ve izlenen paylar (tetikleyiciyle). Kullanıcıya ve
 hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden başlarsa günü kayıtlardan kurar; kapanmış mumlarla işlem yapmaz.
+
+## Demo ve işlem motoru (T14, T15)
+
+- `Domain/Islem/IslemMotoru`: R-01–R-15 ve piyasa filtreleri, sabit sırayla, her kapanan 5 dakikalık mumda. Saf kod; dış bağımlılığı yok.
+  Her AL uyarısı ya alım emrine ya da gerekçeli redde (`risk_olaylari`) döner. Motor emir göndermez, emir ister.
+- `Application/Islem/DemoServisi`: çalışan her Demo oturumu için süre kontrolü → `IEmirDoldurucu` ile bekleyen emirlerin doldurulması →
+  motor → tek veritabanı işleminde kayıt. Demo'da `IEmirDoldurucu` = `Adapters.Simulation/Islem/SanalAraciKurum` (sonraki mumda dolum,
+  kayma, komisyon, fiyat adımı, sürekli işlem dışında dolum yok). 2. fazda yerine aracı kurum adaptörü gelir (kullanıcı onayıyla).
+- Kalıcılık: `demo_oturumlari`, `islem_durumlari` (jsonb anlık görüntü: nakit, pozisyonlar, bekleyen emirler, gün başı, zirve, koruma,
+  kilitler; R-09), `islemler`, `risk_olaylari`, `para_hareketleri`; hepsi hesap kapsamında ENABLE + FORCE RLS. Güncelleme `SELECT … FOR UPDATE`
+  satır kilidiyle yapılır; API (para hareketi, yeniden başlatma) ile arka plan servisi aynı hesabı aynı anda bozamaz.
+- `aktif_demolar`: tetikleyiciyle güncellenen ortak tablo; yalnız hesap kimliği, oturum kimliği ve süre sınırı. Arka plan servisi hangi
+  hesapları işleyeceğini buradan öğrenir, sonra her hesabı kendi kapsamıyla açar (RLS aşılmaz).
+- Süre: son kullanıcıda 7 takvim günü, sistem sahibinde sınırsız (`kullanicilar.sistem_sahibi`, kurulumda verilir).
 
 ## Güvenlik sınırları
 
