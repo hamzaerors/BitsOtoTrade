@@ -18,6 +18,9 @@ public sealed class KullaniciKaydi
 
     /// <summary>Kullanıcı doğrulayıcı uygulamasından ilk kodu girip onayladı mı. Onaysızsa giriş yapılamaz.</summary>
     public bool TotpOnayli { get; set; }
+
+    /// <summary>Sistem sahibi: Demo süre sınırı yok (G-11). Kurulumda verilir.</summary>
+    public bool SistemSahibi { get; set; }
 }
 
 public enum HesapTuru : short
@@ -163,4 +166,65 @@ public sealed class BildirimKaydi
     public string? SonHata { get; set; }
     public DateTimeOffset Olusturma { get; set; }
     public DateTimeOffset Guncelleme { get; set; }
+}
+
+/// <summary>Bir Demo denemesi: sanal tutar, başlangıç, 7 gün sınırı (sahipte yok) ve bitince sonucu (G-11).</summary>
+public sealed class DemoOturumuKaydi
+{
+    public long Id { get; set; }
+    public Guid HesapId { get; set; }
+    public decimal BaslangicTutari { get; set; }
+    public DateTimeOffset Baslangic { get; set; }
+    public DateTimeOffset? BitisSiniri { get; set; }
+    public DateTimeOffset? Bitis { get; set; }
+    public string? BitisNedeni { get; set; }
+    public decimal? SonucTutari { get; set; }
+}
+
+/// <summary>Hesabın işlem durumu anlık görüntüsü (nakit, pozisyonlar, bekleyen emirler, gün başı, zirve, koruma, kilitler; R-09).</summary>
+public sealed class IslemDurumuKaydi
+{
+    public Guid HesapId { get; set; }
+    public long OturumId { get; set; }
+    public required string Durum { get; set; }
+    public DateTimeOffset Guncelleme { get; set; }
+}
+
+/// <summary>Gerçekleşen alım ya da satış ve tetikleyen uyarı.</summary>
+public sealed class IslemGecmisiKaydi
+{
+    public long Id { get; set; }
+    public Guid HesapId { get; set; }
+    public long OturumId { get; set; }
+    public Guid EmirKimligi { get; set; }
+    public required string Sembol { get; set; }
+    public short Yon { get; set; }
+    public long Adet { get; set; }
+    public decimal Fiyat { get; set; }
+    public decimal Komisyon { get; set; }
+    public DateTimeOffset Zaman { get; set; }
+    public required string Neden { get; set; }
+    public long? UyariId { get; set; }
+}
+
+/// <summary>Risk kapısı kararı ya da olayı (ret gerekçesi, sınır, koruma, stop...).</summary>
+public sealed class RiskOlayiKaydi
+{
+    public long Id { get; set; }
+    public Guid HesapId { get; set; }
+    public long OturumId { get; set; }
+    public DateTimeOffset Zaman { get; set; }
+    public short Tur { get; set; }
+    public string? Sembol { get; set; }
+    public required string Aciklama { get; set; }
+}
+
+/// <summary>Para ekleme (+) ya da çekme (−); kâr/zarar sayılmaz (R-15).</summary>
+public sealed class ParaHareketiKaydi
+{
+    public long Id { get; set; }
+    public Guid HesapId { get; set; }
+    public long OturumId { get; set; }
+    public decimal Tutar { get; set; }
+    public DateTimeOffset Zaman { get; set; }
 }

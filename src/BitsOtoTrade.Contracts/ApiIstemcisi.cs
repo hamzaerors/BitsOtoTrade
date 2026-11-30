@@ -67,6 +67,31 @@ public sealed class ApiIstemcisi(HttpClient http)
 
     public Task<ServisDurumuYaniti?> ServisAsync(CancellationToken iptal = default) => Al<ServisDurumuYaniti>("api/v1/servis", iptal);
 
+    // ---- Demo ----
+    public Task<DemoDurumuYaniti?> DemoDurumuAsync(Guid hesap, CancellationToken iptal = default) =>
+        Al<DemoDurumuYaniti>($"api/v1/hesaplar/{hesap}/demo", iptal);
+
+    public async Task DemoBaslatAsync(Guid hesap, decimal tutar, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo", new DemoBaslatIstegi(tutar), iptal);
+
+    public async Task DemoDurdurAsync(Guid hesap, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo/durdur", null, iptal);
+
+    public async Task DemoParaHareketiAsync(Guid hesap, decimal tutar, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo/para", new ParaHareketiIstegi(tutar), iptal);
+
+    public async Task DemoYenidenBaslatAsync(Guid hesap, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo/yeniden-baslat", null, iptal);
+
+    public async Task<IReadOnlyList<DemoOturumuYaniti>> DemoOturumlariAsync(Guid hesap, CancellationToken iptal = default) =>
+        await Al<List<DemoOturumuYaniti>>($"api/v1/hesaplar/{hesap}/demo/oturumlar", iptal) ?? [];
+
+    public async Task<IReadOnlyList<IslemYaniti>> DemoIslemleriAsync(Guid hesap, long? oturum = null, CancellationToken iptal = default) =>
+        await Al<List<IslemYaniti>>($"api/v1/hesaplar/{hesap}/demo/islemler{(oturum is { } o ? $"?oturum={o}" : "")}", iptal) ?? [];
+
+    public async Task<IReadOnlyList<RiskOlayiYaniti>> DemoOlaylariAsync(Guid hesap, long? oturum = null, int adet = 200, CancellationToken iptal = default) =>
+        await Al<List<RiskOlayiYaniti>>($"api/v1/hesaplar/{hesap}/demo/olaylar?adet={adet}{(oturum is { } o ? $"&oturum={o}" : "")}", iptal) ?? [];
+
     private async Task<T?> Al<T>(string yol, CancellationToken iptal)
     {
         using var yanit = await http.GetAsync(yol, iptal);

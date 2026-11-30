@@ -1,0 +1,85 @@
+using System.Net;
+using System.Net.Http.Json;
+using BitsOtoTrade.Contracts;
+using BitsOtoTrade.IntegrationTests.Veri;
+
+namespace BitsOtoTrade.IntegrationTests.Api;
+
+[Collection(VeriTabaniKoleksiyonu.Ad)]
+public sealed class DemoApiTestleri(VeriTabaniOrtami ortam) : IDisposable
+{
+    private readonly ApiFabrikasi _api = new();
+    public void Dispose() => _api.Dispose();
+
+    private static async Task<HesapYaniti> HesapAsync(HttpClient web) =>
+        (await (await web.PostAsJsonAsync("/api/v1/hesaplar", new HesapIstegi("Demo", "demo", 100_000m))).EnsureSuccessStatusCode()
+            .Content.ReadFromJsonAsync<HesapYaniti>())!;
+
+    [VeriTabaniFact]
+    public async Task Sahip_icin_sure_sinirsiz_demo_baslar_para_hareketi_ve_durdurma_calisir()
+    {
+        _ = ortam;
+        using var web = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        var hesap = await HesapAsync(web);
+        var api = new ApiIstemcisi(web);
+        Assert.Null(await api.DemoDurumuAsync(hesap.Id));
+
+        await api.DemoBaslatAsync(hesap.Id, 50_000m);
+        var d = (await api.DemoDurumuAsync(hesap.Id))!;
+        Assert.True(d.Calisiyor);
+        Assert.Null(d.Oturum.BitisSiniri);                     // sistem sahibi: süre sınırı yok
+        Assert.Equal(50_000m, d.Tutar);
+        Assert.True(d.YapayVeri);
+        var tekrar = await web.PostAsJsonAsync($"/api/v1/hesaplar/{hesap.Id}/demo", new DemoBaslatIstegi(10_000m));
+        Assert.Equal(HttpStatusCode.Conflict, tekrar.StatusCode);
+
+        await api.DemoParaHareketiAsync(hesap.Id, -20_000m);   // R-15
+        d = (await api.DemoDurumuAsync(hesap.Id))!;
+        Assert.Equal((30_000m, 30_000m, 30_000m), (d.Tutar, d.Zirve, d.YatirimTutari));
+        var fazla = await web.PostAsJsonAsync($"/api/v1/hesaplar/{hesap.Id}/demo/para", new ParaHareketiIstegi(-1_000_000m));
+        Assert.Equal(HttpStatusCode.BadRequest, fazla.StatusCode);
+        var durmamis = await web.PostAsync($"/api/v1/hesaplar/{hesap.Id}/demo/yeniden-baslat", null);
+        Assert.Equal(HttpStatusCode.BadRequest, durmamis.StatusCode); // R-04 tetiklenmeden yeniden başlatma yok
+
+        await api.DemoDurdurAsync(hesap.Id);
+        d = (await api.DemoDurumuAsync(hesap.Id))!;
+        Assert.False(d.Calisiyor);
+        Assert.Equal(30_000m, d.Oturum.SonucTutari);
+        Assert.Equal("kullanıcı durdurdu", d.Oturum.BitisNedeni);
+        Assert.Contains(await api.DemoOlaylariAsync(hesap.Id), o => o.Tur == "ParaHareketi");
+        Assert.Single(await api.DemoOturumlariAsync(hesap.Id));
+        Assert.Empty(await api.DemoIslemleriAsync(hesap.Id));
+
+        await api.DemoBaslatAsync(hesap.Id, 10_000m);           // sıfırdan yeni deneme
+        Assert.Equal(2, (await api.DemoOturumlariAsync(hesap.Id)).Count);
+    }
+
+    [VeriTabaniFact]
+    public async Task Son_kullanici_icin_7_gun_siniri_ve_tutar_dogrulamasi()
+    {
+        using var web = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync(sistemSahibi: false));
+        var hesap = await HesapAsync(web);
+        var api = new ApiIstemcisi(web);
+        var kucuk = await web.PostAsJsonAsync($"/api/v1/hesaplar/{hesap.Id}/demo", new DemoBaslatIstegi(10m));
+        Assert.Equal(HttpStatusCode.BadRequest, kucuk.StatusCode);
+        var once = DateTimeOffset.UtcNow;
+        await api.DemoBaslatAsync(hesap.Id, 25_000m);
+        var d = (await api.DemoDurumuAsync(hesap.Id))!;
+        Assert.NotNull(d.Oturum.BitisSiniri);
+        Assert.InRange(d.Oturum.BitisSiniri!.Value - once, TimeSpan.FromDays(7) - TimeSpan.FromMinutes(1), TimeSpan.FromDays(7) + TimeSpan.FromMinutes(1));
+    }
+
+    [VeriTabaniFact]
+    public async Task Baskasinin_hesabinda_demo_uclari_404()
+    {
+        using var sahip = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        var hesap = await HesapAsync(sahip);
+        await new ApiIstemcisi(sahip).DemoBaslatAsync(hesap.Id, 10_000m);
+        using var yabanci = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await yabanci.GetAsync($"/api/v1/hesaplar/{hesap.Id}/demo")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await yabanci.PostAsync($"/api/v1/hesaplar/{hesap.Id}/demo/durdur", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await yabanci.GetAsync($"/api/v1/hesaplar/{hesap.Id}/demo/islemler")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await yabanci.PostAsJsonAsync($"/api/v1/hesaplar/{hesap.Id}/demo/para", new ParaHareketiIstegi(1m))).StatusCode);
+        Assert.True((await new ApiIstemcisi(sahip).DemoDurumuAsync(hesap.Id))!.Calisiyor);
+    }
+}

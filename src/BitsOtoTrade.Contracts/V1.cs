@@ -3,7 +3,8 @@ namespace BitsOtoTrade.Contracts;
 // /api/v1 sözleşmeleri. Web ve mobil aynı modelleri kullanır (K-025). Yayımlanmış alanlar değiştirilmez;
 // uyumu bozan değişiklik /api/v2 ile gelir (architecture-rules). Zamanlar UTC (ISO 8601), fiyatlar ondalık.
 
-public sealed record KurulumIstegi(string Ad, string EPosta, string Parola);
+/// <summary>Kurulum anahtarıyla kullanıcı açar. Varsayılan sistem sahibi (Demo süre sınırı yok); false son kullanıcıdır (7 gün).</summary>
+public sealed record KurulumIstegi(string Ad, string EPosta, string Parola, bool SistemSahibi = true);
 
 /// <summary>2FA kurulum adresi bir kez gösterilir; kullanıcı doğrulayıcı uygulamasına ekleyip ilk kodla onaylar.</summary>
 public sealed record KurulumYaniti(Guid KullaniciId, string TotpKurulumAdresi);
@@ -70,3 +71,42 @@ public sealed record BildirimTercihleriYaniti(IReadOnlyDictionary<string, bool> 
 public sealed record TercihIstegi(bool Acik);
 
 public sealed record TarayiciAboneligiIstegi(string Adres, string P256dh, string Auth);
+
+// ---- Demo ve işlem takibi (T14–T16). Tutarlar TL, zamanlar UTC. Ekranda "Demo · sanal para" etiketi zorunlu (G-11). ----
+
+public sealed record DemoBaslatIstegi(decimal Tutar);
+
+/// <summary>R-15: pozitif ekleme, negatif çekme; kâr/zarar sayılmaz.</summary>
+public sealed record ParaHareketiIstegi(decimal Tutar);
+
+public sealed record DemoOturumuYaniti(long Id, decimal BaslangicTutari, DateTimeOffset Baslangic, DateTimeOffset? BitisSiniri,
+    DateTimeOffset? Bitis, string? BitisNedeni, decimal? SonucTutari);
+
+public sealed record PozisyonYaniti(string Sembol, long Adet, decimal OrtalamaMaliyet, decimal SonFiyat, decimal Stop, decimal KarZarar,
+    DateTimeOffset GirisZamani, long? UyariId);
+
+public sealed record BekleyenEmirYaniti(string Sembol, string Yon, long Adet, decimal? LimitFiyat, DateTimeOffset Verilis, string Neden);
+
+public sealed record DemoDurumuYaniti(
+    DemoOturumuYaniti Oturum,
+    bool Calisiyor,
+    decimal Tutar,
+    decimal Nakit,
+    decimal YatirimTutari,
+    decimal Zirve,
+    decimal GunBasiTutari,
+    decimal GunKari,
+    decimal? KorumaCizgisi,
+    decimal GunlukSinir,
+    decimal ToplamSinir,
+    bool GunKapandi,
+    string? GunKapanisNedeni,
+    bool Durduruldu,
+    int BugunAlim,
+    IReadOnlyList<PozisyonYaniti> Pozisyonlar,
+    IReadOnlyList<BekleyenEmirYaniti> Bekleyenler,
+    bool YapayVeri);
+
+public sealed record IslemYaniti(long Id, string Sembol, string Yon, long Adet, decimal Fiyat, decimal Komisyon, DateTimeOffset Zaman, string Neden, long? UyariId);
+
+public sealed record RiskOlayiYaniti(long Id, DateTimeOffset Zaman, string Tur, string? Sembol, string Aciklama);

@@ -1,4 +1,5 @@
 using BitsOtoTrade.Application.Analiz;
+using BitsOtoTrade.Application.Islem;
 using BitsOtoTrade.Application.Veri;
 using BitsOtoTrade.Application.Zaman;
 using BitsOtoTrade.Domain.Piyasa;
@@ -9,13 +10,15 @@ namespace BitsOtoTrade.Worker;
 /// <summary>
 /// Arka plan servisi: izlenen payların geçmişini yükler, canlı 5 dakikalık mum akışını analiz döngüsüne verir,
 /// gün sonunda günü kapatır. İzleme listesi değişince akış yeni pay listesiyle yeniden kurulur.
-/// Bir mumda hata olursa loglanır ve servis durumuna yazılır; akış durmaz (N-04).
+/// Her mum analizden sonra çalışan Demo oturumlarına verilir (T14). Bir mumda hata olursa loglanır ve servis durumuna
+/// yazılır; akış durmaz (N-04). Demo'daki hata analizi durdurmaz.
 /// </summary>
 public sealed class ArkaPlanServisi(
     IPiyasaVerisi veri,
     IIzlenenSemboller izlenen,
     GecmisYukleyici gecmis,
     AnalizDongusu dongu,
+    DemoServisi demo,
     IServisDurumuDeposu servisDurumu,
     SeansTakvimi takvim,
     ISaat saat,
@@ -46,6 +49,7 @@ public sealed class ArkaPlanServisi(
                     await servisDurumu.YazAsync(new ServisDurumu(AnalizDongusu.ServisAdi, null, saat.SimdiUtc, $"başladı: {semboller.Count} pay"), stoppingToken);
                     ilk = false;
                 }
+                await demo.SuresiDolanlariBitirAsync(saat.SimdiUtc, stoppingToken);
                 if (semboller.Count == 0)
                 {
                     await servisDurumu.YazAsync(new ServisDurumu(AnalizDongusu.ServisAdi, null, saat.SimdiUtc, "izlenen pay yok"), stoppingToken);
@@ -81,6 +85,16 @@ public sealed class ArkaPlanServisi(
                 var sonuc = await dongu.IsleAsync(mum, durdur);
                 foreach (var u in sonuc.Uyarilar)
                     log.LogInformation("Uyarı: {Sembol} {Dilim} {Yon} {Puan}", u.Sembol, u.Dilim, u.Yon, u.Puan);
+                try
+                {
+                    await demo.MumKapandiAsync(mum, sonuc, durdur);
+                }
+                catch (Exception hata) when (hata is not OperationCanceledException)
+                {
+                    // Güvenli taraf: bu mumda Demo kararı verilmez (alım yok); sonraki mumda durum kayıttan devam eder.
+                    log.LogError(hata, "Demo işlemi {Sembol} {Baslangic} mumunda başarısız", mum.Sembol, mum.Baslangic);
+                    await servisDurumu.YazAsync(new ServisDurumu("demo", mum.Baslangic, saat.SimdiUtc, $"hata: {hata.GetType().Name}"), CancellationToken.None);
+                }
             }
         }
         catch (OperationCanceledException) when (!durdur.IsCancellationRequested)

@@ -59,6 +59,14 @@ public sealed class UyariDeposu(VeriTabaniFabrikasi fabrika) : IUyariDeposu
         return [.. kayitlar.Select(k => new UyariOzeti(new Sembol(k.Sembol), (ZamanDilimi)k.Dilim, (Yon)k.Yon, k.MumBaslangici))];
     }
 
+    public async Task<long?> KimlikAsync(Sembol sembol, ZamanDilimi dilim, Yon yon, DateTimeOffset mumBaslangici, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        return await db.Uyarilar.AsNoTracking()
+            .Where(u => u.Sembol == sembol.Kod && u.Dilim == (short)dilim && u.Yon == (short)yon && u.MumBaslangici == mumBaslangici)
+            .Select(u => (long?)u.Id).SingleOrDefaultAsync(iptal);
+    }
+
     /// <summary>Verilen payların son uyarıları, en yenisi önce.</summary>
     public async Task<IReadOnlyList<UyariKaydi>> SonUyarilarAsync(IReadOnlyCollection<string> semboller, int adet, CancellationToken iptal)
     {

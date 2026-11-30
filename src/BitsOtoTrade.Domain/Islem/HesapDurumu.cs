@@ -1,0 +1,54 @@
+using BitsOtoTrade.Domain.Piyasa;
+
+namespace BitsOtoTrade.Domain.Islem;
+
+/// <summary>
+/// Otomatik işlem yapan bir hesabın (Demo ya da 2. fazda gerçek) durumu. Yeniden başlatmada kayıttan aynen kurulur;
+/// gün başı tutarı, zirve, koruma çizgisi ve kilitler sıfırlanmaz (R-09).
+/// </summary>
+public sealed class HesapDurumu
+{
+    public required Guid HesapId { get; init; }
+    public decimal Nakit { get; set; }
+    public Dictionary<Sembol, Pozisyon> Pozisyonlar { get; init; } = [];
+    public List<BekleyenEmir> Bekleyenler { get; init; } = [];
+
+    /// <summary>R-01 yatırım tutarı: bot yalnız bununla işlem yapar. R-15 para hareketleri buna ve zirveye eklenir.</summary>
+    public decimal YatirimTutari { get; set; }
+
+    /// <summary>R-04: tutarın ulaştığı en yüksek değer.</summary>
+    public decimal Zirve { get; set; }
+
+    public DateOnly? Gun { get; set; }
+    public decimal GunBasiTutari { get; set; }
+    public decimal GunIciZirveKar { get; set; }
+
+    /// <summary>R-05: kurulduysa tutarın inemeyeceği çizgi; yalnız yukarı hareket eder.</summary>
+    public decimal? KorumaCizgisi { get; set; }
+    public bool KismiSatisYapildi { get; set; }
+    public bool GunKapandi { get; set; }
+    public string? GunKapanisNedeni { get; set; }
+
+    /// <summary>R-04 tetiklendiyse bot durur; kullanıcı bilinçli olarak yeniden başlatana kadar alım yapılmaz.</summary>
+    public bool Durduruldu { get; set; }
+    public int BugunAlim { get; set; }
+    public HashSet<Sembol> BugunStopOlanlar { get; init; } = [];
+
+    /// <summary>
+    /// Tutar: nakit + açık pozisyonların son fiyattan değeri, satış komisyonu ve kayma düşülerek (kâr/zarar tanımı).
+    /// Bekleyen alım emirleri için ayrılan nakit nakitte durur (dolunca düşülür).
+    /// </summary>
+    public decimal Deger(RiskAyarlari a) =>
+        Nakit + Pozisyonlar.Values.Sum(p => p.Adet * p.SonFiyat * (1 - a.Komisyon - a.Kayma));
+
+    /// <summary>Gün içi kâr oranı (gün başına göre).</summary>
+    public decimal GunKari(RiskAyarlari a) => GunBasiTutari == 0 ? 0 : Deger(a) / GunBasiTutari - 1;
+
+    public static HesapDurumu Yeni(Guid hesapId, decimal yatirimTutari) => new()
+    {
+        HesapId = hesapId,
+        Nakit = yatirimTutari,
+        YatirimTutari = yatirimTutari,
+        Zirve = yatirimTutari,
+    };
+}

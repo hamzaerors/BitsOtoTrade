@@ -1,8 +1,11 @@
 using BitsOtoTrade.Adapters.Notifications.EPosta;
 using BitsOtoTrade.Adapters.Notifications.Tarayici;
+using BitsOtoTrade.Adapters.Simulation.Islem;
 using BitsOtoTrade.Adapters.Simulation.Veri;
 using BitsOtoTrade.Application.Bildirim;
 using BitsOtoTrade.Application.Analiz;
+using BitsOtoTrade.Application.Islem;
+using BitsOtoTrade.Domain.Islem;
 using BitsOtoTrade.Application.Veri;
 using BitsOtoTrade.Application.Zaman;
 using BitsOtoTrade.Domain.Seans;
@@ -49,6 +52,13 @@ builder.Services.AddSingleton(sp => new AnalizDongusu(
     sp.GetRequiredService<IMumDeposu>(), sp.GetRequiredService<IFormasyonDeposu>(), sp.GetRequiredService<IUyariDeposu>(),
     sp.GetRequiredService<IServisDurumuDeposu>(), sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<ISaat>(),
     log: sp.GetRequiredService<ILogger<AnalizDongusu>>()));
+// ---- Demo (T14/T15): aynı işlem motoru, sanal aracı kurum. Gerçek aracı kurum 2. fazda ve kullanıcı onayıyla. ----
+builder.Services.AddSingleton(RiskAyarlari.Varsayilan);
+builder.Services.AddSingleton<IIslemDeposu, IslemDeposu>();
+builder.Services.AddSingleton<IEmirDoldurucu>(sp => new SanalAraciKurum(sp.GetRequiredService<RiskAyarlari>()));
+builder.Services.AddSingleton(sp => new DemoServisi(sp.GetRequiredService<IIslemDeposu>(), sp.GetRequiredService<IEmirDoldurucu>(),
+    sp.GetRequiredService<IPiyasaVerisi>(), sp.GetRequiredService<IMumDeposu>(), sp.GetRequiredService<IUyariDeposu>(),
+    sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<RiskAyarlari>(), sp.GetRequiredService<ILogger<DemoServisi>>()));
 builder.Services.AddHostedService<ArkaPlanServisi>();
 
 // ---- Bildirimler (T13) ----

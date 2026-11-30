@@ -20,6 +20,9 @@ public interface IUyariDeposu
 
     /// <summary>Verilen andan sonraki mumlara ait uyarılar (yeniden başlatmada tekrar engelini kurmak için).</summary>
     Task<IReadOnlyList<UyariOzeti>> SonrakilerAsync(DateTimeOffset sonra, CancellationToken iptal);
+
+    /// <summary>Kaydedilmiş uyarının kimliği (işlem kaydında tetikleyen uyarıyı göstermek için); yoksa null.</summary>
+    Task<long?> KimlikAsync(Sembol sembol, ZamanDilimi dilim, Yon yon, DateTimeOffset mumBaslangici, CancellationToken iptal);
 }
 
 /// <summary>Panelin servis gecikmesini gösterebilmesi için sağlık kaydı (N-04).</summary>

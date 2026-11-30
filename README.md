@@ -70,6 +70,18 @@ dotnet user-secrets --project src\BitsOtoTrade.Worker set "Smtp:Gonderen" "bitso
 
 Tarayıcı bildirimi HTTPS ister (yerelde `localhost` istisnadır). SMS, sağlayıcı seçilince eklenecek.
 
+## Demo (sanal para)
+Demo hesapta, izleme listesine alım oranıyla eklenen paylarda otomatik işlem kuralları (R-01–R-15) sanal parayla çalışır.
+Gerçek hesapta otomatik işlem 2. fazdadır ve ayrıca onay ister. Şu an veri yapaydır; ekranda "Demo · sanal para" ve "yapay veri" etiketleri görünür.
+
+- Başlat: `POST /api/v1/hesaplar/{hesap}/demo` gövde `{"tutar": 100000}`. Son kullanıcıda 7 gün sonra durur; sistem sahibinde süre sınırı yok.
+- Durum: `GET .../demo` (tutar, nakit, pozisyonlar, bekleyen emirler, gün başı, koruma çizgisi, günlük ve toplam sınır).
+- Para ekle/çek (R-15): `POST .../demo/para` `{"tutar": -20000}`. Durdur: `POST .../demo/durdur`.
+- Toplam sınırdan (R-04) sonra bilinçli yeniden başlatma: `POST .../demo/yeniden-baslat`.
+- Geçmiş: `GET .../demo/oturumlar`, `.../demo/islemler`, `.../demo/olaylar` (her alım kararı ve ret gerekçesi).
+
+Emirler bir sonraki 5 dakikalık mumda dolar (kayma %0,1, komisyon onbinde 5, fiyat adımına yuvarlanır); sürekli işlem dışında (devre kesici, durdurma) emir dolmaz.
+
 ## Projeler
 
 | Proje | Görev |

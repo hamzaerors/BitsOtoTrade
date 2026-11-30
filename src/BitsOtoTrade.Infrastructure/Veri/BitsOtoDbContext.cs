@@ -22,6 +22,11 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
     public DbSet<BildirimTercihiKaydi> BildirimTercihleri => Set<BildirimTercihiKaydi>();
     public DbSet<TarayiciAboneligiKaydi> TarayiciAbonelikleri => Set<TarayiciAboneligiKaydi>();
     public DbSet<BildirimKaydi> BildirimKuyrugu => Set<BildirimKaydi>();
+    public DbSet<DemoOturumuKaydi> DemoOturumlari => Set<DemoOturumuKaydi>();
+    public DbSet<IslemDurumuKaydi> IslemDurumlari => Set<IslemDurumuKaydi>();
+    public DbSet<IslemGecmisiKaydi> Islemler => Set<IslemGecmisiKaydi>();
+    public DbSet<RiskOlayiKaydi> RiskOlaylari => Set<RiskOlayiKaydi>();
+    public DbSet<ParaHareketiKaydi> ParaHareketleri => Set<ParaHareketiKaydi>();
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -141,6 +146,58 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.HasIndex(x => new { x.KullaniciId, x.Durum });
             e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<UyariKaydi>().WithMany().HasForeignKey(x => x.UyariId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        m.Entity<DemoOturumuKaydi>(e =>
+        {
+            e.ToTable("demo_oturumlari");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.BaslangicTutari).HasPrecision(20, 6);
+            e.Property(x => x.SonucTutari).HasPrecision(20, 6);
+            e.Property(x => x.BitisNedeni).HasMaxLength(200);
+            // Hesapta aynı anda tek çalışan oturum.
+            e.HasIndex(x => x.HesapId).IsUnique().HasFilter("bitis IS NULL").HasDatabaseName("ix_demo_oturumlari_calisan");
+            e.HasIndex(x => new { x.HesapId, x.Baslangic });
+            e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<IslemDurumuKaydi>(e =>
+        {
+            e.ToTable("islem_durumlari");
+            e.HasKey(x => x.HesapId);
+            e.Property(x => x.Durum).HasColumnType("jsonb");
+            e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<DemoOturumuKaydi>().WithMany().HasForeignKey(x => x.OturumId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<IslemGecmisiKaydi>(e =>
+        {
+            e.ToTable("islemler");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Sembol).HasMaxLength(6);
+            e.Property(x => x.Neden).HasMaxLength(200);
+            e.Property(x => x.Fiyat).HasPrecision(20, 6);
+            e.Property(x => x.Komisyon).HasPrecision(20, 6);
+            e.HasIndex(x => new { x.HesapId, x.OturumId, x.Zaman });
+            e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<DemoOturumuKaydi>().WithMany().HasForeignKey(x => x.OturumId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<RiskOlayiKaydi>(e =>
+        {
+            e.ToTable("risk_olaylari");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Sembol).HasMaxLength(6);
+            e.Property(x => x.Aciklama).HasMaxLength(500);
+            e.HasIndex(x => new { x.HesapId, x.OturumId, x.Zaman });
+            e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<DemoOturumuKaydi>().WithMany().HasForeignKey(x => x.OturumId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<ParaHareketiKaydi>(e =>
+        {
+            e.ToTable("para_hareketleri");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Tutar).HasPrecision(20, 6);
+            e.HasIndex(x => new { x.HesapId, x.Zaman });
+            e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<DemoOturumuKaydi>().WithMany().HasForeignKey(x => x.OturumId).OnDelete(DeleteBehavior.Cascade);
         });
 
         // Sütun, anahtar ve indeks adları snake_case: EPosta → e_posta, YatirimTutari → yatirim_tutari.

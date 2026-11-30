@@ -31,6 +31,8 @@ builder.Services.AddSingleton<UyariDeposu>();
 builder.Services.AddSingleton<IServisDurumuDeposu, ServisDurumuDeposu>();
 builder.Services.AddSingleton<KimlikServisi>();
 builder.Services.AddSingleton<BildirimDeposu>();
+builder.Services.AddSingleton<IslemDeposu>();
+builder.Services.AddSingleton(BitsOtoTrade.Domain.Islem.RiskAyarlari.Varsayilan);
 
 // ---- Güvenlik ----
 // Data Protection anahtarları veritabanı dışında, ayrı klasörde; Windows'ta DPAPI ile korunur (security-rules).

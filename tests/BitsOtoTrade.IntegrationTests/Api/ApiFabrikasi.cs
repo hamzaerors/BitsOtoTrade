@@ -40,13 +40,13 @@ public sealed class ApiFabrikasi : WebApplicationFactory<Program>
     }
 
     /// <summary>Kullanıcı kurar, 2FA'yı onaylar; e-posta, uretilenGiris ve TOTP anahtarını döner.</summary>
-    public async Task<(string EPosta, string Parola, byte[] Anahtar)> KullaniciKurAsync()
+    public async Task<(string EPosta, string Parola, byte[] Anahtar)> KullaniciKurAsync(bool sistemSahibi = true)
     {
         var ePosta = $"api-{Guid.NewGuid():N}@ornek.invalid";
         var uretilenGiris = "Uzun-ve-guclu-" + Guid.NewGuid().ToString("N")[..8];
         using var istemci = CreateClient();
         istemci.DefaultRequestHeaders.Add("X-Kurulum-Anahtari", KurulumAnahtari);
-        var yanit = await (await istemci.PostAsJsonAsync("/api/v1/kurulum/kullanici", new KurulumIstegi("Test", ePosta, uretilenGiris))).EnsureSuccessStatusCode()
+        var yanit = await (await istemci.PostAsJsonAsync("/api/v1/kurulum/kullanici", new KurulumIstegi("Test", ePosta, uretilenGiris, sistemSahibi))).EnsureSuccessStatusCode()
             .Content.ReadFromJsonAsync<KurulumYaniti>();
         var anahtar = Base32Coz(new Uri(yanit!.TotpKurulumAdresi).Query.Split('&').Single(p => p.TrimStart('?').StartsWith("secret=")).Split('=')[1]);
         (await istemci.PostAsJsonAsync("/api/v1/kurulum/totp-onay", new TotpOnayIstegi(ePosta, uretilenGiris, Totp.Kod(anahtar, DateTimeOffset.UtcNow)))).EnsureSuccessStatusCode();

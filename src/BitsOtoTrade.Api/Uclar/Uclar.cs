@@ -56,6 +56,8 @@ public static class Uclar
             return Results.NoContent();
         });
 
+        DemoUclari.Esle(k);
+
         k.MapGet("/paylar/{sembol}/mumlar", MumlarAsync);
         k.MapGet("/paylar/{sembol}/formasyonlar", FormasyonlarAsync);
         k.MapGet("/paylar/{sembol}/ozet", OzetAsync);

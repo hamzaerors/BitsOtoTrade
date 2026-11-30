@@ -35,7 +35,7 @@ public sealed class KimlikServisi(
     {
         if (istek.Parola.Length < EnKisaParola)
             throw new KimlikHatasi($"Parola en az {EnKisaParola} karakter olmalı.");
-        var id = await hesaplar.KullaniciOlusturAsync(istek.Ad, istek.EPosta, saat.SimdiUtc, iptal);
+        var id = await hesaplar.KullaniciOlusturAsync(istek.Ad, istek.EPosta, saat.SimdiUtc, iptal, istek.SistemSahibi);
         var kayit = (await kimlik.KullaniciAsync(id, iptal))!;
         var anahtar = Totp.YeniAnahtar();
         await kimlik.KimlikBilgisiYazAsync(id, _ozetleyici.HashPassword(kayit, istek.Parola),

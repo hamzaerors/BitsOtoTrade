@@ -1,0 +1,113 @@
+using BitsOtoTrade.Analysis.Uyarilar;
+using BitsOtoTrade.Application.Analiz;
+using BitsOtoTrade.Application.Mumlar;
+using BitsOtoTrade.Application.Veri;
+using BitsOtoTrade.Domain.Islem;
+using BitsOtoTrade.Domain.Piyasa;
+using BitsOtoTrade.Domain.Seans;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+using FYon = BitsOtoTrade.Analysis.Formasyonlar.Yon;
+
+namespace BitsOtoTrade.Application.Islem;
+
+/// <summary>
+/// Demo işlem servisi (T14). Analiz döngüsünün işlediği her 5 dakikalık mumda, çalışan her Demo oturumu için:
+/// süre kontrolü → bekleyen emirlerin sanal aracı kurumla doldurulması → işlem motoru (R-01–R-15) → atomik kayıt.
+/// Demo ile 2. faz aynı motoru kullanır; fark yalnız <see cref="IEmirDoldurucu"/> adaptöründedir.
+/// Demo'nun işlem olayları yalnız ekranda gösterilir; bildirim kanalına gitmez (G-11).
+/// </summary>
+public sealed class DemoServisi(
+    IIslemDeposu depo,
+    IEmirDoldurucu kurum,
+    IPiyasaVerisi veri,
+    IMumDeposu mumlar,
+    IUyariDeposu uyarilar,
+    SeansTakvimi takvim,
+    RiskAyarlari? ayarlar = null,
+    ILogger<DemoServisi>? log = null)
+{
+    private readonly IslemMotoru _motor = new(ayarlar);
+    private readonly ILogger _log = log ?? NullLogger<DemoServisi>.Instance;
+
+    public RiskAyarlari Ayarlar => _motor.Ayarlar;
+
+    /// <summary>Kapanan 5 dakikalık mumu çalışan Demo oturumlarına uygular. Dönen değer işlenen oturum sayısı.</summary>
+    public async Task<int> MumKapandiAsync(Mum mum, AnalizSonucu sonuc, CancellationToken iptal)
+    {
+        if (mum.Dilim != ZamanDilimi.BesDakika) return 0;
+        if (sonuc.Durum is MumKabulDurumu.Reddedildi or MumKabulDurumu.AyniTekrar or MumKabulDurumu.Duzeltildi) return 0;
+        var an = mum.Baslangic.AddMinutes(5);
+        var demolar = await depo.AktifDemolarAsync(iptal);
+        if (demolar.Count == 0) return 0;
+        var (tarih, _) = IstanbulSaati.TarihVeSaat(mum.Baslangic);
+        var seans = takvim.Saatler(tarih);
+        if (seans is null) return 0;
+
+        var baglam = await BaglamAsync(mum, sonuc, an, iptal);
+        var islenen = 0;
+        foreach (var demo in demolar)
+        {
+            if (DemoKurallari.SuresiDoldu(demo.BitisSiniri, an))
+            {
+                await depo.OturumuBitirAsync(demo.HesapId, "süre doldu (7 gün)", an, Ayarlar, iptal);
+                _log.LogInformation("Demo süresi doldu: hesap {Hesap}", demo.HesapId);
+                continue;
+            }
+            var oranlar = await depo.AlimOranlariAsync(demo.HesapId, iptal);
+            var izleniyor = oranlar.TryGetValue(mum.Sembol, out var oran);
+            await depo.GuncelleAsync(demo.HesapId, (_, d) =>
+            {
+                // İzleme listesinden çıkarılmış olsa da elde ya da emirde olan pay işlenmeye devam eder (stop, gün sonu).
+                if (!izleniyor && !d.Pozisyonlar.ContainsKey(mum.Sembol) && d.Bekleyenler.All(e => e.Sembol != mum.Sembol)) return null;
+                var dolumlar = kurum.Doldur(d, mum, baglam.Bilgi.Sira, baglam.Bilgi.Limit);
+                foreach (var g in dolumlar) _motor.Gerceklesti(d, g);
+                var r = _motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null));
+                return new IslemKaydi(dolumlar, r.Olaylar);
+            }, iptal);
+            islenen++;
+        }
+        return islenen;
+    }
+
+    /// <summary>Mum gelmese de (hafta sonu, tatil) süresi dolan oturumları bitirir. Arka plan servisi düzenli çağırır.</summary>
+    public async Task SuresiDolanlariBitirAsync(DateTimeOffset an, CancellationToken iptal)
+    {
+        foreach (var d in await depo.AktifDemolarAsync(iptal))
+            if (DemoKurallari.SuresiDoldu(d.BitisSiniri, an))
+                await depo.OturumuBitirAsync(d.HesapId, "süre doldu (7 gün)", an, Ayarlar, iptal);
+    }
+
+    private sealed record Baglam(PayBilgisi Bilgi, IReadOnlyList<UyariGirdisi> Uyarilar, UstTrend Trend);
+
+    /// <summary>Mumun tüm hesaplar için ortak piyasa bağlamı: pay bilgisi, likidite, fiyat limiti, uyarılar, üst trend.</summary>
+    private async Task<Baglam> BaglamAsync(Mum mum, AnalizSonucu sonuc, DateTimeOffset an, CancellationToken iptal)
+    {
+        var s = mum.Sembol;
+        var durum = await veri.PayDurumuAsync(s, iptal);
+        // Bilinmeyen pay durumu güvenli tarafta kalır: sıra "bilinmiyor" → alım yok, emir dolmaz.
+        var pay = durum?.Pay ?? new Pay(s, Pazar.YildizPazar);
+        var sira = durum?.Sira ?? SiraDurumu.Bilinmiyor;
+
+        var gununBasi = IstanbulSaati.Utc(IstanbulSaati.TarihVeSaat(mum.Baslangic).Tarih, TimeOnly.MinValue);
+        var gunluk = await mumlar.SonMumlarAsync(s, ZamanDilimi.BirGun, 20, gununBasi, iptal);
+        decimal? likidite = gunluk.Count >= 20 ? gunluk.Average(m => m.Kapanis * m.Hacim) : null;
+        FiyatLimiti? limit = gunluk.Count > 0 ? FiyatLimiti.Hesapla(gunluk[^1].Kapanis, pay.Pazar) : null;
+
+        var girdiler = new List<UyariGirdisi>();
+        foreach (var u in sonuc.Uyarilar.Where(u => u.Dilim == ZamanDilimi.BesDakika && u.Sembol == s))
+        {
+            var id = await uyarilar.KimlikAsync(u.Sembol, u.Dilim, u.Yon, u.MumBaslangici, iptal);
+            girdiler.Add(new UyariGirdisi(u.Yon == FYon.Al ? IslemYonu.Al : IslemYonu.Sat, u.OnerilenStop, sonuc.Gecikmis, id));
+        }
+
+        var trend = new UstTrend(false, false, Bilinmiyor: true);
+        if (girdiler.Any(g => g.Yon == IslemYonu.Al))
+        {
+            var saatlik = UstDilimDurumu.Hesapla(await mumlar.SonMumlarAsync(s, ZamanDilimi.BirSaat, AnalizDongusu.GecmisMumSayisi, an, iptal), an);
+            var gun = UstDilimDurumu.Hesapla(await mumlar.SonMumlarAsync(s, ZamanDilimi.BirGun, AnalizDongusu.GecmisMumSayisi, an, iptal), an);
+            trend = new UstTrend(saatlik.Uyumlu(FYon.Sat), gun.Uyumlu(FYon.Sat), saatlik.Bilinmiyor || gun.Bilinmiyor);
+        }
+        return new Baglam(new PayBilgisi(pay, sira, limit, likidite), girdiler, trend);
+    }
+}

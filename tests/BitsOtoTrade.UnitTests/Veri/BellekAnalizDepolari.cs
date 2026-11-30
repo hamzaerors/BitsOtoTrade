@@ -1,3 +1,4 @@
+using BitsOtoTrade.Domain.Piyasa;
 using BitsOtoTrade.Analysis.Formasyonlar;
 using BitsOtoTrade.Analysis.Uyarilar;
 using BitsOtoTrade.Application.Analiz;
@@ -32,6 +33,12 @@ internal sealed class BellekUyariDeposu : IUyariDeposu
     public Task<IReadOnlyList<UyariOzeti>> SonrakilerAsync(DateTimeOffset sonra, CancellationToken iptal) =>
         Task.FromResult<IReadOnlyList<UyariOzeti>>([.. Kayitlar.Where(k => k.Uyari.MumBaslangici > sonra)
             .Select(k => new UyariOzeti(k.Uyari.Sembol, k.Uyari.Dilim, k.Uyari.Yon, k.Uyari.MumBaslangici))]);
+
+    public Task<long?> KimlikAsync(Sembol sembol, ZamanDilimi dilim, Yon yon, DateTimeOffset mumBaslangici, CancellationToken iptal)
+    {
+        var i = Kayitlar.FindIndex(k => k.Uyari.Sembol == sembol && k.Uyari.Dilim == dilim && k.Uyari.Yon == yon && k.Uyari.MumBaslangici == mumBaslangici);
+        return Task.FromResult<long?>(i < 0 ? null : i + 1);
+    }
 }
 
 internal sealed class BellekServisDurumu : IServisDurumuDeposu

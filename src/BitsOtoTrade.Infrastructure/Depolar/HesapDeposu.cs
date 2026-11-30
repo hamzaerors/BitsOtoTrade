@@ -11,11 +11,11 @@ public sealed class HesapDeposu(VeriTabaniFabrikasi fabrika)
     /// <summary>İzleme listesinde en çok pay (piyasa kuralları).</summary>
     public const int IzlemeListesiSiniri = 50;
 
-    public async Task<Guid> KullaniciOlusturAsync(string ad, string ePosta, DateTimeOffset an, CancellationToken iptal)
+    public async Task<Guid> KullaniciOlusturAsync(string ad, string ePosta, DateTimeOffset an, CancellationToken iptal, bool sistemSahibi = false)
     {
         var id = Guid.NewGuid();
         await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(id));
-        var k = new KullaniciKaydi { Id = id, Ad = ad, EPosta = ePosta.Trim().ToLowerInvariant(), Olusturma = an };
+        var k = new KullaniciKaydi { Id = id, Ad = ad, EPosta = ePosta.Trim().ToLowerInvariant(), Olusturma = an, SistemSahibi = sistemSahibi };
         db.Kullanicilar.Add(k);
         await db.SaveChangesAsync(iptal);
         return k.Id;
