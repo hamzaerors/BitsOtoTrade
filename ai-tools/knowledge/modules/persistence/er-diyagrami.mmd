@@ -12,6 +12,7 @@ erDiagram
     demo_oturumlari ||--o{ islemler : "gerçekleşme"
     demo_oturumlari ||--o{ risk_olaylari : "karar ve olay"
     demo_oturumlari ||--o{ para_hareketleri : "ekleme/çekme"
+    hesaplar ||--o{ gunluk_sonuclar : "gün özeti"
     demo_oturumlari ||--o| islem_durumlari : "son durum"
     uyarilar |o..o{ islemler : "tetikleyen uyarı (FK yok)"
     izleme_listesi }o..|| izlenen_paylar : "tetikleyici sayar"
@@ -95,6 +96,8 @@ erDiagram
         smallint tur
         varchar sembol
         varchar aciklama
+        numeric tutar "sınır olayında"
+        numeric sinir "aşılan çizgi"
     }
     para_hareketleri {
         bigint id PK
@@ -176,6 +179,16 @@ erDiagram
         timestamptz sonuc_zamani
         numeric sonuc_getiri
         numeric sonuc_r
+    }
+    gunluk_sonuclar {
+        uuid hesap_id PK,FK
+        date gun PK
+        bigint oturum_id FK
+        numeric gun_basi
+        numeric son
+        numeric en_yuksek
+        numeric en_dusuk
+        numeric zirve
     }
     servis_durumu {
         varchar ad PK

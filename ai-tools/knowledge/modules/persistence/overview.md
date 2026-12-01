@@ -4,7 +4,7 @@ source_paths:
   - src/BitsOtoTrade.Infrastructure/Veri/**
   - src/BitsOtoTrade.Infrastructure/Depolar/**
 owner: architect
-last_verified_commit: 733efc6
+last_verified_commit: c600a99
 last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
@@ -12,7 +12,7 @@ staleness_policy: update-when-source-path-changes
 # Veritabanı Şeması (persistence)
 
 PostgreSQL 17 (testlerde 16). Şema yalnız EF Core migration'larıyla değişir (`src/BitsOtoTrade.Infrastructure/Veri/Gocler/`,
-9 migration: Baslangic → AnalizServisi → KimlikVeKullaniciKapsami → Bildirimler → DemoIslem → UyariSonuclari → TotpTekrarKorumasi → AbonelikKullaniciBasina).
+10 migration: … → TotpTekrarKorumasi → AbonelikKullaniciBasina → GunlukSonuclar).
 Model: `src/BitsOtoTrade.Infrastructure/Veri/BitsOtoDbContext.cs`; kayıt sınıfları: `Veri/Kayitlar/Kayitlar.cs`.
 Bu sayfa 2026-12-01'de çalışan veritabanından (`pg_class`, `pg_policies`, `information_schema`) okunarak doğrulandı.
 
@@ -37,6 +37,7 @@ erDiagram
     demo_oturumlari ||--o{ islemler : "gerçekleşme"
     demo_oturumlari ||--o{ risk_olaylari : "karar ve olay"
     demo_oturumlari ||--o{ para_hareketleri : "ekleme/çekme"
+    hesaplar ||--o{ gunluk_sonuclar : "gün özeti"
     demo_oturumlari ||--o| islem_durumlari : "son durum"
     uyarilar |o..o{ islemler : "tetikleyen uyarı (FK yok)"
     izleme_listesi }o..|| izlenen_paylar : "tetikleyici sayar"
@@ -120,6 +121,8 @@ erDiagram
         smallint tur
         varchar sembol
         varchar aciklama
+        numeric tutar "sınır olayında"
+        numeric sinir "aşılan çizgi"
     }
     para_hareketleri {
         bigint id PK
@@ -202,6 +205,16 @@ erDiagram
         numeric sonuc_getiri
         numeric sonuc_r
     }
+    gunluk_sonuclar {
+        uuid hesap_id PK,FK
+        date gun PK
+        bigint oturum_id FK
+        numeric gun_basi
+        numeric son
+        numeric en_yuksek
+        numeric en_dusuk
+        numeric zirve
+    }
     servis_durumu {
         varchar ad PK
         timestamptz son_mum
@@ -245,12 +258,14 @@ erDiagram
 | `demo_oturumlari` | `id`; çalışan oturum hesap başına tek (kısmi benzersiz indeks `bitis IS NULL`) | Demo denemesi: başlangıç tutarı, başlangıç, bitiş sınırı (7 gün; sahipte boş), bitiş, bitiş nedeni, sonuç tutarı |
 | `islem_durumlari` | `hesap_id` | Hesabın işlem durumu anlık görüntüsü (jsonb): nakit, yatırım tutarı, zirve, gün, gün başı, gün içi zirve kâr, koruma çizgisi, kısmi satış, gün kapandı/neden, durduruldu, bugünkü alım, bugün stop olanlar, pozisyonlar, bekleyen emirler (R-09) |
 | `islemler` | `id` | Gerçekleşen alım/satış: emir kimliği, pay, yön (0 Al, 1 Sat), adet, fiyat, komisyon, zaman, neden, tetikleyen uyarı (`uyari_id`, FK yok) |
-| `risk_olaylari` | `id` | Her karar ve olay gerekçesiyle (N-08); `tur` için aşağıdaki tabloya bakın |
+| `risk_olaylari` | `id` | Her karar ve olay gerekçesiyle (N-08); `tur` için aşağıdaki tabloya bakın. Sınır olaylarında `tutar` (tetiklenme anı) ve `sinir` (aşılan çizgi): sarkma ölçümü (GAP-007) |
 | `para_hareketleri` | `id` | Para ekleme (+) ve çekme (−), R-15 |
+| `gunluk_sonuclar` | (`hesap_id`, `gun`) | Demo gününün tutar özeti: gün başı, son, gün içi en yüksek ve en düşük (mum kapanışlarında), zirve; her işlemde güncellenir (başarı kapısı ve performans) |
 
 `risk_olaylari.tur`: 0 AlimReddedildi, 1 AlimEmri, 2 SatisEmri, 3 StopTetiklendi, 4 StopBasabasa, 5 GunlukSinir, 6 ToplamSinir,
 7 KorumaKuruldu, 8 KorumaYukseldi, 9 KorumaTetiklendi, 10 KismiKarAlma, 11 GunSonuKapatma, 12 EmirIptal, 13 GunBasladi,
-14 ParaHareketi, 15 YenidenBaslatildi, 16 DemoBasladi, 17 DemoBitti (`src/BitsOtoTrade.Domain/Islem/IslemModeli.cs`).
+14 ParaHareketi, 15 YenidenBaslatildi, 16 DemoBasladi, 17 DemoBitti, 18 AlimDurduruldu, 19 AlimAcildi, 20 KapatmaIstendi
+(`src/BitsOtoTrade.Domain/Islem/IslemModeli.cs`).
 
 ### Ortak piyasa ve servis verisi (hesaba bağlı değil, RLS yok)
 
@@ -276,11 +291,11 @@ Ayrıca `uyarilar` ekleme tetikleyicisi `uyari_bildir`, `pg_notify('yeni_uyari',
 
 Her bağlantı açılışında kapsam oturum ayarı olarak yazılır (`Veri/KapsamKesicisi.cs`, parametreli): `app.hesap_kapsami` (hesap kimlikleri),
 `app.kullanici_kapsami`, `app.giris_kapsami` (yalnız girişte e-posta). Politikalar bu değerleri `hesap_kapsami()`, `kullanici_kapsami()`,
-`giris_kapsami()` fonksiyonlarıyla okur. Kullanıcıya ve hesaba ait 13 tabloda ENABLE + FORCE RLS var (tablo sahibi dahil).
+`giris_kapsami()` fonksiyonlarıyla okur. Kullanıcıya ve hesaba ait 14 tabloda ENABLE + FORCE RLS var (tablo sahibi dahil).
 
 | Politika | Tablolar | Koşul |
 |---|---|---|
-| `hesap_kapsami` | izleme_listesi, ayarlar, ayar_gecmisi, demo_oturumlari, islem_durumlari, islemler, risk_olaylari, para_hareketleri | `hesap_id = ANY (hesap_kapsami())` |
+| `hesap_kapsami` | izleme_listesi, ayarlar, ayar_gecmisi, demo_oturumlari, islem_durumlari, islemler, risk_olaylari, para_hareketleri, gunluk_sonuclar | `hesap_id = ANY (hesap_kapsami())` |
 | `hesap_kapsami` | hesaplar | `id = ANY (hesap_kapsami()) OR kullanici_id = kullanici_kapsami()` |
 | `kullanici_kapsami` | bildirim_tercihleri, tarayici_abonelikleri, bildirim_kuyrugu | `kullanici_id = kullanici_kapsami()` |
 | `kullanici_kapsami` | kullanicilar | `id = kullanici_kapsami() OR e_posta = giris_kapsami()` |
