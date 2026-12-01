@@ -10,7 +10,7 @@ else
         {
             <MudListItem T="UyariYaniti" data-test="uyari">
                 <div class="d-flex flex-wrap align-center gap-2">
-                    <MudChip T="string" Size="Size.Small" Color="@(u.Yon == "al" ? Color.Success : Color.Error)">@Bicim.Yon(u.Yon)</MudChip>
+                    <MudChip T="string" Size="Size.Small" Color="@(u.Yon == "al" ? Color.Success : Color.Error)" Icon="@Bicim.YonSimgesi(u.Yon)" data-test="yon">@Bicim.Yon(u.Yon)</MudChip>
                     <MudLink Href="@($"hisse/{u.Sembol}")"><b>@u.Sembol</b></MudLink>
                     <MudText Typo="Typo.body2">@Bicim.Dilim(u.Dilim) · @Bicim.Saat(u.MumBaslangici)</MudText>
                     <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(u.Guc == "guclu" ? Color.Primary : Color.Default)">

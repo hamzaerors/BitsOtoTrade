@@ -103,7 +103,7 @@ public sealed class BilesenTestleri
         var api = new SahteApi()
             .Yanit("GET api/v1/kullanici/ben", HttpStatusCode.OK, new KullaniciYaniti(Guid.NewGuid(), "Hamza", "ben@ornek.invalid"))
             .Yanit("GET api/v1/hesaplar", HttpStatusCode.OK, new[] { hesap })
-            .Yanit($"GET api/v1/hesaplar/{hesap.Id}/izleme", HttpStatusCode.OK, new[] { new IzlemeYaniti("THYAO", 0.3m, An) })
+            .Yanit($"GET api/v1/hesaplar/{hesap.Id}/izleme", HttpStatusCode.OK, new[] { new IzlemeYaniti("THYAO", 0.3m, An, 287.5m, 0.0125m, new SonUyariOzetiYaniti(1, "al", 72.4m, "orta", An)) })
             .Yanit("GET api/v1/uyarilar", HttpStatusCode.OK, new[] { Uyari("al") })
             .Yanit("GET api/v1/servis", HttpStatusCode.OK, new ServisDurumuYaniti("analiz", An, An, "çalışıyor", false))
             .Yanit("GET api/v1/ortam", HttpStatusCode.OK, new OrtamYaniti("yapay", true));
@@ -116,6 +116,9 @@ public sealed class BilesenTestleri
         Assert.NotNull(k.Find("[data-test=demo-etiketi]"));
         Assert.Single(k.FindAll("[data-test=izlenen]"));
         Assert.Single(k.FindAll("[data-test=uyari]"));
+        Assert.Equal("287,50", k.Find("[data-test=son-fiyat]").TextContent.Trim());
+        Assert.Equal("+1,25%", k.Find("[data-test=degisim]").TextContent.Trim());
+        Assert.Contains("72,4 · 30.11 10:00", k.Find("[data-test=son-uyari]").TextContent);
     }
 
     [Fact]

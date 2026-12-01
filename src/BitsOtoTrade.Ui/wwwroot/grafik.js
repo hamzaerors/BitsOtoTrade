@@ -9,7 +9,7 @@ export function ciz(kimlik, veri) {
   if (!kap) return;
   yokEt(kimlik);
   const LC = window.LightweightCharts;
-  const koyu = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const koyu = !!veri.koyu;   // uygulamanın tema seçimi (sistem/açık/koyu)
   const grafik = LC.createChart(kap, {
     autoSize: true,
     layout: { background: { color: 'transparent' }, textColor: koyu ? '#ddd' : '#333', attributionLogo: true, panes: { separatorColor: '#8884' } },
@@ -46,19 +46,8 @@ export function ciz(kimlik, veri) {
     if (bolmeler.length >= 3) { bolmeler[0].setHeight(320); bolmeler[1].setHeight(90); bolmeler[2].setHeight(90); }
   }
 
-  // Formasyon noktaları ve uyarılar mumların üstüne işaretlenir (G-08).
-  const isaretler = [];
-  for (const f of veri.formasyonlar) {
-    // Formasyon noktaları yazısız küçük daire; ad yalnız tamamlanma okunda (etiketler üst üste binmesin).
-    for (const n of f.noktalar) isaretler.push({ time: zaman(n.zaman), position: f.yon === 'al' ? 'belowBar' : 'aboveBar', color: '#9e9e9e', shape: 'circle', size: 0.5 });
-    isaretler.push({ time: zaman(f.tamamlanma), position: f.yon === 'al' ? 'belowBar' : 'aboveBar', color: f.yon === 'al' ? '#2e7d32' : '#c62828', shape: f.yon === 'al' ? 'arrowUp' : 'arrowDown', text: f.tur });
-  }
-  for (const u of veri.uyarilar) {
-    isaretler.push({ time: zaman(u.mumBaslangici), position: u.yon === 'al' ? 'belowBar' : 'aboveBar', color: u.yon === 'al' ? '#1b5e20' : '#b71c1c', shape: 'square', text: `${u.yon.toUpperCase()} ${Math.round(u.puan)}` });
-  }
-  const sinir = new Set(veri.mumlar.map(m => zaman(m.baslangic)));
-  isaretler.sort((a, b) => a.time - b.time);
-  LC.createSeriesMarkers(mum, isaretler.filter(i => sinir.has(i.time)));
+  // Formasyon ve uyarı işaretleri C# tarafında hazırlanır (GrafikIsaretleri: aynı mumdaki etiketler birleşir, katman kapatılabilir).
+  LC.createSeriesMarkers(mum, veri.isaretler);
 
   grafik.timeScale().fitContent();
   grafikler.set(kimlik, grafik);

@@ -44,10 +44,7 @@ public static class Uclar
         k.MapGet("/hesaplar", async (ClaimsPrincipal p, HesapDeposu d, CancellationToken c) =>
             (await d.KullanicininHesaplariAsync(p.KullaniciId(), c)).Select(Donusum.Hesap));
         k.MapPost("/hesaplar", HesapAcAsync);
-        k.MapGet("/hesaplar/{hesapId:guid}/izleme", async (Guid hesapId, ClaimsPrincipal p, HesapDeposu d, CancellationToken c) =>
-            await SahipMi(p, hesapId, d, c)
-                ? Results.Ok((await d.IzlemeListesiAsync(hesapId, c)).Select(i => new IzlemeYaniti(i.Sembol, i.AlimOrani, i.Eklenme)))
-                : Results.NotFound());
+        k.MapGet("/hesaplar/{hesapId:guid}/izleme", IzlemeAsync);
         k.MapPut("/hesaplar/{hesapId:guid}/izleme/{sembol}", IzlemeyeEkleAsync);
         k.MapDelete("/hesaplar/{hesapId:guid}/izleme/{sembol}", async (Guid hesapId, string sembol, ClaimsPrincipal p, HesapDeposu d, IslemDeposu islem, CancellationToken c) =>
         {
@@ -198,6 +195,24 @@ public static class Uclar
         return Results.Ok(new GostergeYaniti(mumlar.Skip(bas).Select(m => m.Baslangic).ToList(),
             Kes(Analysis.Gostergeler.Ema.Hesapla(kapanislar, 50)), Kes(Analysis.Gostergeler.Ema.Hesapla(kapanislar, 100)), Kes(Analysis.Gostergeler.Ema.Hesapla(kapanislar, 200)),
             Kes(Analysis.Gostergeler.Rsi.Hesapla(kapanislar)), Kes(macd.Macd), Kes(macd.Sinyal), Kes(macd.Histogram)));
+    }
+
+    /// <summary>İzleme listesi; her satırda son fiyat, önceki kapanışa göre değişim ve son uyarı (P3-1).</summary>
+    private static async Task<IResult> IzlemeAsync(Guid hesapId, ClaimsPrincipal p, HesapDeposu d, IMumDeposu mumlar, UyariDeposu u, ISaat saat, CancellationToken c)
+    {
+        if (!await SahipMi(p, hesapId, d, c)) return Results.NotFound();
+        var liste = await d.IzlemeListesiAsync(hesapId, c);
+        var sonUyari = (await u.PayBasinaSonUyariAsync(liste.Select(i => i.Sembol).ToList(), c)).ToDictionary(x => x.Sembol);
+        var satirlar = new List<IzlemeYaniti>(liste.Count);
+        foreach (var i in liste)
+        {
+            var (fiyat, degisim) = Application.Analiz.FiyatOzeti.Hesapla(
+                await mumlar.SonMumlarAsync(new Sembol(i.Sembol), ZamanDilimi.BesDakika, Application.Analiz.FiyatOzeti.OkunacakMum, saat.SimdiUtc, c));
+            var su = sonUyari.GetValueOrDefault(i.Sembol);
+            satirlar.Add(new IzlemeYaniti(i.Sembol, i.AlimOrani, i.Eklenme, fiyat, degisim,
+                su is null ? null : new SonUyariOzetiYaniti(su.Id, Donusum.Yon(su.Yon), su.Puan, (UyariGucu)su.Guc == UyariGucu.Guclu ? "guclu" : "orta", su.MumBaslangici)));
+        }
+        return Results.Ok(satirlar);
     }
 
     private static async Task<IResult> UyarilarAsync(int? adet, ClaimsPrincipal p, HesapDeposu h, UyariDeposu u, CancellationToken c)

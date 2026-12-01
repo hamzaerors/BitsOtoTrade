@@ -2,6 +2,7 @@
 @implements IAsyncDisposable
 @inject ApiIstemcisi Api
 @inject IJSRuntime Js
+@inject TemaDurumu Tema
 
 <div class="d-flex flex-wrap align-center gap-3 mt-2">
     <MudText Typo="Typo.h5" data-test="hisse-baslik">@Sembol</MudText>
@@ -10,6 +11,7 @@
         <MudToggleItem Value="@("1s")" Text="1 saat" />
         <MudToggleItem Value="@("1g")" Text="Günlük" />
     </MudToggleGroup>
+    <MudSwitch T="bool" Value="_formasyonKatmani" ValueChanged="FormasyonKatmaniAsync" Color="Color.Primary" Label="Formasyonlar" data-test="formasyon-katmani" />
     @if (_ozet?.YapayVeri == true)
     {
         <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="yapay-etiketi">Yapay veri · öngörü gücü yok</MudChip>
@@ -49,8 +51,32 @@
     private IReadOnlyList<UyariYaniti> _uyarilar = [];
     private IJSObjectReference? _modul;
     private bool _bos;
+    private bool _formasyonKatmani = true;
+    private IReadOnlyList<MumYaniti> _mumlar = [];
+    private IReadOnlyList<FormasyonYaniti> _formasyonlar = [];
+    private GostergeYaniti? _gostergeler;
+
+    protected override void OnInitialized() => Tema.Degisti += TemaDegisti;
 
     protected override async Task OnParametersSetAsync() => await YukleAsync();
+
+    private void TemaDegisti() => _ = InvokeAsync(CizAsync);
+
+    private async Task FormasyonKatmaniAsync(bool acik)
+    {
+        _formasyonKatmani = acik;
+        await CizAsync();
+    }
+
+    /// <summary>Grafiğe gönderilen işaretler (test edilebilirlik için ayrı).</summary>
+    public IReadOnlyList<GrafikIsareti> Isaretler =>
+        GrafikIsaretleri.Olustur(_formasyonlar, _uyarilar, _mumlar.Select(m => m.Baslangic).ToList(), _formasyonKatmani, Tema.KoyuMu);
+
+    private async Task CizAsync()
+    {
+        _modul ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/BitsOtoTrade.Ui/grafik.js");
+        await _modul.InvokeVoidAsync("ciz", _grafikKimligi, new { dilim = _dilim, mumlar = _mumlar, gostergeler = _gostergeler, isaretler = Isaretler, koyu = Tema.KoyuMu });
+    }
 
     private async Task DilimDegistiAsync(string dilim)
     {
@@ -60,21 +86,21 @@
 
     private async Task YukleAsync()
     {
-        var mumlar = await Api.MumlarAsync(Sembol, _dilim, 300);
-        var gostergeler = await Api.GostergelerAsync(Sembol, _dilim, 300);
-        var formasyonlar = await Api.FormasyonlarAsync(Sembol, _dilim, _dilim == "1g" ? 365 : 10);
+        _mumlar = await Api.MumlarAsync(Sembol, _dilim, 300);
+        _gostergeler = await Api.GostergelerAsync(Sembol, _dilim, 300);
+        _formasyonlar = await Api.FormasyonlarAsync(Sembol, _dilim, _dilim == "1g" ? 365 : 10);
         _ozet = await Api.OzetAsync(Sembol, _dilim);
         _uyarilar = (await Api.UyarilarAsync(200)).Where(u => u.Sembol == Sembol && u.Dilim == _dilim).ToList();
-        _bos = mumlar.Count == 0;
+        _bos = _mumlar.Count == 0;
         StateHasChanged();
-        _modul ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/BitsOtoTrade.Ui/grafik.js");
-        await _modul.InvokeVoidAsync("ciz", _grafikKimligi, new { dilim = _dilim, mumlar, gostergeler, formasyonlar, uyarilar = _uyarilar });
+        await CizAsync();
     }
 
     private static string TrendMetni(string t) => t switch { "Yukselis" => "yükseliş", "Dusus" => "düşüş", "Yatay" => "yatay", _ => "belirsiz" };
 
     public async ValueTask DisposeAsync()
     {
+        Tema.Degisti -= TemaDegisti;
         if (_modul is null) return;
         try { await _modul.InvokeVoidAsync("yokEt", _grafikKimligi); await _modul.DisposeAsync(); }
         catch (JSDisconnectedException) { }

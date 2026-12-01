@@ -105,6 +105,17 @@ public sealed class ApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         Assert.Equal(sembol, Assert.Single(uyarilar!).Sembol);
         Assert.Equal("al", uyarilar![0].Yon);
 
+        // İzleme satırı (P3-1): son fiyat, önceki İstanbul gününün kapanışına göre değişim, paydaki en son uyarı.
+        await depo.KaydetAsync(OrnekUyari(new Sembol(sembol), an.AddMinutes(-30)), false, an, default);
+        var gun = DateTimeOffset.UtcNow.Date;
+        await new MumDeposu(ortam.Fabrika).KaydetAsync([
+            new Mum(new Sembol(sembol), ZamanDilimi.BesDakika, new DateTimeOffset(gun.AddDays(-3).AddHours(14).AddMinutes(55), TimeSpan.Zero), 200m, 200m, 200m, 200m, 10),
+            new Mum(new Sembol(sembol), ZamanDilimi.BesDakika, new DateTimeOffset(gun.AddDays(-2).AddHours(7), TimeSpan.Zero), 210m, 210m, 210m, 210m, 10)], default);
+        var satir = Assert.Single((await web.GetFromJsonAsync<List<IzlemeYaniti>>($"/api/v1/hesaplar/{hesap.Id}/izleme"))!);
+        Assert.Equal((210m, 0.05m), (satir.SonFiyat, satir.GunlukDegisim));
+        Assert.Equal(uyarilar[0].MumBaslangici, satir.SonUyari!.MumBaslangici);
+        Assert.Equal("al", satir.SonUyari.Yon);
+
         (await web.PostAsync("/api/v1/oturum/cikis", null)).EnsureSuccessStatusCode();
         Assert.Equal(HttpStatusCode.Unauthorized, (await web.GetAsync("/api/v1/hesaplar")).StatusCode);
     }

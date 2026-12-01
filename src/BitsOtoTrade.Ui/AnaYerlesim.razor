@@ -2,8 +2,9 @@
 @implements IDisposable
 @inject OturumDurumu Oturum
 @inject NavigationManager Yonlendirici
+@inject TemaDurumu Tema
 
-<MudThemeProvider />
+<MudThemeProvider @ref="_temaSaglayici" IsDarkMode="Tema.KoyuMu" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
@@ -12,6 +13,7 @@
     <MudAppBar Elevation="1" Dense="true">
         <MudLink Href="" Color="Color.Inherit" Typo="Typo.h6" Underline="Underline.None">BitsOtoTrade</MudLink>
         <MudSpacer />
+        <MudIconButton Icon="@Tema.Simge" Color="Color.Inherit" OnClick="Tema.DegistirAsync" aria-label="@Tema.Aciklama" title="@Tema.Aciklama" data-test="tema" />
         @if (Oturum.Kullanici is not null)
         {
             @if (Oturum.Hesaplar.Count > 1)
@@ -47,10 +49,21 @@
 </MudLayout>
 
 @code {
+    private MudThemeProvider? _temaSaglayici;
+
     protected override async Task OnInitializedAsync()
     {
         Oturum.Degisti += Yenile;
+        Tema.Degisti += Yenile;
         await Oturum.YukleAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool ilk)
+    {
+        if (!ilk || _temaSaglayici is null) return;
+        await Tema.YukleAsync();
+        Tema.SistemDegisti(await _temaSaglayici.GetSystemDarkModeAsync());
+        await _temaSaglayici.WatchSystemDarkModeAsync(koyu => { Tema.SistemDegisti(koyu); return Task.CompletedTask; });
     }
 
     private async Task CikisAsync()
@@ -61,5 +74,9 @@
 
     private void Yenile() => InvokeAsync(StateHasChanged);
 
-    public void Dispose() => Oturum.Degisti -= Yenile;
+    public void Dispose()
+    {
+        Oturum.Degisti -= Yenile;
+        Tema.Degisti -= Yenile;
+    }
 }

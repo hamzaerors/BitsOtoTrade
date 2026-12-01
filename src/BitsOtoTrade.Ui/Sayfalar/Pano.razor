@@ -46,8 +46,18 @@ else
                     @foreach (var i in _izleme)
                     {
                         <MudListItem T="IzlemeYaniti" data-test="izlenen">
-                            <div class="d-flex align-center justify-space-between">
-                                <MudLink Href="@($"hisse/{i.Sembol}")"><b>@i.Sembol</b></MudLink>
+                            <div class="d-flex align-center flex-wrap gap-2">
+                                <MudLink Href="@($"hisse/{i.Sembol}")" Style="min-width: 4.5em"><b>@i.Sembol</b></MudLink>
+                                <MudText Typo="Typo.body2" data-test="son-fiyat">@Bicim.Fiyat(i.SonFiyat)</MudText>
+                                <MudText Typo="Typo.body2" data-test="degisim" Color="@(i.GunlukDegisim > 0 ? Color.Success : i.GunlukDegisim < 0 ? Color.Error : Color.Default)">@Bicim.Degisim(i.GunlukDegisim)</MudText>
+                                @if (i.SonUyari is { } su)
+                                {
+                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(su.Yon == "al" ? Color.Success : Color.Error)" Icon="@Bicim.YonSimgesi(su.Yon)"
+                                             title="@($"Son uyarı: {Bicim.Yon(su.Yon)} · {Bicim.Puan(su.Puan)} puan · {Bicim.Saat(su.MumBaslangici)}")" data-test="son-uyari">
+                                        @Bicim.Puan(su.Puan) · @Bicim.Saat(su.MumBaslangici)
+                                    </MudChip>
+                                }
+                                <MudSpacer />
                                 <MudText Typo="Typo.body2">@(i.AlimOrani is { } o ? $"alım %{o * 100:0.##}" : "")</MudText>
                                 <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => CikarAsync(i.Sembol)" aria-label="@($"{i.Sembol} çıkar")" />
                             </div>

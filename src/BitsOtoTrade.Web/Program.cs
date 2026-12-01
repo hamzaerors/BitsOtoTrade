@@ -17,6 +17,7 @@ var apiAdresi = new Uri(new Uri(builder.HostEnvironment.BaseAddress), builder.Co
 builder.Services.AddScoped(_ => new HttpClient(new CerezIsleyicisi { InnerHandler = new HttpClientHandler() }) { BaseAddress = apiAdresi });
 builder.Services.AddScoped<ApiIstemcisi>();
 builder.Services.AddScoped<OturumDurumu>();
+builder.Services.AddScoped<TemaDurumu>();
 builder.Services.AddScoped(_ => new CanliUyariServisi(new Uri(apiAdresi, CanliHub.Yol.TrimStart('/')), h => new CerezIsleyicisi { InnerHandler = h }));
 builder.Services.AddMudServices();
 

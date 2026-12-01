@@ -23,7 +23,11 @@ public sealed record HesapYaniti(Guid Id, string Ad, string Tur, decimal Yatirim
 /// <summary>tur: "demo" ya da "gercek". Gerçek hesap 2. fazdadır; açılması kullanıcı onayı ister.</summary>
 public sealed record HesapIstegi(string Ad, string Tur, decimal YatirimTutari);
 
-public sealed record IzlemeYaniti(string Sembol, decimal? AlimOrani, DateTimeOffset Eklenme);
+/// <summary>İzleme listesi satırı. Fiyat alanları 5 dakikalık mumlardan; veri yoksa boş. Son uyarı yoksa boş.</summary>
+public sealed record IzlemeYaniti(string Sembol, decimal? AlimOrani, DateTimeOffset Eklenme,
+    decimal? SonFiyat = null, decimal? GunlukDegisim = null, SonUyariOzetiYaniti? SonUyari = null);
+
+public sealed record SonUyariOzetiYaniti(long Id, string Yon, decimal Puan, string Guc, DateTimeOffset MumBaslangici);
 
 public sealed record IzlemeIstegi(decimal? AlimOrani);
 

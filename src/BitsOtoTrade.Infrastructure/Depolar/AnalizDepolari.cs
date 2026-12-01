@@ -75,6 +75,14 @@ public sealed class UyariDeposu(VeriTabaniFabrikasi fabrika) : IUyariDeposu
             .OrderByDescending(u => u.MumBaslangici).ThenByDescending(u => u.Id).Take(adet).ToListAsync(iptal);
     }
 
+    /// <summary>Her pay için en son uyarı (izleme listesi satırı).</summary>
+    public async Task<IReadOnlyList<UyariKaydi>> PayBasinaSonUyariAsync(IReadOnlyCollection<string> semboller, CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        return await db.Uyarilar.AsNoTracking().Where(u => semboller.Contains(u.Sembol)).GroupBy(u => u.Sembol)
+            .Select(g => g.OrderByDescending(u => u.MumBaslangici).ThenByDescending(u => u.Id).First()).ToListAsync(iptal);
+    }
+
     public async Task<UyariKaydi?> OkuAsync(long id, CancellationToken iptal)
     {
         await using var db = fabrika.AcPiyasa();
