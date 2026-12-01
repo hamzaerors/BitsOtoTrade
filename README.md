@@ -33,11 +33,12 @@ $env:BITSOTO_DB = "Host=localhost;Database=bitsoto;Username=bitsoto_sahip;Passwo
 dotnet ef database update -p src\BitsOtoTrade.Infrastructure
 ```
 
-Entegrasyon testlerini veritabanıyla çalıştırmak için (tanımlı değilse bu testler "Skipped" olarak raporlanır):
+Entegrasyon testleri yalnız adında `test` geçen ayrı veritabanında çalışır (canlı `bitsoto` reddedilir; tanımlı değilse bu
+testler "Skipped" olarak raporlanır). Kurulum: `pwsh ops\ci\test-veritabani-kur.ps1` (ayrıntı KURULUM.md 4. adım), sonra:
 
 ```powershell
-$env:BITSOTO_TEST_DB = "Host=localhost;Database=bitsoto;Username=bitsoto_uygulama;Password=<uygulama şifresi>"
-$env:BITSOTO_TEST_DB_SAHIP = $env:BITSOTO_DB
+$env:BITSOTO_TEST_DB = "Host=localhost;Database=bitsoto_test;Username=bitsoto_uygulama;Password=<uygulama şifresi>"
+$env:BITSOTO_TEST_DB_SAHIP = "Host=localhost;Database=bitsoto_test;Username=bitsoto_sahip;Password=<sahip şifresi>"
 dotnet test BitsOtoTrade.slnx
 ```
 

@@ -33,17 +33,29 @@ $env:BITSOTO_DB = "Host=localhost;Database=bitsoto;Username=bitsoto_sahip;Passwo
 dotnet ef database update -p src\BitsOtoTrade.Infrastructure
 ```
 
-## 4. Testler
+## 4. Testler (ayrı test veritabanı)
+
+Entegrasyon testleri test kullanıcıları ve yapay mumlar yazar; bu yüzden yalnız adında `test` geçen ayrı bir veritabanında
+çalışır (`bitsoto_test`). Canlı `bitsoto` veritabanı verilirse testler başlamadan hata verir. Test veritabanını bir kez (ve
+şema değiştikçe yeniden) kurun:
 
 ```powershell
-$env:BITSOTO_TEST_DB = "Host=localhost;Database=bitsoto;Username=bitsoto_uygulama;Password=<uygulama parolası>"
-$env:BITSOTO_TEST_DB_SAHIP = $env:BITSOTO_DB
+$env:PGUSER = "postgres"                       # psql yönetici parolasını sorar ya da PGPASSWORD ile verin
+$env:BITSOTO_SAHIP_PAROLA = "<sahip parolası>"   # yalnız bu oturum için; dosyaya yazmayın
+pwsh ops\ci\test-veritabani-kur.ps1             # bitsoto_test'i sıfırdan kurar ve migration'ları uygular
+Remove-Item Env:BITSOTO_SAHIP_PAROLA
+
+$env:BITSOTO_TEST_DB = "Host=localhost;Database=bitsoto_test;Username=bitsoto_uygulama;Password=<uygulama parolası>"
+$env:BITSOTO_TEST_DB_SAHIP = "Host=localhost;Database=bitsoto_test;Username=bitsoto_sahip;Password=<sahip parolası>"
 dotnet test BitsOtoTrade.slnx
 ```
 
-Beklenen (PRJ-0004 T12 commit'i): **birim 351, entegrasyon 88 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
-testleri "Skipped" görünür; atlanan test geçmiş sayılmaz. Entegrasyon testleri `bitsoto` veritabanına test kullanıcıları ve
-yapay mumlar yazar; gerçek kullanımdan önce isterseniz veritabanını silip 3. adımı yeniden yapın.
+Beklenen (PRJ-0004 T15 commit'i): **birim 360, entegrasyon 98 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
+testleri "Skipped" görünür; atlanan test geçmiş sayılmaz. Daha önce testleri canlı `bitsoto` veritabanında çalıştırdıysanız
+oradaki test kullanıcılarını temizlemek için veritabanını silip 3. adımı yeniden yapabilirsiniz.
+
+Aynı kontroller GitHub'da her gönderimde çalışır (`.github/workflows/ci.yml`): kırmızı çizgi taraması, ai-tools ve bilgi tabanı
+denetimi, uyarısız Release derlemesi, zafiyetli paket taraması, sıfırdan test veritabanı, testler (atlanan yasak) ve kapsam özeti.
 
 ## 5. Ayarlar (user-secrets, repoda değil)
 
