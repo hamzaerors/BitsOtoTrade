@@ -111,7 +111,7 @@ erDiagram
     tarayici_abonelikleri {
         bigint id PK
         uuid kullanici_id FK
-        varchar adres UK
+        varchar adres "kullanıcı başına benzersiz"
         varchar p256dh
         varchar auth
         timestamptz olusturma

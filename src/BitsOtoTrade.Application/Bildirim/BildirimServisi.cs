@@ -19,6 +19,9 @@ public sealed class BildirimServisi(
     private readonly ILogger _log = log ?? NullLogger<BildirimServisi>.Instance;
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
+    // Bekleyen kaydı kalan kullanıcılar: yeni uyarısı olmasa da sonraki turda işlenir; süresi geçen kayıt "atlandı" olur.
+    private readonly HashSet<Guid> _bekleyenler = [];
+
     /// <summary>Son <see cref="BildirimAyarlari.GeriyeBakis"/> içindeki uyarıları kuyruğa alır ve bekleyenleri gönderir.</summary>
     public async Task<int> IsleAsync(CancellationToken iptal)
     {
@@ -32,8 +35,21 @@ public sealed class BildirimServisi(
                 await depo.KuyrugaEkleAsync(k, u.Id, kanal, simdi, iptal);
         }
 
+        kullanicilar.UnionWith(_bekleyenler);
         var gonderilen = 0;
-        foreach (var k in kullanicilar) gonderilen += await GonderAsync(k, iptal);
+        foreach (var k in kullanicilar)
+        {
+            try
+            {
+                gonderilen += await GonderAsync(k, iptal);
+            }
+            catch (Exception hata) when (hata is not OperationCanceledException || !iptal.IsCancellationRequested)
+            {
+                // Bir kullanıcının hatası diğerlerinin bildirimini engellemez.
+                _bekleyenler.Add(k);
+                _log.LogError(hata, "Kullanıcı {Kullanici} bildirimleri işlenemedi", k);
+            }
+        }
         return gonderilen;
     }
 
@@ -61,7 +77,13 @@ public sealed class BildirimServisi(
             string? sonHata = null;
             foreach (var hedef in hedefler.Where(h => h.Kanal == kayit.Kanal).ToList())
             {
-                var sonuc = await kanal.GonderAsync(hedef, mesaj, iptal);
+                GonderimSonucu sonuc;
+                try { sonuc = await kanal.GonderAsync(hedef, mesaj, iptal); }
+                catch (Exception hata) when (hata is not OperationCanceledException || !iptal.IsCancellationRequested)
+                {
+                    // Kanal sözleşmesi sonuç döndürmektir; yine de beklenmeyen hata o hedefle sınırlı kalır.
+                    sonuc = new GonderimSonucu(GonderimDurumu.GeciciHata, hata.GetType().Name);
+                }
                 if (sonuc.Durum == GonderimDurumu.Gonderildi) basarili = true;
                 else if (sonuc.Durum == GonderimDurumu.KaliciHata && hedef.Kanal == Kanal.Tarayici)
                     await depo.TarayiciAboneliginiSilAsync(kullanici, hedef.Adres, iptal);
@@ -74,6 +96,8 @@ public sealed class BildirimServisi(
             if (basarili) gonderilen++;
             else _log.LogWarning("Bildirim gönderilemedi: kanal {Kanal}, deneme {Deneme}, durum {Durum}", kayit.Kanal, deneme, durum);
         }
+        if ((await depo.BekleyenlerAsync(kullanici, iptal)).Count > 0) _bekleyenler.Add(kullanici);
+        else _bekleyenler.Remove(kullanici);
         return gonderilen;
     }
 

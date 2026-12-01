@@ -12,7 +12,7 @@ staleness_policy: update-when-source-path-changes
 # Veritabanı Şeması (persistence)
 
 PostgreSQL 17 (testlerde 16). Şema yalnız EF Core migration'larıyla değişir (`src/BitsOtoTrade.Infrastructure/Veri/Gocler/`,
-8 migration: Baslangic → AnalizServisi → KimlikVeKullaniciKapsami → Bildirimler → DemoIslem → UyariSonuclari → TotpTekrarKorumasi).
+9 migration: Baslangic → AnalizServisi → KimlikVeKullaniciKapsami → Bildirimler → DemoIslem → UyariSonuclari → TotpTekrarKorumasi → AbonelikKullaniciBasina).
 Model: `src/BitsOtoTrade.Infrastructure/Veri/BitsOtoDbContext.cs`; kayıt sınıfları: `Veri/Kayitlar/Kayitlar.cs`.
 Bu sayfa 2026-12-01'de çalışan veritabanından (`pg_class`, `pg_policies`, `information_schema`) okunarak doğrulandı.
 
@@ -136,7 +136,7 @@ erDiagram
     tarayici_abonelikleri {
         bigint id PK
         uuid kullanici_id FK
-        varchar adres UK
+        varchar adres "kullanıcı başına benzersiz"
         varchar p256dh
         varchar auth
         timestamptz olusturma
@@ -232,7 +232,7 @@ erDiagram
 |---|---|---|
 | `kullanicilar` | `id` (uuid); `e_posta` benzersiz | Ad, e-posta, parola özeti (PBKDF2), 2FA anahtarı (Data Protection ile şifreli, anahtar veritabanı dışında), 2FA onayı, son kabul edilen 2FA adımı (kod tekrarı engeli), sistem sahibi bayrağı |
 | `bildirim_tercihleri` | (`kullanici_id`, `kanal`) | Kanal açık mı: `tarayici`, `eposta`, `sms` (varsayılan kapalı) |
-| `tarayici_abonelikleri` | `id`; `adres` benzersiz | Web Push aboneliği (adres, p256dh, auth) |
+| `tarayici_abonelikleri` | `id`; (`kullanici_id`, `adres`) benzersiz | Web Push aboneliği (adres, p256dh, auth). Aynı tarayıcıyı farklı kullanıcılar kaydedebilir; anahtarlar kayıtta doğrulanır |
 | `bildirim_kuyrugu` | `id`; (`uyari_id`, `kullanici_id`, `kanal`) benzersiz | Giden bildirim kuyruğu: durum (0 bekliyor, 1 gönderildi, 2 başarısız, 3 atlandı), deneme sayısı, son hata |
 
 ### Hesaba ait (hesap kapsamı, RLS)

@@ -136,7 +136,8 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.Property(x => x.Adres).HasMaxLength(1000);
             e.Property(x => x.P256dh).HasMaxLength(200);
             e.Property(x => x.Auth).HasMaxLength(100);
-            e.HasIndex(x => x.Adres).IsUnique();
+            // Aynı tarayıcıyı farklı kullanıcılar kaydedebilir (paylaşılan cihaz); çıkışta istemci kendi aboneliğini siler.
+            e.HasIndex(x => new { x.KullaniciId, x.Adres }).IsUnique();
             e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
         });
         m.Entity<BildirimKaydi>(e =>

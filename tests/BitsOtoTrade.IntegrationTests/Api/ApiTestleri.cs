@@ -239,7 +239,55 @@ public sealed class ApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, (await web.PutAsJsonAsync("/api/v1/profil/bildirim/sms", new TercihIstegi(true))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await web.PutAsJsonAsync("/api/v1/profil/bildirim/guvercin", new TercihIstegi(true))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await web.PostAsJsonAsync("/api/v1/profil/tarayici-aboneligi", new TarayiciAboneligiIstegi("http://guvensiz.invalid/x", "p", "a"))).StatusCode);
-        (await web.PostAsJsonAsync("/api/v1/profil/tarayici-aboneligi", new TarayiciAboneligiIstegi($"https://push.ornek.invalid/{Guid.NewGuid():N}", "p", "a"))).EnsureSuccessStatusCode();
+        // Anahtarı bozuk abonelik kaydedilmez (gönderimde bildirim döngüsünü bozardı).
+        var bozuk = await web.PostAsJsonAsync("/api/v1/profil/tarayici-aboneligi", new TarayiciAboneligiIstegi($"https://push.ornek.invalid/{Guid.NewGuid():N}", "p", "a"));
+        Assert.Equal(HttpStatusCode.BadRequest, bozuk.StatusCode);
+        Assert.Contains("p256dh", (await bozuk.Content.ReadFromJsonAsync<HataYaniti>())!.Hata);
+        var adres = $"https://push.ornek.invalid/{Guid.NewGuid():N}";
+        (await web.PostAsJsonAsync("/api/v1/profil/tarayici-aboneligi", GecerliAbonelik(adres))).EnsureSuccessStatusCode();
+
+        // Aynı tarayıcıyı (aynı adres) başka kullanıcı da kaydedebilir (paylaşılan cihaz); önceden 500 veriyordu.
+        using var baska = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        Assert.Equal(HttpStatusCode.NoContent, (await baska.PostAsJsonAsync("/api/v1/profil/tarayici-aboneligi", GecerliAbonelik(adres))).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await baska.DeleteAsync($"/api/v1/profil/tarayici-aboneligi?adres={Uri.EscapeDataString(adres)}")).StatusCode);
+    }
+
+    private static TarayiciAboneligiIstegi GecerliAbonelik(string adres)
+    {
+        using var anahtar = System.Security.Cryptography.ECDiffieHellman.Create(System.Security.Cryptography.ECCurve.NamedCurves.nistP256);
+        var q = anahtar.ExportParameters(false).Q;
+        static string B64(byte[] v) => Convert.ToBase64String(v).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        return new TarayiciAboneligiIstegi(adres, B64([0x04, .. q.X!, .. q.Y!]), B64(new byte[16]));
+    }
+
+    [VeriTabaniFact]
+    public async Task Canli_uyari_baglantisi_ilk_denemede_kurulamazsa_yeniden_denenir()
+    {
+        var k = await _api.KullaniciKurAsync();
+        using var istemci = _api.CreateClient();
+        var belirtec = (await (await istemci.PostAsJsonAsync("/api/v1/oturum/giris", new GirisIstegi(k.EPosta, k.Parola, _api.YeniKod(k.Anahtar), "mobil")))
+            .Content.ReadFromJsonAsync<JsonElement>()).GetProperty("accessToken").GetString();
+        var hata = 2;   // ilk iki bağlantı denemesi ağ hatası verir (API kapalı gibi)
+        var servis = new BitsOtoTrade.Ui.Servisler.CanliUyariServisi(new Uri(_api.Server.BaseAddress, CanliHub.Yol),
+            _ => new AraHata(() => hata-- > 0, belirtec!, _api.Server.CreateHandler()))
+        { YenidenDenemeAraligi = TimeSpan.FromMilliseconds(200), Tasimalar = HttpTransportType.LongPolling };
+        await using var _ = servis;
+        await servis.BaslatAsync();
+        Assert.False(servis.Bagli);
+        var bekle = DateTime.UtcNow.AddSeconds(15);
+        while (!servis.Bagli && DateTime.UtcNow < bekle) await Task.Delay(100);
+        Assert.True(servis.Bagli);
+    }
+
+    /// <summary>Koşul doğruysa ağ hatası veren işleyici (bağlantı kurulamaması).</summary>
+    private sealed class AraHata(Func<bool> hataVer, string belirtec, HttpMessageHandler ic) : DelegatingHandler(ic)
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage istek, CancellationToken iptal)
+        {
+            if (hataVer()) throw new HttpRequestException("bağlantı kurulamadı");
+            istek.Headers.Authorization = new AuthenticationHeaderValue("Bearer", belirtec);
+            return base.SendAsync(istek, iptal);
+        }
     }
 
     private static Uyari OrnekUyari(Sembol s, DateTimeOffset an) =>

@@ -18,3 +18,12 @@ export async function abonelikAl(vapidAcik) {
   const abonelik = await kayit.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToUint8(vapidAcik) });
   return { adres: abonelik.endpoint, p256dh: uint8ToBase64Url(abonelik.getKey('p256dh')), auth: uint8ToBase64Url(abonelik.getKey('auth')) };
 }
+
+// Bu tarayıcının mevcut push aboneliğinin adresi (yoksa null). Çıkışta sunucudaki kayıt bununla silinir.
+export async function mevcutAdres() {
+  if (!destekleniyor()) return null;
+  const kayit = await navigator.serviceWorker.getRegistration();
+  if (!kayit) return null;
+  const abonelik = await kayit.pushManager.getSubscription();
+  return abonelik ? abonelik.endpoint : null;
+}

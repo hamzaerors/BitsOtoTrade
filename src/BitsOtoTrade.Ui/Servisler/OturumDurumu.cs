@@ -1,9 +1,10 @@
 using BitsOtoTrade.Contracts;
+using Microsoft.JSInterop;
 
 namespace BitsOtoTrade.Ui.Servisler;
 
 /// <summary>Oturum ve seçili hesap. Sayfalar değişikliğe abone olur.</summary>
-public sealed class OturumDurumu(ApiIstemcisi api)
+public sealed class OturumDurumu(ApiIstemcisi api, IJSRuntime? js = null)
 {
     public KullaniciYaniti? Kullanici { get; private set; }
     public HesapYaniti? SeciliHesap { get; private set; }
@@ -38,6 +39,20 @@ public sealed class OturumDurumu(ApiIstemcisi api)
 
     public async Task CikisAsync()
     {
+        // Paylaşılan cihazda bu kullanıcının uyarıları çıkıştan sonra bu tarayıcıya gelmesin: sunucudaki abonelik silinir.
+        // Tarayıcıdaki abonelik kalır (aynı tarayıcıyı kullanan başka kullanıcının aboneliği de aynı adrese bağlı olabilir).
+        try
+        {
+            if (js is not null)
+            {
+                await using var modul = await js.InvokeAsync<IJSObjectReference>("import", "./_content/BitsOtoTrade.Ui/bildirim.js");
+                if (await modul.InvokeAsync<string?>("mevcutAdres") is { Length: > 0 } adres) await api.TarayiciAboneliginiSilAsync(adres);
+            }
+        }
+        catch (Exception e) when (e is JSException or ApiHatasi or InvalidOperationException or TaskCanceledException)
+        {
+            // Bildirim desteği yoksa ya da silinemezse çıkış yine yapılır.
+        }
         await api.CikisAsync();
         Kullanici = null;
         Hesaplar = [];

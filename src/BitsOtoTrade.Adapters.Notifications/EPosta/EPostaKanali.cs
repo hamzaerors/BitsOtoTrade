@@ -21,13 +21,20 @@ public sealed class EPostaKanali(SmtpAyarlari? ayar, string uygulamaAdresi) : IB
     {
         if (ayar is null) return new GonderimSonucu(GonderimDurumu.GeciciHata, "SMTP yapılandırılmamış");
         var eposta = new MimeMessage();
-        eposta.From.Add(MailboxAddress.Parse(ayar.Gonderen));
-        eposta.To.Add(MailboxAddress.Parse(hedef.Adres));
+        try
+        {
+            eposta.From.Add(MailboxAddress.Parse(ayar.Gonderen));
+            eposta.To.Add(MailboxAddress.Parse(hedef.Adres));
+        }
+        catch (ParseException)
+        {
+            return new GonderimSonucu(GonderimDurumu.KaliciHata, "geçersiz e-posta adresi");
+        }
         eposta.Subject = mesaj.Baslik;
         eposta.Body = new TextPart("plain") { Text = $"{mesaj.Govde}\n\n{uygulamaAdresi.TrimEnd('/')}{mesaj.Baglanti}" };
         try
         {
-            using var smtp = new SmtpClient();
+            using var smtp = new SmtpClient { Timeout = 15_000 };
             await smtp.ConnectAsync(ayar.Sunucu, ayar.Port, ayar.StartTls ? SecureSocketOptions.StartTls : SecureSocketOptions.Auto, iptal);
             if (!string.IsNullOrEmpty(ayar.Kullanici)) await smtp.AuthenticateAsync(ayar.Kullanici, ayar.Parola, iptal);
             await smtp.SendAsync(eposta, iptal);
@@ -38,6 +45,10 @@ public sealed class EPostaKanali(SmtpAyarlari? ayar, string uygulamaAdresi) : IB
         {
             // Hata mesajı sunucunun yanıtıdır; parola içermez.
             return new GonderimSonucu(GonderimDurumu.GeciciHata, e.Message);
+        }
+        catch (Exception e) when (e is TimeoutException || e is OperationCanceledException && !iptal.IsCancellationRequested)
+        {
+            return new GonderimSonucu(GonderimDurumu.GeciciHata, "SMTP zaman aşımı");
         }
     }
 }

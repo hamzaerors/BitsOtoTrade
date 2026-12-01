@@ -21,6 +21,7 @@ staleness_policy: update-when-source-path-changes
 | Aynı uyarı (pay, dilim, yön, mum) bir kez kaydedilir | `ix_uyarilar_sembol_dilim_yon_mum_baslangici` | G-06, N-07 |
 | Uyarı sonucu (G-19) bir kez yazılır, sonradan değişmez | `UyariSonucDeposu.YazAsync` (`sonuc_tur IS NULL` koşulu) | G-19 |
 | Bir uyarı bir kullanıcıya bir kanaldan bir kez gönderilir | `ix_bildirim_kuyrugu_uyari_id_kullanici_id_kanal` | G-07, N-07 |
+| Tarayıcı aboneliği kullanıcı başına benzersiz; p256dh geçerli P-256 anahtarı ve auth 16 bayt değilse kaydedilmez | `ix_tarayici_abonelikleri_kullanici_id_adres`, `Application/Bildirim/AbonelikDogrulama.cs` | G-07 |
 | Aynı 2FA kodu iki kez kabul edilmez | `KimlikDeposu.TotpAdiminiKullanAsync` (koşullu güncelleme) | G-17 |
 | Hesap silinirse hesaba ait tüm kayıtlar silinir (CASCADE); kullanıcı, hesabı varken silinemez (RESTRICT) | FK tanımları | N-01 |
 | 5 dakikalık mumlar 24 ay saklanır; diğer kayıtlar silinmez | `BakimServisi` | K-030, N-08 |

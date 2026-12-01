@@ -77,6 +77,51 @@ public sealed class TarayiciKanaliTestleri
         Assert.Equal(beklenen, (await kanal.GonderAsync(hedef, new BildirimMesaji("a", "b", "/"), default)).Durum);
     }
 
+    private sealed class YavasPushServisi : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage istek, CancellationToken iptal)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(10), iptal);
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        }
+    }
+
+    [Fact]
+    public async Task Bozuk_abonelik_anahtari_ve_zaman_asimi_istisna_firlatmaz()
+    {
+        var (ozel, _) = Vapid.AnahtarUret();
+        var vapid = Vapid.Yukle(ozel, "mailto:x@ornek.invalid");
+        var kanal = new TarayiciKanali(new HttpClient(new SahtePushServisi(HttpStatusCode.Created)), vapid, new SanalSaat(DateTimeOffset.UtcNow));
+        var egriDisi = new byte[65]; egriDisi[0] = 0x04; egriDisi[64] = 1;             // eğri üzerinde olmayan nokta
+        foreach (var (p256dh, auth) in new[] { ("%%bozuk%%", Base64Url.Kodla(new byte[16])), (Base64Url.Kodla(egriDisi), Base64Url.Kodla(new byte[16])),
+                                               (Base64Url.Kodla(new byte[10]), Base64Url.Kodla(new byte[16])) })
+        {
+            var sonuc = await kanal.GonderAsync(new BildirimHedefi(Guid.NewGuid(), Kanal.Tarayici, "https://push.ornek.invalid/x", p256dh, auth),
+                new BildirimMesaji("a", "b", "/"), default);
+            Assert.Equal(GonderimDurumu.KaliciHata, sonuc.Durum);                    // abonelik silinir
+        }
+
+        using var abone = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        var yavas = new TarayiciKanali(new HttpClient(new YavasPushServisi()) { Timeout = TimeSpan.FromMilliseconds(100) }, vapid, new SanalSaat(DateTimeOffset.UtcNow));
+        var zaman = await yavas.GonderAsync(new BildirimHedefi(Guid.NewGuid(), Kanal.Tarayici, "https://push.ornek.invalid/x",
+            Base64Url.Kodla(WebPushSifreleme.AcikAnahtar(abone)), Base64Url.Kodla(new byte[16])), new BildirimMesaji("a", "b", "/"), default);
+        Assert.Equal(GonderimDurumu.GeciciHata, zaman.Durum);                         // yeniden denenir
+        Assert.Contains("zaman aşımı", zaman.Hata);
+    }
+
+    [Fact]
+    public void Abonelik_dogrulama_gecerli_anahtari_kabul_eder_bozugu_reddeder()
+    {
+        using var abone = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
+        Assert.True(AbonelikDogrulama.GecerliMi(Base64Url.Kodla(WebPushSifreleme.AcikAnahtar(abone)), Base64Url.Kodla(new byte[16]), out _));
+        Assert.False(AbonelikDogrulama.GecerliMi(Base64Url.Kodla(WebPushSifreleme.AcikAnahtar(abone)), Base64Url.Kodla(new byte[15]), out var h1));
+        Assert.Contains("auth", h1);
+        var egriDisi = new byte[65]; egriDisi[0] = 0x04; egriDisi[64] = 1;
+        Assert.False(AbonelikDogrulama.GecerliMi(Base64Url.Kodla(egriDisi), Base64Url.Kodla(new byte[16]), out var h2));
+        Assert.Contains("eğri", h2);
+        Assert.False(AbonelikDogrulama.GecerliMi(null, null, out _));
+    }
+
     [Fact]
     public async Task Vapid_yoksa_hazir_degil_https_olmayan_adres_reddedilir()
     {

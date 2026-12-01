@@ -134,4 +134,36 @@ public sealed class BildirimServisiTestleri
         Assert.All(d.Kuyruk.Where(x => x.Kanal == Kanal.Tarayici), x => Assert.Equal(KuyrukDurumu.Atlandi, x.Durum));
         Assert.Equal(2, d.Kuyruk.Count(x => x.Kanal == Kanal.EPosta && x.Durum == KuyrukDurumu.Atlandi));
     }
+
+    [Fact]
+    public async Task Bir_kullanicinin_hatasi_digerinin_bildirimini_engellemez()
+    {
+        var (d, saat) = Kur();
+        d.Hedefler[Ali] = [new(Ali, Kanal.EPosta, "ali@ornek.invalid")];
+        d.Hedefler[Ayse] = [new(Ayse, Kanal.EPosta, "ayse@ornek.invalid")];
+        d.Uyarilar.Add(U(1, "THYAO", An.AddMinutes(-1)));
+        var eposta = new SahteKanal(Kanal.EPosta, h => h.KullaniciId == Ali ? throw new InvalidOperationException("kanal patladı") : new GonderimSonucu(GonderimDurumu.Gonderildi));
+        Assert.Equal(1, await new BildirimServisi(d, [eposta], saat).IsleAsync(default));
+        Assert.Equal(KuyrukDurumu.Gonderildi, d.Kuyruk.Single(x => x.K == Ayse).Durum);
+        var ali = d.Kuyruk.Single(x => x.K == Ali);
+        Assert.Equal((KuyrukDurumu.Bekliyor, 1), (ali.Durum, ali.Deneme));            // geçici hata: yeniden denenir
+    }
+
+    [Fact]
+    public async Task Suresi_gecen_bekleyen_kayit_yeni_uyari_olmasa_da_atlandi_olur()
+    {
+        var (d, saat) = Kur();
+        d.Hedefler[Ali] = [new(Ali, Kanal.EPosta, "ali@ornek.invalid")];
+        d.Uyarilar.Add(U(1, "THYAO", An.AddMinutes(-1)));
+        var calisir = false;
+        var eposta = new SahteKanal(Kanal.EPosta, _ => calisir ? new GonderimSonucu(GonderimDurumu.Gonderildi) : new GonderimSonucu(GonderimDurumu.GeciciHata, "SMTP kapalı"));
+        var s = new BildirimServisi(d, [eposta], saat);
+        await s.IsleAsync(default);
+        Assert.Equal(KuyrukDurumu.Bekliyor, d.Kuyruk.Single().Durum);
+        saat.Ilerlet(TimeSpan.FromMinutes(30));                                          // uyarı penceresi geçti, yeni uyarı yok
+        calisir = true;
+        await s.IsleAsync(default);
+        Assert.Equal(KuyrukDurumu.Atlandi, d.Kuyruk.Single().Durum);                     // eski uyarı gönderilmez, kayıt kapanır
+        Assert.Single(eposta.Gonderilen);
+    }
 }

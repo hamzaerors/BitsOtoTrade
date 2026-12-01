@@ -99,7 +99,7 @@ public sealed class BildirimDeposu(VeriTabaniFabrikasi fabrika) : IBildirimDepos
         await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(kullanici));
         await db.Database.ExecuteSqlInterpolatedAsync($"""
             INSERT INTO tarayici_abonelikleri (kullanici_id, adres, p256dh, auth, olusturma) VALUES ({kullanici}, {adres}, {p256dh}, {auth}, {an})
-            ON CONFLICT (adres) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth
+            ON CONFLICT (kullanici_id, adres) DO UPDATE SET p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth
             """, iptal);
     }
 

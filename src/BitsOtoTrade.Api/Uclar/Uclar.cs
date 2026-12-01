@@ -83,8 +83,10 @@ public static class Uclar
         });
         k.MapPost("/profil/tarayici-aboneligi", async (TarayiciAboneligiIstegi istek, ClaimsPrincipal p, BildirimDeposu d, ISaat saat, CancellationToken c) =>
         {
-            if (!Uri.TryCreate(istek.Adres, UriKind.Absolute, out var adres) || adres.Scheme != Uri.UriSchemeHttps || istek.P256dh.Length > 200 || istek.Auth.Length > 100)
-                return Results.BadRequest(new HataYaniti("Geçersiz tarayıcı aboneliği."));
+            if (!Uri.TryCreate(istek.Adres, UriKind.Absolute, out var adres) || adres.Scheme != Uri.UriSchemeHttps || istek.Adres.Length > 1000)
+                return Results.BadRequest(new HataYaniti("Geçersiz tarayıcı aboneliği: adres HTTPS olmalı."));
+            if (!Application.Bildirim.AbonelikDogrulama.GecerliMi(istek.P256dh, istek.Auth, out var anahtarHatasi))
+                return Results.BadRequest(new HataYaniti($"Geçersiz tarayıcı aboneliği: {anahtarHatasi}"));
             await d.TarayiciAboneligiEkleAsync(p.KullaniciId(), istek.Adres, istek.P256dh, istek.Auth, saat.SimdiUtc, c);
             return Results.NoContent();
         });

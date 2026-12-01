@@ -32,7 +32,7 @@ flowchart LR
 
 ## Üst menü (her ekranda) · `AnaYerlesim.razor`
 
-- Sol üstte BitsOtoTrade yazısı panoya döner.
+- Sol üstte BitsOtoTrade yazısı panoya döner. Çıkışta bu tarayıcının bildirim aboneliği sunucudan silinir (paylaşılan cihazda başkasının uyarısı gelmez).
 - Sağda Uyarı başarısı, Demo, Bildirim ayarları düğmeleri; birden çok hesap varsa hesap seçimi; kullanıcı adı; çıkış.
 - Oturum yoksa her adres giriş ekranını gösterir.
 
@@ -50,7 +50,7 @@ flowchart LR
 - **İzleme listesi**: pay kodu ve isteğe bağlı alım oranı (%) ile ekleme; listeden çıkarma; pay adına tıklayınca hisse sayfası.
   "Demo · sanal para" etiketi.
 - **Son uyarılar** (`Bilesenler/UyariListesi.razor`): izlenen payların uyarıları: AL/SAT, pay, dilim, saat, puan ve güç, giriş,
-  stop, ilk hedef, gerekçe; gecikmiş uyarı etiketli. Yeni uyarı anlık gelir (SignalR, `Servisler/CanliUyariServisi.cs`); yenile düğmesi.
+  stop, ilk hedef, gerekçe; gecikmiş uyarı etiketli. Yeni uyarı anlık gelir (SignalR, `Servisler/CanliUyariServisi.cs`); ilk bağlantı kurulamazsa 10 sn arayla yeniden denenir; yenile düğmesi.
 
 ## 3. Hisse · `Sayfalar/Hisse.razor` (G-05, G-08)
 

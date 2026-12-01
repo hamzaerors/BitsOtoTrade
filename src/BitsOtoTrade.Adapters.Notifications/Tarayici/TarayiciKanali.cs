@@ -18,11 +18,12 @@ public sealed class TarayiciKanali(HttpClient http, Vapid? vapid, ISaat saat) : 
     public async Task<GonderimSonucu> GonderAsync(BildirimHedefi hedef, BildirimMesaji mesaj, CancellationToken iptal)
     {
         if (vapid is null) return new GonderimSonucu(GonderimDurumu.GeciciHata, "VAPID anahtarı yapılandırılmamış");
-        if (hedef.P256dh is null || hedef.Auth is null || !Uri.TryCreate(hedef.Adres, UriKind.Absolute, out var adres) || adres.Scheme != Uri.UriSchemeHttps)
+        if (!Uri.TryCreate(hedef.Adres, UriKind.Absolute, out var adres) || adres.Scheme != Uri.UriSchemeHttps
+            || !AbonelikDogrulama.GecerliMi(hedef.P256dh, hedef.Auth, out var anahtarHatasi))
             return new GonderimSonucu(GonderimDurumu.KaliciHata, "geçersiz abonelik");
 
         var icerik = JsonSerializer.SerializeToUtf8Bytes(new { baslik = mesaj.Baslik, govde = mesaj.Govde, baglanti = mesaj.Baglanti });
-        var govde = WebPushSifreleme.Sifrele(icerik, Base64Url.Coz(hedef.P256dh), Base64Url.Coz(hedef.Auth));
+        var govde = WebPushSifreleme.Sifrele(icerik, AbonelikDogrulama.Coz(hedef.P256dh)!, AbonelikDogrulama.Coz(hedef.Auth)!);
         using var istek = new HttpRequestMessage(HttpMethod.Post, adres) { Content = new ByteArrayContent(govde) };
         istek.Content.Headers.ContentType = new("application/octet-stream");
         istek.Content.Headers.ContentEncoding.Add("aes128gcm");
@@ -40,6 +41,11 @@ public sealed class TarayiciKanali(HttpClient http, Vapid? vapid, ISaat saat) : 
         catch (HttpRequestException e)
         {
             return new GonderimSonucu(GonderimDurumu.GeciciHata, e.Message);
+        }
+        catch (OperationCanceledException) when (!iptal.IsCancellationRequested)
+        {
+            // HttpClient zaman aşımı: push servisi yanıt vermedi; sonraki turda yeniden denenir.
+            return new GonderimSonucu(GonderimDurumu.GeciciHata, "push servisi zaman aşımı");
         }
     }
 }

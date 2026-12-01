@@ -65,6 +65,9 @@ public sealed class ApiIstemcisi(HttpClient http)
     public async Task TarayiciAboneligiEkleAsync(TarayiciAboneligiIstegi abonelik, CancellationToken iptal = default) =>
         await Gonder(HttpMethod.Post, "api/v1/profil/tarayici-aboneligi", abonelik, iptal);
 
+    public async Task TarayiciAboneliginiSilAsync(string adres, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Delete, $"api/v1/profil/tarayici-aboneligi?adres={Uri.EscapeDataString(adres)}", null, iptal);
+
     public Task<ServisDurumuYaniti?> ServisAsync(CancellationToken iptal = default) => Al<ServisDurumuYaniti>("api/v1/servis", iptal);
 
     public Task<UyariBasariRaporuYaniti?> UyariBasarisiAsync(int gun = 30, CancellationToken iptal = default) =>

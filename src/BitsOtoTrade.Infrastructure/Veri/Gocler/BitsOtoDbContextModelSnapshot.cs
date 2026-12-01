@@ -728,12 +728,9 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                     b.HasKey("Id")
                         .HasName("pk_tarayici_abonelikleri");
 
-                    b.HasIndex("Adres")
+                    b.HasIndex("KullaniciId", "Adres")
                         .IsUnique()
-                        .HasDatabaseName("ix_tarayici_abonelikleri_adres");
-
-                    b.HasIndex("KullaniciId")
-                        .HasDatabaseName("ix_tarayici_abonelikleri_kullanici_id");
+                        .HasDatabaseName("ix_tarayici_abonelikleri_kullanici_id_adres");
 
                     b.ToTable("tarayici_abonelikleri", (string)null);
                 });
