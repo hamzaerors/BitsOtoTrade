@@ -76,6 +76,18 @@ docker compose -f ops\docker\compose.yaml --env-file ops\docker\.env up -d --bui
 - Kapatma: `docker compose ... down` (veri kalır); `down -v` veriyi de siler.
 - TLS denetleyen kurumsal ağda derleme: `docker build --secret id=ek_ca,src=kurum-ca.crt ...` (Dockerfile'daki not).
 
+## Ekranlar ve hesap ayarları
+
+- **Pano:** izleme listesi (son fiyat, günlük değişim, son uyarı), son uyarılar (kullanıcının uyarı filtresiyle).
+- **Hisse:** grafik, göstergeler, formasyon katmanı aç/kapa; açık/koyu/sistem tema üst menüden.
+- **Demo:** özet, performans paneli, sermaye eğrisi, CSV indirme, durdurma seçenekleri.
+- **Uyarı başarısı:** isabet ve beklenen değer, başarı kapısı (K-031).
+- **Ayarlar:** uyarı filtresi (en düşük puan, yalnız güçlü, dilim; değişiklik geçmişi); risk ve analiz parametreleri salt okunur.
+- **Profil:** bildirim kanalları, iki adımlı doğrulamayı açma/kapama (K-035; üretimde zorunlu), tüm cihazlardan çıkış.
+- **Geliştirmede giriş:** 2FA herkes için zorunlu değil; test kullanıcısı `test@bitsoto.local` / `ornekparola2026`
+  (`src\BitsOtoTrade.Api\appsettings.Development.json`). Üretimde bu ayarlar reddedilir.
+- **Sağlık:** `GET /api/v1/saglik/canli`, `GET /api/v1/saglik/hazir` (veritabanı, şema, saat); sürüm `0.4.0+<commit>`.
+
 ## Bildirimler (isteğe bağlı)
 
 Uyarılar her zaman ekranda görünür. Tarayıcı bildirimi ve e-posta profil sayfasından açılır; önce sunucu tarafını ayarlayın:
@@ -97,9 +109,14 @@ izleme listesinden çıkarılamaz (çıkarılırsa analiz akışı o payı bıra
 
 - Başlat: `POST /api/v1/hesaplar/{hesap}/demo` gövde `{"tutar": 100000}`. Son kullanıcıda 7 gün sonra durur; sistem sahibinde süre sınırı yok.
 - Durum: `GET .../demo` (tutar, nakit, pozisyonlar, bekleyen emirler, gün başı, koruma çizgisi, günlük ve toplam sınır).
-- Para ekle/çek (R-15): `POST .../demo/para` `{"tutar": -20000}`. Durdur: `POST .../demo/durdur`.
+- Para ekle/çek (R-15): `POST .../demo/para` `{"tutar": -20000}`.
+- Durdurma seçenekleri (K-033): yeni alımı durdur ve pozisyonları koru `POST .../demo/alim-durdur` (geri açma `.../alim-ac`),
+  hepsini sat ve durdur `POST .../demo/hepsini-sat`, denemeyi son fiyattan bitir `POST .../demo/durdur`.
 - Toplam sınırdan (R-04) sonra bilinçli yeniden başlatma: `POST .../demo/yeniden-baslat`.
 - Geçmiş: `GET .../demo/oturumlar`, `.../demo/islemler`, `.../demo/olaylar` (her alım kararı ve ret gerekçesi).
+- Performans: `GET .../demo/performans` (getiri, en büyük düşüş, kazanma oranı, kâr faktörü, komisyon), `.../demo/gunluk`
+  (sermaye eğrisi); dışa aktarma `.../demo/disa-aktar/islemler.csv` ve `olaylar.csv` (Excel'de Türkçe açılır).
+- Açık risk tavanı (K-032): açık pozisyonlar ve bekleyen alımların toplam riski yatırım tutarının %3'ünü aşamaz.
 
 Emirler bir sonraki 5 dakikalık mumda dolar (kayma %0,1, komisyon onbinde 5, fiyat adımına yuvarlanır); sürekli işlem dışında (devre kesici, durdurma) emir dolmaz.
 

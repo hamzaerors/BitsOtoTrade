@@ -50,7 +50,7 @@ $env:BITSOTO_TEST_DB_SAHIP = "Host=localhost;Database=bitsoto_test;Username=bits
 dotnet test BitsOtoTrade.slnx
 ```
 
-Beklenen (PRJ-0004 T15 commit'i): **birim 360, entegrasyon 98 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
+Beklenen (`main` `ea3ea93`): **birim 365, entegrasyon 106 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
 testleri "Skipped" görünür; atlanan test geçmiş sayılmaz. Daha önce testleri canlı `bitsoto` veritabanında çalıştırdıysanız
 oradaki test kullanıcılarını temizlemek için veritabanını silip 3. adımı yeniden yapabilirsiniz.
 
