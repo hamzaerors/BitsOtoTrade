@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: 3e2a130
+last_verified_commit: 15d2387
 last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
