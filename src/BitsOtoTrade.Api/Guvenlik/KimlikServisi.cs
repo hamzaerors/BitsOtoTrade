@@ -21,6 +21,15 @@ public sealed class KimlikServisi(
     public const int EnKisaParola = 12;
     private readonly PasswordHasher<KullaniciKaydi> _ozetleyici = new();
 
+    /// <summary>
+    /// İki adımlı doğrulama herkes için zorunlu mu (G-17). Zorunlu değilse (yalnız geliştirme; başlangıç denetimi üretimde reddeder,
+    /// K-035) her kullanıcı Profil'den açar ya da kapatır: açan kullanıcıdan kod istenir, açmayan yalnız parolayla girer.
+    /// Herkes için yeniden zorunlu yapma işi ertelendi (geliştirme tamamlanınca).
+    /// </summary>
+    public bool IkiAdimZorunlu { get; } = ayar.GetValue("Guvenlik:IkiAdimZorunlu", true);
+
+    public static bool IkiAdimAcik(KullaniciKaydi k) => k.TotpOnayli && k.TotpSifreli is not null;
+
     private IDataProtector TotpKoruyucu(Guid kullanici) => koruma.CreateProtector("BitsOtoTrade.Totp.v1", kullanici.ToString());
 
     /// <summary>Kurulum anahtarı ayarlanmamışsa kurulum ucu kapalıdır.</summary>
@@ -56,6 +65,9 @@ public sealed class KimlikServisi(
     public async Task<KullaniciKaydi?> DogrulaAsync(string ePosta, string parola, string kod, bool onayGerekli, CancellationToken iptal)
     {
         var k = await kimlik.GirisIcinAsync(ePosta, iptal);
+        if (onayGerekli && !IkiAdimZorunlu && k is { ParolaOzeti: not null } && !IkiAdimAcik(k))
+            // 2FA zorunlu değil ve kullanıcı açmamış (yalnız geliştirme): parola yeterli.
+            return _ozetleyici.VerifyHashedPassword(k, k.ParolaOzeti, parola) == PasswordVerificationResult.Failed ? null : k;
         if (k?.ParolaOzeti is null || k.TotpSifreli is null || (onayGerekli && !k.TotpOnayli))
         {
             _ozetleyici.VerifyHashedPassword(new KullaniciKaydi { Ad = "", EPosta = "" }, SahteOzet, parola); // süre farkı vermemek için
@@ -65,6 +77,49 @@ public sealed class KimlikServisi(
         var anahtar = Convert.FromBase64String(TotpKoruyucu(k.Id).Unprotect(k.TotpSifreli));
         // Kod geçerli ve daha önce kullanılmamış olmalı (ele geçirilen kod ikinci oturum açamaz).
         return Totp.EslesenAdim(anahtar, kod, saat.SimdiUtc) is { } adim && await kimlik.TotpAdiminiKullanAsync(k.Id, adim, iptal) ? k : null;
+    }
+
+    // ---- Kullanıcının kendi 2FA ayarı (Profil) ----
+
+    /// <summary>Parola doğruysa yeni 2FA anahtarı üretir (onaysız); doğrulayıcıya eklenip ilk kodla onaylanınca açılır.</summary>
+    public async Task<IkiAdimKurulumYaniti> IkiAdimBaslatAsync(Guid kullanici, string parola, CancellationToken iptal)
+    {
+        var k = await kimlik.KullaniciAsync(kullanici, iptal) ?? throw new KimlikHatasi("Kullanıcı bulunamadı.");
+        if (IkiAdimAcik(k)) throw new KimlikHatasi("İki adımlı doğrulama zaten açık.");
+        if (k.ParolaOzeti is null || _ozetleyici.VerifyHashedPassword(k, k.ParolaOzeti, parola) == PasswordVerificationResult.Failed)
+            throw new KimlikHatasi("Parola hatalı.");
+        var anahtar = Totp.YeniAnahtar();
+        await kimlik.TotpAnahtariYazAsync(kullanici, TotpKoruyucu(kullanici).Protect(Convert.ToBase64String(anahtar)), iptal);
+        return new IkiAdimKurulumYaniti(Totp.KurulumAdresi(anahtar, k.EPosta), Totp.Base32Kodla(anahtar));
+    }
+
+    /// <summary>Başlatılmış anahtarı doğrulayıcıdaki kodla onaylar; 2FA açılır.</summary>
+    public async Task IkiAdimOnaylaAsync(Guid kullanici, string kod, CancellationToken iptal)
+    {
+        var k = await kimlik.KullaniciAsync(kullanici, iptal) ?? throw new KimlikHatasi("Kullanıcı bulunamadı.");
+        if (IkiAdimAcik(k)) throw new KimlikHatasi("İki adımlı doğrulama zaten açık.");
+        if (k.TotpSifreli is null) throw new KimlikHatasi("Önce etkinleştirmeyi başlatın.");
+        if (!await KodDogruMuAsync(k, kod, iptal)) throw new KimlikHatasi("Kod hatalı.");
+        await kimlik.TotpOnaylaAsync(kullanici, iptal);
+        log.LogInformation("2FA kullanıcı tarafından açıldı {KullaniciId}", kullanici);
+    }
+
+    /// <summary>Parola ve geçerli kodla 2FA kapatılır; zorunluyken kapatılamaz.</summary>
+    public async Task IkiAdimKapatAsync(Guid kullanici, string parola, string kod, CancellationToken iptal)
+    {
+        if (IkiAdimZorunlu) throw new KimlikHatasi("İki adımlı doğrulama zorunlu; kapatılamaz.");
+        var k = await kimlik.KullaniciAsync(kullanici, iptal) ?? throw new KimlikHatasi("Kullanıcı bulunamadı.");
+        if (!IkiAdimAcik(k)) throw new KimlikHatasi("İki adımlı doğrulama zaten kapalı.");
+        if (_ozetleyici.VerifyHashedPassword(k, k.ParolaOzeti!, parola) == PasswordVerificationResult.Failed || !await KodDogruMuAsync(k, kod, iptal))
+            throw new KimlikHatasi("Parola ya da kod hatalı.");
+        await kimlik.TotpKapatAsync(kullanici, iptal);
+        log.LogInformation("2FA kullanıcı tarafından kapatıldı {KullaniciId}", kullanici);
+    }
+
+    private async Task<bool> KodDogruMuAsync(KullaniciKaydi k, string kod, CancellationToken iptal)
+    {
+        var anahtar = Convert.FromBase64String(TotpKoruyucu(k.Id).Unprotect(k.TotpSifreli!));
+        return Totp.EslesenAdim(anahtar, kod, saat.SimdiUtc) is { } adim && await kimlik.TotpAdiminiKullanAsync(k.Id, adim, iptal);
     }
 
     public static ClaimsPrincipal Kimlik(KullaniciKaydi k, string sema, Guid oturum) => new(new ClaimsIdentity(

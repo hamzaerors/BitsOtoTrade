@@ -41,9 +41,11 @@ flowchart LR
 
 ## 1. Giriş · `Sayfalar/Giris.razor` (G-17)
 
-- E-posta, parola ve doğrulayıcı uygulamasındaki 6 haneli kod; iki adımlı doğrulama zorunlu.
+- E-posta, parola ve doğrulayıcı uygulamasındaki 6 haneli kod; üretimde iki adımlı doğrulama zorunlu.
 - Hatalı girişte tek mesaj: hangi bilginin yanlış olduğu söylenmez.
 - Aynı 2FA kodu ikinci kez kabul edilmez; dakikada 5 giriş denemesi sınırı (API tarafında).
+- 2FA herkes için zorunlu değilse (yalnız geliştirme, K-035; `GET /oturum/secenekler`) ekranda uyarı görünür ve kod alanı isteğe
+  bağlıdır: 2FA'yı açmamış kullanıcı yalnız parolayla, açmış kullanıcı kodla girer. Geliştirme test kullanıcısı: `test@bitsoto.local`.
 
 ## 2. Pano · `Sayfalar/Pano.razor` (G-06, G-07, N-04)
 
@@ -107,6 +109,9 @@ flowchart LR
 - Tarayıcı bildirimi: açınca tarayıcı izin ister, abonelik kaydedilir; sunucuda bildirim anahtarı yoksa pasif.
 - E-posta aç/kapat. SMS sağlayıcı seçilene kadar pasif (Q-012).
 - Demo hesabın alım-satım olayları yalnız ekranda gösterilir (G-11).
+- **İki adımlı doğrulama** (K-035): durum (Açık/Kapalı). Kapalıysa parola ile "Etkinleştir" → doğrulayıcıya girilecek anahtar
+  (ve telefonda doğrudan ekleme bağlantısı) → ilk kodla "Onayla". Açıksa parola + güncel kodla "Kapat"; 2FA zorunluysa (üretim)
+  kapatma görünmez ve API reddeder.
 - **Oturumlar**: üst menüdeki çıkış yalnız bu cihazı kapatır; "Tüm cihazlardan çıkış" bütün oturumları iptal eder ve giriş ekranına
   döner (PRJ-0004 T14).
 

@@ -77,6 +77,11 @@ dotnet run --project src\BitsOtoTrade.Api --launch-profile http   # http://local
 dotnet run --project src\BitsOtoTrade.Web --launch-profile http   # panel: http://localhost:5090
 ```
 
+**Geliştirmede hızlı giriş (K-035):** iki adımlı doğrulama geliştirme ortamında herkes için zorunlu değil ve API açılırken bir test
+kullanıcısı oluşturur: e-posta `test@bitsoto.local`, parola `ornekparola2026` (`src\BitsOtoTrade.Api\appsettings.Development.json`).
+Panelde bu bilgilerle kodsuz giriş yapılır. Her kullanıcı Profil → "İki adımlı doğrulama" bölümünden 2FA'yı açıp kapatabilir; açan
+kullanıcıdan girişte kod istenir. Üretimde (Development dışı) 2FA zorunludur, kapatılamaz ve test kullanıcısı ayarı reddedilir.
+
 İlk kullanıcı (bir kez): API'ye `POST /api/v1/kurulum/kullanici` (başlık `X-Kurulum-Anahtari`) gönderin; dönen `otpauth://`
 adresini doğrulayıcı uygulamasına ekleyin ve ilk kodla `POST /api/v1/kurulum/totp-onay` yapın (README, "Servisleri çalıştırma").
 Aynı 2FA kodu iki kez kabul edilmez: onaydan sonra giriş için doğrulayıcının bir sonraki kodunu bekleyin.

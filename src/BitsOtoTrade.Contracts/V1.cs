@@ -14,6 +14,19 @@ public sealed record TotpOnayIstegi(string EPosta, string Parola, string Kod);
 /// <summary>istemci: "web" (güvenli çerez) ya da "mobil" (erişim + yenileme belirteci).</summary>
 public sealed record GirisIstegi(string EPosta, string Parola, string Kod, string Istemci = "web");
 
+/// <summary>Giriş ekranı seçenekleri (anonim): iki adımlı doğrulama herkes için zorunlu mu (geliştirmede değil, K-035).</summary>
+public sealed record OturumSecenekleriYaniti(bool IkiAdimZorunlu);
+
+/// <summary>Kullanıcının 2FA durumu: açık mı, herkes için zorunlu mu (zorunluyken kapatılamaz).</summary>
+public sealed record IkiAdimDurumuYaniti(bool Acik, bool Zorunlu);
+
+/// <summary>2FA etkinleştirme: doğrulayıcıya eklenecek adres ve elle girilecek anahtar (yalnız bir kez gösterilir).</summary>
+public sealed record IkiAdimKurulumYaniti(string KurulumAdresi, string Anahtar);
+
+public sealed record IkiAdimBaslatIstegi(string Parola);
+public sealed record IkiAdimOnayIstegi(string Kod);
+public sealed record IkiAdimKapatIstegi(string Parola, string Kod);
+
 public sealed record YenilemeIstegi(string YenilemeBelirteci);
 
 public sealed record KullaniciYaniti(Guid Id, string Ad, string EPosta);

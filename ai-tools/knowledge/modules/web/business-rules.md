@@ -31,6 +31,7 @@ staleness_policy: update-when-source-path-changes
 | Dışa aktarılan CSV'de formül gibi başlayan hücreye (=, +, -, @) ' eklenir; yalnız kendi hesabının verisi indirilir (başkasınınki 404) | Demo | Güvenlik, PRJ-0004 T09 |
 | Bildirim kanalları varsayılan kapalı; SMS sağlayıcı seçilene kadar açılamaz | Bildirim ayarları | G-07, Q-012 |
 | Hatalı girişte hangi bilginin yanlış olduğu söylenmez | Giriş | G-17 |
+| 2FA yalnız geliştirmede herkes için zorunlu olmayabilir; kullanıcı açar/kapatır (parola + kod); açan kullanıcıdan girişte kod istenir; üretimde zorunlu ve kapatılamaz | Giriş, Profil | G-17, K-035 |
 
 ## Bilinen notlar
 

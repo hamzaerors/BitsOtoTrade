@@ -38,6 +38,22 @@ public sealed class KimlikDeposu(VeriTabaniFabrikasi fabrika)
             .ExecuteUpdateAsync(s => s.SetProperty(k => k.SonTotpAdimi, adim), iptal) == 1;
     }
 
+    /// <summary>Yeni (onaysız) 2FA anahtarı yazar; onaylanana kadar 2FA kapalıdır.</summary>
+    public async Task TotpAnahtariYazAsync(Guid id, string totpSifreli, CancellationToken iptal)
+    {
+        await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(id));
+        await db.Kullanicilar.Where(k => k.Id == id).ExecuteUpdateAsync(s => s
+            .SetProperty(k => k.TotpSifreli, totpSifreli).SetProperty(k => k.TotpOnayli, false), iptal);
+    }
+
+    /// <summary>2FA'yı kapatır: anahtar silinir, onay kalkar.</summary>
+    public async Task TotpKapatAsync(Guid id, CancellationToken iptal)
+    {
+        await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(id));
+        await db.Kullanicilar.Where(k => k.Id == id).ExecuteUpdateAsync(s => s
+            .SetProperty(k => k.TotpSifreli, (string?)null).SetProperty(k => k.TotpOnayli, false), iptal);
+    }
+
     public async Task TotpOnaylaAsync(Guid id, CancellationToken iptal)
     {
         await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(id));

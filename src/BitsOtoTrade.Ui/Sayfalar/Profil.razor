@@ -25,6 +25,47 @@
     </MudPaper>
 }
 
+<MudText Typo="Typo.h5" Class="mt-6">İki adımlı doğrulama</MudText>
+<MudPaper Class="pa-4 mt-2" data-test="iki-adim">
+    @if (_ikiAdim is { } d)
+    {
+        <div class="d-flex align-center gap-2 mb-2">
+            <MudChip T="string" Size="Size.Small" Color="@(d.Acik ? Color.Success : Color.Default)" data-test="iki-adim-durum">@(d.Acik ? "Açık" : "Kapalı")</MudChip>
+            @if (d.Zorunlu)
+            {
+                <MudText Typo="Typo.caption">Bu sistemde herkes için zorunlu; kapatılamaz.</MudText>
+            }
+        </div>
+        @if (!d.Acik && _kurulum is null)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">Açınca girişte parolanın yanında doğrulayıcı uygulamadaki 6 haneli kod istenir.</MudText>
+            <div class="d-flex flex-wrap gap-2 align-end">
+                <MudTextField @bind-Value="_parola" Label="Parolanız" InputType="InputType.Password" autocomplete="current-password" data-test="iki-adim-parola" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BaslatAsync" data-test="iki-adim-baslat">Etkinleştir</MudButton>
+            </div>
+        }
+        else if (!d.Acik && _kurulum is { } k)
+        {
+            <MudText Typo="Typo.body2">Doğrulayıcı uygulamada (Google ya da Microsoft Authenticator) "kurulum anahtarı gir" seçin ve bu anahtarı girin:</MudText>
+            <MudText Typo="Typo.h6" Class="my-2" Style="font-family: monospace; word-break: break-all" data-test="iki-adim-anahtar">@k.Anahtar</MudText>
+            <MudLink Href="@k.KurulumAdresi" Typo="Typo.caption">Telefonda açıyorsanız doğrulayıcıya doğrudan ekle</MudLink>
+            <div class="d-flex flex-wrap gap-2 align-end mt-2">
+                <MudTextField @bind-Value="_kod" Label="Uygulamadaki 6 haneli kod" MaxLength="6" InputMode="InputMode.numeric" data-test="iki-adim-kod" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnaylaAsync" data-test="iki-adim-onayla">Onayla</MudButton>
+            </div>
+        }
+        else if (d.Acik && !d.Zorunlu)
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">Kapatmak için parolanızı ve doğrulayıcıdaki güncel kodu girin.</MudText>
+            <div class="d-flex flex-wrap gap-2 align-end">
+                <MudTextField @bind-Value="_parola" Label="Parolanız" InputType="InputType.Password" autocomplete="current-password" data-test="iki-adim-parola" />
+                <MudTextField @bind-Value="_kod" Label="Kod" MaxLength="6" InputMode="InputMode.numeric" data-test="iki-adim-kod" />
+                <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="KapatAsync" data-test="iki-adim-kapat">Kapat</MudButton>
+            </div>
+        }
+    }
+</MudPaper>
+
 <MudText Typo="Typo.h5" Class="mt-6">Oturumlar</MudText>
 <MudPaper Class="pa-4 mt-2">
     <MudText Typo="Typo.body2" Class="mb-2">
@@ -37,6 +78,42 @@
 </MudPaper>
 
 @code {
+    private IkiAdimDurumuYaniti? _ikiAdim;
+    private IkiAdimKurulumYaniti? _kurulum;
+    private string _parola = "", _kod = "";
+
+    private async Task IkiAdimYukleAsync() => _ikiAdim = await Api.IkiAdimDurumuAsync();
+
+    private async Task BaslatAsync()
+    {
+        try { _kurulum = await Api.IkiAdimBaslatAsync(_parola); _parola = ""; }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private async Task OnaylaAsync()
+    {
+        try
+        {
+            await Api.IkiAdimOnaylaAsync(_kod);
+            (_kurulum, _kod) = (null, "");
+            await IkiAdimYukleAsync();
+            Bildirim.Add("İki adımlı doğrulama açıldı. Sonraki girişte kod istenecek.", Severity.Success);
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private async Task KapatAsync()
+    {
+        try
+        {
+            await Api.IkiAdimKapatAsync(_parola, _kod);
+            (_parola, _kod) = ("", "");
+            await IkiAdimYukleAsync();
+            Bildirim.Add("İki adımlı doğrulama kapatıldı.", Severity.Warning);
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
     private async Task TumCihazlardanCikAsync()
     {
         try
@@ -51,7 +128,11 @@
     private BildirimTercihleriYaniti? _tercihler;
     private IJSObjectReference? _modul;
 
-    protected override async Task OnInitializedAsync() => _tercihler = await Api.BildirimTercihleriAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        _tercihler = await Api.BildirimTercihleriAsync();
+        await IkiAdimYukleAsync();
+    }
 
     private bool Acik(string kanal) => _tercihler?.Kanallar.TryGetValue(kanal, out var a) == true && a;
 

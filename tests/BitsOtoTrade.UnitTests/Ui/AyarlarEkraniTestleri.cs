@@ -89,6 +89,43 @@ public sealed class AyarlarEkraniTestleri
     }
 
     [Fact]
+    public async Task Profilde_2fa_etkinlestirme_anahtar_gosterir_ve_kodla_onaylar()
+    {
+        var api = new SahteApi()
+            .Yanit("GET api/v1/profil/bildirim", HttpStatusCode.OK, new BildirimTercihleriYaniti(new Dictionary<string, bool>(), null, false))
+            .Yanit("GET api/v1/profil/iki-adim", HttpStatusCode.OK, new IkiAdimDurumuYaniti(false, false))
+            .Yanit("POST api/v1/profil/iki-adim/baslat", HttpStatusCode.OK, new IkiAdimKurulumYaniti("otpauth://totp/BitsOtoTrade:x?secret=ABC", "ABCDEFGH"))
+            .Yanit("POST api/v1/profil/iki-adim/onayla", HttpStatusCode.NoContent);
+        await using var b = Baglam(api);
+        b.Services.AddSingleton<OturumDurumu>();
+        var k = b.Render<Profil>();
+        k.WaitForAssertion(() => Assert.Equal("Kapalı", k.Find("[data-test=iki-adim-durum]").TextContent.Trim()));
+        k.Find("input[data-test=iki-adim-parola], [data-test=iki-adim-parola] input").Change("parola-girdisi");
+        k.Find("[data-test=iki-adim-baslat]").Click();
+        k.WaitForAssertion(() => Assert.Equal("ABCDEFGH", k.Find("[data-test=iki-adim-anahtar]").TextContent.Trim()));
+        k.Find("input[data-test=iki-adim-kod], [data-test=iki-adim-kod] input").Change("123456");
+        k.Find("[data-test=iki-adim-onayla]").Click();
+        k.WaitForAssertion(() => Assert.Contains(api.Istekler, i => i.RequestUri!.AbsolutePath == "/api/v1/profil/iki-adim/onayla"));
+    }
+
+    [Fact]
+    public async Task Zorunluyken_profilde_kapatma_dugmesi_yok_giriste_kod_zorunlu_degilse_uyari_var()
+    {
+        var api = new SahteApi()
+            .Yanit("GET api/v1/profil/bildirim", HttpStatusCode.OK, new BildirimTercihleriYaniti(new Dictionary<string, bool>(), null, false))
+            .Yanit("GET api/v1/profil/iki-adim", HttpStatusCode.OK, new IkiAdimDurumuYaniti(true, true))
+            .Yanit("GET api/v1/oturum/secenekler", HttpStatusCode.OK, new OturumSecenekleriYaniti(false));
+        await using var b = Baglam(api);
+        b.Services.AddSingleton<OturumDurumu>();
+        var k = b.Render<Profil>();
+        k.WaitForAssertion(() => Assert.Equal("Açık", k.Find("[data-test=iki-adim-durum]").TextContent.Trim()));
+        Assert.Empty(k.FindAll("[data-test=iki-adim-kapat]"));
+        var g = b.Render<Giris>();
+        g.WaitForAssertion(() => Assert.NotNull(g.Find("[data-test=iki-adim-kapali]")));
+        Assert.Contains("açtıysanız", g.Markup);
+    }
+
+    [Fact]
     public void Canli_uyariya_da_ayni_filtre_uygulanir()
     {
         var f = new UyariFiltresiYaniti(70m, true, ["5dk"], 60m, 75m);

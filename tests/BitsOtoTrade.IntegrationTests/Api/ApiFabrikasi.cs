@@ -23,14 +23,16 @@ public sealed class ApiFabrikasi : WebApplicationFactory<Program>
     public ConcurrentQueue<string> Loglar { get; } = new();
     private readonly string _anahtarKlasoru = Path.Combine(Path.GetTempPath(), "bitsoto-test-" + Guid.NewGuid().ToString("N"));
 
-    public ApiFabrikasi(int girisSiniri = 1000)
+    /// <param name="ikiAdim">Varsayılan açık: testler G-17 davranışını denetler. Kapalı (geliştirme ayarı, K-035) ayrı testte.</param>
+    public ApiFabrikasi(int girisSiniri = 1000, bool ikiAdim = true)
     {
+        Environment.SetEnvironmentVariable("Guvenlik__IkiAdimZorunlu", ikiAdim ? "true" : "false");
         Environment.SetEnvironmentVariable("ConnectionStrings__BitsOto", VeriTabaniOrtami.UygulamaBaglantisi);
         Environment.SetEnvironmentVariable("Kurulum__Anahtar", KurulumAnahtari);
         Environment.SetEnvironmentVariable("Guvenlik__AnahtarKlasoru", _anahtarKlasoru);
         Environment.SetEnvironmentVariable("Guvenlik__GirisSiniri", girisSiniri.ToString());
         _ = Server; // ayarlar okunurken ortam değişkenleri bu fabrikanınki olsun
-        foreach (var d in new[] { "ConnectionStrings__BitsOto", "Kurulum__Anahtar", "Guvenlik__AnahtarKlasoru", "Guvenlik__GirisSiniri" })
+        foreach (var d in new[] { "ConnectionStrings__BitsOto", "Kurulum__Anahtar", "Guvenlik__AnahtarKlasoru", "Guvenlik__GirisSiniri", "Guvenlik__IkiAdimZorunlu" })
             Environment.SetEnvironmentVariable(d, null);
     }
 

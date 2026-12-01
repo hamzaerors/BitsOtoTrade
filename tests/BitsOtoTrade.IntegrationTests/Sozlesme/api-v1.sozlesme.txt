@@ -13,11 +13,13 @@ UÇ GET /api/v1/hesaplar/{hesapId}/demo/performans (path:hesapId!, query:oturum)
 UÇ GET /api/v1/hesaplar/{hesapId}/izleme (path:hesapId!) -> 200 array[IzlemeYaniti], 404
 UÇ GET /api/v1/kullanici/ben -> 200 KullaniciYaniti, 404
 UÇ GET /api/v1/ortam -> 200 OrtamYaniti
+UÇ GET /api/v1/oturum/secenekler -> 200 OturumSecenekleriYaniti
 UÇ GET /api/v1/paylar/{sembol}/formasyonlar (path:sembol!, query:dilim, query:gun) -> 200 array[FormasyonYaniti], 400 HataYaniti
 UÇ GET /api/v1/paylar/{sembol}/gostergeler (path:sembol!, query:dilim, query:adet) -> 200 GostergeYaniti, 400 HataYaniti
 UÇ GET /api/v1/paylar/{sembol}/mumlar (path:sembol!, query:dilim, query:adet) -> 200 array[MumYaniti], 400 HataYaniti
 UÇ GET /api/v1/paylar/{sembol}/ozet (path:sembol!, query:dilim) -> 200 GenelDurumYaniti, 400 HataYaniti, 404
 UÇ GET /api/v1/profil/bildirim -> 200 BildirimTercihleriYaniti
+UÇ GET /api/v1/profil/iki-adim -> 200 IkiAdimDurumuYaniti, 404
 UÇ GET /api/v1/profil/uyari-filtresi -> 200 UyariFiltresiYaniti
 UÇ GET /api/v1/profil/uyari-filtresi/gecmis -> 200 array[AyarDegisikligiYaniti]
 UÇ GET /api/v1/rapor/basari-kapisi (query:hesap, query:gun) -> 200 BasariKapisiYaniti, 404
@@ -40,6 +42,9 @@ UÇ POST /api/v1/kurulum/totp-onay gövde TotpOnayIstegi -> 204, 401 HataYaniti
 UÇ POST /api/v1/oturum/cikis (query:tumu) -> 204
 UÇ POST /api/v1/oturum/giris gövde GirisIstegi -> 200 AccessTokenResponse, 401 HataYaniti
 UÇ POST /api/v1/oturum/yenile gövde YenilemeIstegi -> 200 AccessTokenResponse, 401
+UÇ POST /api/v1/profil/iki-adim/baslat gövde IkiAdimBaslatIstegi -> 200 IkiAdimKurulumYaniti, 400 HataYaniti
+UÇ POST /api/v1/profil/iki-adim/kapat gövde IkiAdimKapatIstegi -> 204, 400 HataYaniti
+UÇ POST /api/v1/profil/iki-adim/onayla gövde IkiAdimOnayIstegi -> 204, 400 HataYaniti
 UÇ POST /api/v1/profil/tarayici-aboneligi gövde TarayiciAboneligiIstegi -> 204, 400 HataYaniti
 UÇ PUT /api/v1/hesaplar/{hesapId}/izleme/{sembol} (path:hesapId!, path:sembol!) gövde IzlemeIstegi -> 204, 400 HataYaniti, 404
 UÇ PUT /api/v1/profil/bildirim/{kanal} (path:kanal!) gövde TercihIstegi -> 204, 400 HataYaniti, 404
@@ -147,6 +152,14 @@ UÇ PUT /api/v1/profil/uyari-filtresi gövde UyariFiltresiIstegi -> 200 UyariFil
 ŞEMA HesapYaniti.olusturma (string(date-time), zorunlu)
 ŞEMA HesapYaniti.tur (string, zorunlu)
 ŞEMA HesapYaniti.yatirimTutari (number|string(double), zorunlu)
+ŞEMA IkiAdimBaslatIstegi.parola (string, zorunlu)
+ŞEMA IkiAdimDurumuYaniti.acik (boolean, zorunlu)
+ŞEMA IkiAdimDurumuYaniti.zorunlu (boolean, zorunlu)
+ŞEMA IkiAdimKapatIstegi.kod (string, zorunlu)
+ŞEMA IkiAdimKapatIstegi.parola (string, zorunlu)
+ŞEMA IkiAdimKurulumYaniti.anahtar (string, zorunlu)
+ŞEMA IkiAdimKurulumYaniti.kurulumAdresi (string, zorunlu)
+ŞEMA IkiAdimOnayIstegi.kod (string, zorunlu)
 ŞEMA IslemYaniti.adet (integer|string(int64), zorunlu)
 ŞEMA IslemYaniti.fiyat (number|string(double), zorunlu)
 ŞEMA IslemYaniti.id (integer|string(int64), zorunlu)
@@ -189,6 +202,7 @@ UÇ PUT /api/v1/profil/uyari-filtresi gövde UyariFiltresiIstegi -> 200 UyariFil
 ŞEMA MumYaniti.kapanis (number|string(double), zorunlu)
 ŞEMA OrtamYaniti.veriKaynagi (string, zorunlu)
 ŞEMA OrtamYaniti.yapayVeri (boolean, zorunlu)
+ŞEMA OturumSecenekleriYaniti.ikiAdimZorunlu (boolean, zorunlu)
 ŞEMA ParaHareketiIstegi.tutar (number|string(double), zorunlu)
 ŞEMA ParametreYaniti.ad (string, zorunlu)
 ŞEMA ParametreYaniti.birim (string, zorunlu)

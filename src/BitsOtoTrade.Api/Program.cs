@@ -44,6 +44,7 @@ builder.Services.AddSingleton<BitsOtoTrade.Infrastructure.Isletim.HazirlikDeneti
 builder.Services.AddSingleton<OturumDeposu>();
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<OturumDenetimi>();
+if (!string.IsNullOrEmpty(baglanti)) builder.Services.AddHostedService<GelistirmeTestKullanicisi>();
 
 // ---- Güvenlik ----
 // Data Protection anahtarları veritabanı dışında, ayrı klasörde; Windows'ta DPAPI ile korunur (security-rules).
@@ -116,6 +117,8 @@ if (!string.IsNullOrEmpty(baglanti)) builder.Services.AddHostedService<UyariDinl
 
 var app = builder.Build();
 app.Logger.LogInformation("BitsOtoTrade API {Surum} başladı ({Ortam})", BitsOtoTrade.Infrastructure.Isletim.UygulamaSurumu.Metin, app.Environment.EnvironmentName);
+if (!app.Services.GetRequiredService<KimlikServisi>().IkiAdimZorunlu)
+    app.Logger.LogWarning("İki adımlı doğrulama KAPALI (yalnız geliştirme, K-035). Üretimde açık olmalıdır.");
 
 if (vekiller.Length > 0) app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();

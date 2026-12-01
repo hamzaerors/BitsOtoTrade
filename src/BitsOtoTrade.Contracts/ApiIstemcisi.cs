@@ -17,6 +17,23 @@ public sealed class ApiIstemcisi(HttpClient http)
 {
     public Task<SaglikYaniti?> SaglikAsync(CancellationToken iptal = default) => Al<SaglikYaniti>("api/v1/saglik", iptal);
 
+    public Task<IkiAdimDurumuYaniti?> IkiAdimDurumuAsync(CancellationToken iptal = default) => Al<IkiAdimDurumuYaniti>("api/v1/profil/iki-adim", iptal);
+
+    public async Task<IkiAdimKurulumYaniti?> IkiAdimBaslatAsync(string parola, CancellationToken iptal = default)
+    {
+        using var yanit = await Gonder(HttpMethod.Post, "api/v1/profil/iki-adim/baslat", new IkiAdimBaslatIstegi(parola), iptal);
+        return await yanit.Content.ReadFromJsonAsync<IkiAdimKurulumYaniti>(iptal);
+    }
+
+    public async Task IkiAdimOnaylaAsync(string kod, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, "api/v1/profil/iki-adim/onayla", new IkiAdimOnayIstegi(kod), iptal);
+
+    public async Task IkiAdimKapatAsync(string parola, string kod, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, "api/v1/profil/iki-adim/kapat", new IkiAdimKapatIstegi(parola, kod), iptal);
+
+    public Task<OturumSecenekleriYaniti?> OturumSecenekleriAsync(CancellationToken iptal = default) =>
+        Al<OturumSecenekleriYaniti>("api/v1/oturum/secenekler", iptal);
+
     public async Task GirisAsync(string ePosta, string parola, string kod, CancellationToken iptal = default) =>
         await Gonder(HttpMethod.Post, "api/v1/oturum/giris", new GirisIstegi(ePosta, parola, kod, "web"), iptal);
 

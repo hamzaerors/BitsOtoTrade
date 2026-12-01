@@ -47,6 +47,7 @@ public static class Uclar
         acik.MapPost("/kurulum/totp-onay", TotpOnayAsync).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status401Unauthorized);
         acik.MapPost("/oturum/giris", GirisAsync).Produces<Microsoft.AspNetCore.Authentication.BearerToken.AccessTokenResponse>().Produces<HataYaniti>(StatusCodes.Status401Unauthorized);
         acik.MapPost("/oturum/yenile", YenileAsync).Produces<Microsoft.AspNetCore.Authentication.BearerToken.AccessTokenResponse>().Produces(StatusCodes.Status401Unauthorized);
+        v1.MapGet("/oturum/secenekler", (KimlikServisi k) => new OturumSecenekleriYaniti(k.IkiAdimZorunlu)).AllowAnonymous();
 
         // ---- Oturum gerektirenler ----
         var k = v1.MapGroup("").RequireAuthorization();
@@ -58,6 +59,25 @@ public static class Uclar
             if (h.User.Identity?.AuthenticationType == CerezSemasi) await h.SignOutAsync(CerezSemasi);
             return Results.NoContent();
         }).Produces(StatusCodes.Status204NoContent);
+        // Kullanıcının kendi 2FA ayarı (Profil). Zorunluyken kapatma reddedilir.
+        k.MapGet("/profil/iki-adim", async (ClaimsPrincipal p, KimlikDeposu d, KimlikServisi ks, CancellationToken c) =>
+            await d.KullaniciAsync(p.KullaniciId(), c) is { } u ? Results.Ok(new IkiAdimDurumuYaniti(KimlikServisi.IkiAdimAcik(u), ks.IkiAdimZorunlu)) : Results.NotFound())
+            .Produces<IkiAdimDurumuYaniti>().Produces(StatusCodes.Status404NotFound);
+        k.MapPost("/profil/iki-adim/baslat", async (IkiAdimBaslatIstegi istek, ClaimsPrincipal p, KimlikServisi ks, CancellationToken c) =>
+        {
+            try { return Results.Ok(await ks.IkiAdimBaslatAsync(p.KullaniciId(), istek.Parola, c)); }
+            catch (KimlikHatasi e) { return Results.BadRequest(new HataYaniti(e.Message)); }
+        }).RequireRateLimiting(GirisSiniri).Produces<IkiAdimKurulumYaniti>().Produces<HataYaniti>(StatusCodes.Status400BadRequest);
+        k.MapPost("/profil/iki-adim/onayla", async (IkiAdimOnayIstegi istek, ClaimsPrincipal p, KimlikServisi ks, CancellationToken c) =>
+        {
+            try { await ks.IkiAdimOnaylaAsync(p.KullaniciId(), istek.Kod, c); return Results.NoContent(); }
+            catch (KimlikHatasi e) { return Results.BadRequest(new HataYaniti(e.Message)); }
+        }).RequireRateLimiting(GirisSiniri).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest);
+        k.MapPost("/profil/iki-adim/kapat", async (IkiAdimKapatIstegi istek, ClaimsPrincipal p, KimlikServisi ks, CancellationToken c) =>
+        {
+            try { await ks.IkiAdimKapatAsync(p.KullaniciId(), istek.Parola, istek.Kod, c); return Results.NoContent(); }
+            catch (KimlikHatasi e) { return Results.BadRequest(new HataYaniti(e.Message)); }
+        }).RequireRateLimiting(GirisSiniri).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest);
         k.MapGet("/kullanici/ben", async (ClaimsPrincipal p, KimlikDeposu d, CancellationToken c) =>
             await d.KullaniciAsync(p.KullaniciId(), c) is { } u ? Results.Ok(new KullaniciYaniti(u.Id, u.Ad, u.EPosta)) : Results.NotFound()).Produces<KullaniciYaniti>().Produces(StatusCodes.Status404NotFound);
 

@@ -173,6 +173,10 @@ GAP-008'dedir.
 - Gerçek hesap (2. faz) varsayılan kapalı; açılması kullanıcı onayı ister.
 - Aracı kurum, SMTP ve SMS anahtarları şifreli; şifreleme anahtarı veritabanı dışında (`rules/security-rules.md`).
 - Uygulama kısıtlı veritabanı kullanıcısıyla bağlanır; yönetici kullanıcı RLS'yi aşar.
+- İki adımlı doğrulama (K-035): `Guvenlik:IkiAdimZorunlu` (varsayılan true). Geliştirme ayarında false: her kullanıcı Profil'den
+  açar/kapatır (`/profil/iki-adim`, `baslat` parola ister, `onayla` ilk kodu, `kapat` parola + kod; hız sınırlı), açmayan yalnız parolayla
+  girer; API açılışında `Gelistirme:TestKullanicisi` ile test kullanıcısı oluşur. Development dışında false ya da test kullanıcısı ayarı
+  başlangıç denetiminde reddedilir. Herkes için yeniden zorunlu yapma ertelendi (PRJ-0004 T24).
 - Oturumlar (PRJ-0004 T14): her giriş `oturumlar` tablosunda bir satırdır; web çerezi, mobil erişim ve yenileme belirteci oturum
   kimliğini taşır. `Api/Guvenlik/OturumDenetimi.cs` her istekte oturumun iptal edilmediğini denetler (60 sn önbellek; çıkış aynı
   süreçte önbelleği hemen düşürür). Çıkış yalnız o oturumu, `POST /oturum/cikis?tumu=true` (Profil → "Tüm cihazlardan çıkış")

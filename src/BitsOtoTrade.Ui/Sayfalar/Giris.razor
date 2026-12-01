@@ -1,15 +1,25 @@
 @page "/giris"
 @inject OturumDurumu Oturum
 @inject NavigationManager Yonlendirici
+@inject ApiIstemcisi Api
 
 <MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="mt-8">
     <MudPaper Class="pa-6" Elevation="2">
         <MudText Typo="Typo.h5" GutterBottom="true">BitsOtoTrade</MudText>
-        <MudText Typo="Typo.body2" Class="mb-4">E-posta, parola ve doğrulayıcı uygulamanızdaki 6 haneli kodla giriş yapın.</MudText>
+        @if (_ikiAdim)
+        {
+            <MudText Typo="Typo.body2" Class="mb-4">E-posta, parola ve doğrulayıcı uygulamanızdaki 6 haneli kodla giriş yapın.</MudText>
+        }
+        else
+        {
+            <MudText Typo="Typo.body2" Class="mb-2">E-posta ve parolanızla giriş yapın. İki adımlı doğrulamayı Profil'den açtıysanız kodu da girin.</MudText>
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" data-test="iki-adim-kapali">Geliştirme ortamı: iki adımlı doğrulama herkes için zorunlu değil.</MudAlert>
+        }
         <EditForm Model="_model" OnValidSubmit="GirAsync">
             <MudTextField @bind-Value="_model.EPosta" Label="E-posta" InputType="InputType.Email" Required="true" autocomplete="username" data-test="eposta" />
             <MudTextField @bind-Value="_model.Parola" Label="Parola" InputType="InputType.Password" Required="true" autocomplete="current-password" data-test="parola" />
-            <MudTextField @bind-Value="_model.Kod" Label="Doğrulama kodu" MaxLength="6" Required="true" autocomplete="one-time-code" InputMode="InputMode.numeric" data-test="kod" />
+            <MudTextField @bind-Value="_model.Kod" Label="@(_ikiAdim ? "Doğrulama kodu" : "Doğrulama kodu (açtıysanız)")" MaxLength="6" Required="_ikiAdim"
+                          autocomplete="one-time-code" InputMode="InputMode.numeric" data-test="kod" />
             @if (_hata is not null)
             {
                 <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3" data-test="giris-hata">@_hata</MudAlert>
@@ -25,6 +35,14 @@
     private readonly GirisModeli _model = new();
     private string? _hata;
     private bool _bekliyor;
+    private bool _ikiAdim = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Seçenek okunamazsa güvenli taraf: kod alanı görünür kalır.
+        try { _ikiAdim = (await Api.OturumSecenekleriAsync())?.IkiAdimZorunlu ?? true; }
+        catch (Exception e) when (e is ApiHatasi or HttpRequestException) { _ikiAdim = true; }
+    }
 
     private async Task GirAsync()
     {

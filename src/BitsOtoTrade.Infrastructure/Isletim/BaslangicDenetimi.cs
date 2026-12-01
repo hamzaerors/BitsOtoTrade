@@ -48,6 +48,10 @@ public static class BaslangicDenetimi
         if (bilesen == Bilesen.Api)
         {
             Aralik(ayar, "Guvenlik:GirisSiniri", 1, 1000, h);
+            if (!gelistirme && !ayar.GetValue("Guvenlik:IkiAdimZorunlu", true))
+                h.Add("Guvenlik:IkiAdimZorunlu yalnız geliştirme ortamında kapatılabilir.");
+            if (!gelistirme && !string.IsNullOrEmpty(ayar["Gelistirme:TestKullanicisi:EPosta"]))
+                h.Add("Gelistirme:TestKullanicisi yalnız geliştirme ortamında kullanılabilir.");
             if (ayar["Kurulum:Anahtar"] is { Length: > 0 and < 16 })
                 h.Add("Kurulum:Anahtar en az 16 karakter olmalı (rastgele üretin; işiniz bitince silin).");
             foreach (var v in ayar.GetSection("Guvenlik:GuvenilenVekiller").Get<string[]>() ?? [])

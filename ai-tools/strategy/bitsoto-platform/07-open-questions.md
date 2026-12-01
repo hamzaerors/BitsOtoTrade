@@ -58,3 +58,4 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | K-032 | 2026-12-01 | Açık risk tavanı: açık pozisyonların ve bekleyen alımların stopa kadar toplam riski yatırım tutarının %3'ünü aşamaz (risk kuralı eklemesi; mevcut kurallar gevşemez) | Kullanıcı |
 | K-033 | 2026-12-01 | Durdurmada kullanıcı seçer: yeni alımı durdur ve pozisyonları koru, ya da hepsini sat ve durdur | Kullanıcı |
 | K-034 | 2026-12-01 | R-04 sonrası bilinçli yeniden başlatma alımı ertesi gün açar; ekranda ve dokümanda açıkça yazılır. Sektör sınırı ve BIST 100 rejim filtresi şimdilik uygulanmaz | Kullanıcı |
+| K-035 | 2026-12-01 | İki adımlı doğrulama geliştirme tamamlanana kadar herkes için zorunlu değil (yalnız geliştirme ortamı; üretimde kapatılamaz); kullanıcı Profil'den açıp kapatabilir; geliştirmede basit test kullanıcısı. Herkes için yeniden zorunlu yapma ertelendi (PRJ-0004 T24) | Kullanıcı |
