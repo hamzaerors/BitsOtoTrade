@@ -114,6 +114,8 @@ public sealed class BilesenTestleri
         await b.Services.GetRequiredService<OturumDurumu>().YukleAsync();
         var k = b.Render<Pano>();
         k.WaitForAssertion(() => Assert.NotNull(k.Find("[data-test=yapay-bandi]")));
+        // Pano verileri sırayla yüklenir (servis, ortam, filtre, uyarılar, izleme): bant göründüğünde liste henüz gelmemiş olabilir.
+        k.WaitForAssertion(() => Assert.Single(k.FindAll("[data-test=izlenen]")));
         Assert.NotNull(k.Find("[data-test=demo-etiketi]"));
         Assert.Single(k.FindAll("[data-test=izlenen]"));
         Assert.Single(k.FindAll("[data-test=uyari]"));
