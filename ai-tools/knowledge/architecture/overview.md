@@ -156,6 +156,11 @@ GAP-008'dedir.
 - Birim testleri (`tests/BitsOtoTrade.UnitTests`, bUnit dahil) veritabanısız; entegrasyon testleri (`tests/BitsOtoTrade.IntegrationTests`)
   gerçek PostgreSQL ve uygulama kullanıcısıyla (RLS etkin) çalışır. Entegrasyon testleri yalnız adında `test` geçen veritabanını
   kabul eder (`VeriTabaniOrtami.TestVeritabaniOlmali`); canlı `bitsoto` verilirse testler başlamadan durur.
+- API sözleşmesi (PRJ-0004 T20, `tests/BitsOtoTrade.IntegrationTests/Sozlesme/`): OpenAPI belgesinin okunur özeti (uç, yöntem,
+  parametre, gövde, yanıt kodu ve türü; şema alanları) `api-v1.sozlesme.txt` anlık görüntüsüyle karşılaştırılır; fark eklenen/çıkan
+  satırlarla gösterilir, bilinçli değişiklik `BITSOTO_SOZLESME_GUNCELLE=1` ile güncellenir ve diff incelemede görünür. Ayrıca web ve
+  mobilin ortak `ApiIstemcisi`'nin her metodu yansımayla çağrılır; gönderdiği yöntem ve yolun sunucuda tanımlı olduğu denetlenir.
+  Bütün uçlar yanıt türünü ve hata kodlarını (`.Produces`) bildirir; mobil istemci üretimi için de kullanılabilir.
 - Test veritabanı sıfırdan: `ops/ci/test-veritabani-kur.sh` (Linux/CI) ya da `ops/ci/test-veritabani-kur.ps1` (Windows); roller,
   veritabanı, şema yetkileri ve migration'lar. Sıfırdan kurulum, varsayılan yetkiye dayanan migration kalmadığını da kanıtlar.
 - CI (`.github/workflows/ci.yml`, `gelistirme` ve `main` gönderimleri ile PR'lar): kırmızı çizgi taraması, ai-tools ve bilgi tabanı
