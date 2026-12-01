@@ -142,6 +142,15 @@ başlığının en sağ girdisinden alır; böylece giriş hız sınırı istemc
 `vt-veri`, `api-anahtarlar` (Data Protection anahtarları; Linux'ta DPAPI yok, birim düzeyinde korunur), `loglar`. CI her gönderimde
 imajları derler ve compose dosyasını doğrular.
 
+## Yedek ve kurtarma (PRJ-0004 T18)
+
+Rehber: `ops/yedek/KURTARMA.md`. Gece mantıksal yedek (`yedekle.ps1`, RPO 24 saat) ve önerilen zamana dönüş: WAL arşivi
+(`wal-arsivi-ac.ps1`, `archive_timeout` 300 sn) + haftalık doğrulanmış temel yedek (`temel-yedek-al.ps1`) ile RPO 5 dakika; RTO hedefi
+1 saat. `kurtarma-tatbikati.ps1` canlıya ve arşive dokunmadan geçici bir sunucuda istenen ana kurtarır, sayımları, RLS'i ve hedef sonrası
+kayıt olmamasını denetler, süreyi ölçer. Yedekler tümüyle yönetici (`postgres`) bağlantısıyla alınır; uygulamaya RLS'yi aşan yetki
+verilmez. Data Protection anahtar klasörü de yedeklenir (2FA anahtarları onunla şifrelidir); başka makineye taşımada DPAPI sınırı
+GAP-008'dedir.
+
 ## Test ve sürekli entegrasyon (PRJ-0004 T15)
 
 - Birim testleri (`tests/BitsOtoTrade.UnitTests`, bUnit dahil) veritabanısız; entegrasyon testleri (`tests/BitsOtoTrade.IntegrationTests`)

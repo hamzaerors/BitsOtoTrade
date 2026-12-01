@@ -23,3 +23,4 @@ Kapanan boşluk ilgili bilgi sayfasına taşınır ve buradan silinir.
 | GAP-005 | Aracı kurumun veri ve emir API davranışı (gerçek zamanlı/gecikmeli, düzeltilmiş fiyat, tedbir bilgisi, kısmi gerçekleşme, bekleyen stop, hız sınırı) | Doğrulama İhtiyacı | G-13–G-15, G-18 | Q-001 | Seçilen kurumun belgesinden |
 | GAP-006 | Komisyon oranı ve kayma payı gerçek değeri | Gap | R-08 | Q-001 | Aracı kurum tarifesi ve Demo ölçümü |
 | GAP-007 | Mum kapanışında kontrol nedeniyle kayıp sınırı ve koruma çizgisinden sarkma miktarı | Doğrulama İhtiyacı | R-03–R-05 | — | Demo ölçümü; uçtan uca testte raporlanır |
+| GAP-008 | Makine kaybında 2FA geri dönüşü: Data Protection anahtarları Windows DPAPI ile kullanıcıya/makineye bağlı; başka makinede çözülemez ve 2FA yeniden kurma aracı yok (PRJ-0004 T18) | Gap | G-17 | — | Karar: sertifikayla koruma (`ProtectKeysWithCertificate`) ya da sistem sahibi için 2FA sıfırlama aracı; ayrı onaylı iş |
