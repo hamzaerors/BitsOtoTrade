@@ -107,6 +107,8 @@ flowchart LR
 - Tarayıcı bildirimi: açınca tarayıcı izin ister, abonelik kaydedilir; sunucuda bildirim anahtarı yoksa pasif.
 - E-posta aç/kapat. SMS sağlayıcı seçilene kadar pasif (Q-012).
 - Demo hesabın alım-satım olayları yalnız ekranda gösterilir (G-11).
+- **Oturumlar**: üst menüdeki çıkış yalnız bu cihazı kapatır; "Tüm cihazlardan çıkış" bütün oturumları iptal eder ve giriş ekranına
+  döner (PRJ-0004 T14).
 
 ## 7. Ayarlar · `Sayfalar/Ayarlar.razor` (P2-5, PRJ-0004 T11)
 

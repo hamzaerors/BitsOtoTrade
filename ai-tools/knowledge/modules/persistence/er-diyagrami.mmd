@@ -3,6 +3,7 @@ erDiagram
     kullanicilar ||--o{ bildirim_tercihleri : "kanal tercihi"
     kullanicilar ||--o{ tarayici_abonelikleri : "push aboneliği"
     kullanicilar ||--o{ bildirim_kuyrugu : "alıcı"
+    kullanicilar ||--o{ oturumlar : "giriş"
     kullanicilar ||--o{ kullanici_ayarlari : "ayar"
     kullanicilar ||--o{ kullanici_ayar_gecmisi : "ayar değişikliği"
     uyarilar ||--o{ bildirim_kuyrugu : "gönderilen uyarı"
@@ -59,6 +60,14 @@ erDiagram
         jsonb eski_deger
         jsonb yeni_deger
         timestamptz zaman
+    }
+    oturumlar {
+        uuid id PK
+        uuid kullanici_id FK
+        varchar istemci
+        timestamptz olusturma
+        timestamptz son_yenileme
+        timestamptz iptal
     }
     kullanici_ayarlari {
         uuid kullanici_id PK,FK

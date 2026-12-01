@@ -28,6 +28,7 @@ erDiagram
     kullanicilar ||--o{ bildirim_tercihleri : "kanal tercihi"
     kullanicilar ||--o{ tarayici_abonelikleri : "push aboneliği"
     kullanicilar ||--o{ bildirim_kuyrugu : "alıcı"
+    kullanicilar ||--o{ oturumlar : "giriş"
     kullanicilar ||--o{ kullanici_ayarlari : "ayar"
     kullanicilar ||--o{ kullanici_ayar_gecmisi : "ayar değişikliği"
     uyarilar ||--o{ bildirim_kuyrugu : "gönderilen uyarı"
@@ -84,6 +85,14 @@ erDiagram
         jsonb eski_deger
         jsonb yeni_deger
         timestamptz zaman
+    }
+    oturumlar {
+        uuid id PK
+        uuid kullanici_id FK
+        varchar istemci
+        timestamptz olusturma
+        timestamptz son_yenileme
+        timestamptz iptal
     }
     kullanici_ayarlari {
         uuid kullanici_id PK,FK
@@ -268,6 +277,7 @@ erDiagram
 
 | Tablo | Anahtar | Ne tutar |
 |---|---|---|
+| `oturumlar` | `id` (uuid) | Her giriş bir oturum: istemci (web/mobil), oluşturma, son yenileme, iptal zamanı. Çerez ve belirteçler bu kimliği taşır; iptal edilmiş oturum kabul edilmez. 30 günden eski satırlar yeni girişte silinir (PRJ-0004 T14) |
 | `kullanici_ayarlari`, `kullanici_ayar_gecmisi` | (`kullanici_id`, `anahtar`); `id` | Hesaptan bağımsız kullanıcı ayarı (jsonb; şimdilik `uyari-filtresi`) ve değişiklik geçmişi (`Depolar/KullaniciAyarDeposu.cs`) |
 
 ### Hesaba ait (hesap kapsamı, RLS)
@@ -314,14 +324,14 @@ Ayrıca `uyarilar` ekleme tetikleyicisi `uyari_bildir`, `pg_notify('yeni_uyari',
 
 Her bağlantı açılışında kapsam oturum ayarı olarak yazılır (`Veri/KapsamKesicisi.cs`, parametreli): `app.hesap_kapsami` (hesap kimlikleri),
 `app.kullanici_kapsami`, `app.giris_kapsami` (yalnız girişte e-posta). Politikalar bu değerleri `hesap_kapsami()`, `kullanici_kapsami()`,
-`giris_kapsami()` fonksiyonlarıyla okur. Kullanıcıya ve hesaba ait 16 tabloda ENABLE + FORCE RLS var (tablo sahibi dahil). `AyarApiTestleri.Hesap_ve_kullanici_tablolarinin_hepsinde_rls_zorunlu`
+`giris_kapsami()` fonksiyonlarıyla okur. Kullanıcıya ve hesaba ait 17 tabloda ENABLE + FORCE RLS var (tablo sahibi dahil). `AyarApiTestleri.Hesap_ve_kullanici_tablolarinin_hepsinde_rls_zorunlu`
 `hesap_id` ya da `kullanici_id` sütunu olan her tabloyu denetler; tek istisna aşağıdaki keşif tablolarıdır (yalnız okunur).
 
 | Politika | Tablolar | Koşul |
 |---|---|---|
 | `hesap_kapsami` | izleme_listesi, ayarlar, ayar_gecmisi, demo_oturumlari, islem_durumlari, islemler, risk_olaylari, para_hareketleri, gunluk_sonuclar | `hesap_id = ANY (hesap_kapsami())` |
 | `hesap_kapsami` | hesaplar | `id = ANY (hesap_kapsami()) OR kullanici_id = kullanici_kapsami()` |
-| `kullanici_kapsami` | bildirim_tercihleri, tarayici_abonelikleri, bildirim_kuyrugu, kullanici_ayarlari, kullanici_ayar_gecmisi | `kullanici_id = kullanici_kapsami()` |
+| `kullanici_kapsami` | bildirim_tercihleri, tarayici_abonelikleri, bildirim_kuyrugu, kullanici_ayarlari, kullanici_ayar_gecmisi, oturumlar | `kullanici_id = kullanici_kapsami()` |
 | `kullanici_kapsami` | kullanicilar | `id = kullanici_kapsami() OR e_posta = giris_kapsami()` |
 
 Roller (`Veri/Kurulum/roller.sql`): `bitsoto_sahip` tabloların sahibi, migration uygular; `bitsoto_uygulama` API, Worker ve testlerin

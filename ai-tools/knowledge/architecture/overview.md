@@ -129,3 +129,8 @@ Rapor kullanıcının izlediği paylarla sınırlıdır (`GET /api/v1/rapor/uyar
 - Gerçek hesap (2. faz) varsayılan kapalı; açılması kullanıcı onayı ister.
 - Aracı kurum, SMTP ve SMS anahtarları şifreli; şifreleme anahtarı veritabanı dışında (`rules/security-rules.md`).
 - Uygulama kısıtlı veritabanı kullanıcısıyla bağlanır; yönetici kullanıcı RLS'yi aşar.
+- Oturumlar (PRJ-0004 T14): her giriş `oturumlar` tablosunda bir satırdır; web çerezi, mobil erişim ve yenileme belirteci oturum
+  kimliğini taşır. `Api/Guvenlik/OturumDenetimi.cs` her istekte oturumun iptal edilmediğini denetler (60 sn önbellek; çıkış aynı
+  süreçte önbelleği hemen düşürür). Çıkış yalnız o oturumu, `POST /oturum/cikis?tumu=true` (Profil → "Tüm cihazlardan çıkış")
+  bütün oturumları kapatır; iptal edilen oturumun eski çerezi, erişim ve yenileme belirteci 401 alır. Oturum kimliği taşımayan eski
+  belirteç reddedilir. Açık SignalR bağlantısı iptalden sonra kapanana kadar sürer. Development dışında çerez yalnız HTTPS ile gider.
