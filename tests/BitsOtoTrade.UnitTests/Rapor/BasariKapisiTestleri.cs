@@ -75,4 +75,24 @@ public sealed class BasariKapisiTestleri
         var saatlik = Enumerable.Range(0, 300).Select(_ => U(2m, dilim: ZamanDilimi.BirSaat)).ToList();
         Assert.Equal("0", BasariKapisi.Hesapla(saatlik, gunler, Risk).Kriterler.Single(k => k.Kod == "uyari-sayisi").Deger); // yalnız 5 dk sayılır
     }
+
+    [Fact]
+    public void Islemler_ortalama_maliyetle_eslesir_performans_hesaplanir()
+    {
+        var t = new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero);
+        Gerceklesme G(string s, IslemYonu y, long adet, decimal fiyat, decimal kom, int dk) => new(Guid.NewGuid(), new Sembol(s), y, adet, fiyat, kom, t.AddMinutes(dk), "x", null);
+        var liste = new[]
+        {
+            G("THYAO", IslemYonu.Al, 100, 10m, 1m, 0), G("THYAO", IslemYonu.Al, 100, 12m, 1m, 5),
+            G("THYAO", IslemYonu.Sat, 200, 11m, 2m, 10),          // maliyet 2.202 → 11,01; 2.200 − 2 − 2.202 = −4
+            G("GARAN", IslemYonu.Al, 50, 20m, 0.5m, 15), G("GARAN", IslemYonu.Sat, 50, 22m, 0.5m, 20),   // +99
+            G("ASELS", IslemYonu.Al, 10, 5m, 0m, 25),            // açık: kapanmış sayılmaz
+        };
+        var kapanan = Performans.Eslestir(liste);
+        Assert.Equal([("THYAO", -4m), ("GARAN", 99m)], kapanan.Select(k => (k.Sembol.Kod, k.KarZarar)));
+        var p = Performans.Hesapla(100_000m, [new GunlukSonuc(Gun, 100_000m, 100_095m, 100_200m, 99_900m, 100_200m)], liste);
+        Assert.Equal((2, 0.5m, 24.75m), (p.IslemSayisi, p.KazanmaOrani!.Value, p.KarFaktoru!.Value));
+        Assert.Equal((99m, -4m, 5m), (p.OrtalamaKazanc, p.OrtalamaKayip, p.ToplamKomisyon));
+        Assert.Equal(0.00095m, p.ToplamGetiri);
+    }
 }

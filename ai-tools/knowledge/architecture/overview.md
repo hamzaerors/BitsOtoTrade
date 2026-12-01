@@ -87,6 +87,14 @@ hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden b
   fiyattan dondurur. R-04 sonrası bilinçli yeniden başlatma alımı ertesi işlem günü açar (K-034).
 - Süre: son kullanıcıda 7 takvim günü, sistem sahibinde sınırsız (`kullanicilar.sistem_sahibi`, kurulumda verilir).
 
+## Geriye dönük test (PRJ-0004 T08, G-18)
+
+`Adapters.Simulation/GeriTest/GeriTestMotoru` canlıdakiyle aynı `AnalizDongusu`, `DemoServisi`, `IslemMotoru`, `SanalAraciKurum` ve
+`UyariSonucServisi`'ni bellekteki depolarla çalıştırır: veritabanına ve ortak uyarı tablosuna geçmiş tarihli kayıt yazılmaz. Sıra durumu
+testin saatine göre verilir. Sonuç dönem başına (ayrım tarihiyle örneklem içi/dışı) performans (`Application/Rapor/Performans`),
+başarı kapısı (`Application/Rapor/BasariKapisi`, K-031) ve uyarı başarısıdır. Komut: Worker `geri-test`. Aynı mumlar CSV'den okununca
+yapay veriyle birebir aynı işlemleri ürettiği testle doğrulandı.
+
 ## Uyarı başarısı (T17, G-19)
 
 `uyarilar` tablosundaki `sonuc_*` sütunları, uyarıdan sonra fiyatın önce ilk hedefe mi stopa mı ulaştığını bir kez yazar

@@ -91,6 +91,20 @@ ulaşmadıysa süre dolunca (5 dk: gün sonu, 1 saat: 40 mum, günlük: 20 mum) 
 Rapor: panelde "Uyarı başarısı" (`GET /api/v1/rapor/uyari-basarisi?gun=30`); hisse, dilim, tetik, puan aralığı ve yön bazında isabet, ortalama getiri, beklenen değer.
 Yapay veriyle üretilen sonuçlar strateji başarısını göstermez.
 
+## Geriye dönük test (G-18)
+Canlıdakiyle aynı analiz ve işlem motoruyla geçmiş veride gün gün oynatma; veritabanı kullanmaz, sonuç klasöre yazılır
+(`rapor.md`: dönem başına performans, başarı kapısı K-031, uyarı başarısı, kayıp sınırı olayları; `islemler.csv`).
+
+```powershell
+dotnet run --project src\BitsOtoTrade.Worker -- geri-test --paylar THYAO,GARAN --baslangic 2026-09-01 --bitis 2026-11-27 `
+    --ayrim 2026-11-01 --tutar 100000 --csv gecmis.csv --cikti geri-test-sonuc
+```
+
+- `--ayrim`: bu tarihten önceki dönem örneklem içi (ayar), sonrası örneklem dışı (doğrulama); iki dönem ayrı raporlanır.
+- `--csv`: CSV içe aktarma biçimi (bkz. `CsvIceAktarici`); ısınma için başlangıçtan önce en az 250 işlem günü günlük ve ~33 işlem günü
+  5 dakikalık mum içermeli. CSV'de pazar ve tedbir bilgisi olmadığı için Yıldız Pazar ve tedbirsiz varsayılır (raporda yazar).
+- `--csv` verilmezse yapay veri kullanılır: yalnız yazılım denemesidir, strateji başarısını göstermez.
+
 ## Bakım ve yedek
 - **Log:** Worker ve API, yapılandırılmış logu (JSON satır) günlük dosyaya yazar: `loglar/bitsoto-<servis>-yyyyMMdd.log`, 90 gün saklanır
   (`Gunluk:Klasor`, `Gunluk:SaklamaGun`).

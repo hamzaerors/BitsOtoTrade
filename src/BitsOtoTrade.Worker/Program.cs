@@ -28,6 +28,15 @@ if (args.Contains("vapid-uret"))
 
 var builder = Host.CreateApplicationBuilder(args);
 
+// Geriye dönük test (G-18): veritabanı gerekmez; sonuç klasöre yazılır.
+if (args.Contains("geri-test"))
+{
+    var takvimAyari = new SeansTakvimi(builder.Configuration.GetSection("Seans:Tatiller").Get<DateOnly[]>() ?? [],
+        builder.Configuration.GetSection("Seans:YarimGunler").Get<DateOnly[]>() ?? []);
+    Environment.ExitCode = await GeriTestKomutu.CalistirAsync(args, takvimAyari);
+    return;
+}
+
 // Bağlantı dizesi user-secrets (geliştirme) ya da ortam değişkeni ConnectionStrings__BitsOto ile verilir; repoda yok.
 var baglanti = builder.Configuration.GetConnectionString("BitsOto")
     ?? throw new InvalidOperationException("ConnectionStrings:BitsOto tanımlı değil (dotnet user-secrets set \"ConnectionStrings:BitsOto\" \"...\").");
