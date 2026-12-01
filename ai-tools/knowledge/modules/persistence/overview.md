@@ -327,7 +327,8 @@ Roller (`Veri/Kurulum/roller.sql`): `bitsoto_sahip` tabloların sahibi, migratio
 bağlandığı kısıtlı kullanıcı. İkisi de süper kullanıcı değil, ikisinde de BYPASSRLS yok. Tablolara varsayılan yetki verilmez; her
 migration kendi tablosuna yetkiyi açıkça verir (en az yetki, `UygulamaYetkileriDaralt`): keşif ve sayaç tabloları (`izlenen_paylar`,
 `bildirim_abonelikleri`, `aktif_demolar`) uygulamaya yalnız okunur, yalnız `SECURITY DEFINER` tetikleyiciler yazar; ayar geçmişleri
-(`ayar_gecmisi`, `kullanici_ayar_gecmisi`) yalnız eklenir ve okunur (değiştirilemez, silinemez). Tam yedek RLS'yi aşan `postgres` yöneticisiyle
+(`ayar_gecmisi`, `kullanici_ayar_gecmisi`) yalnız eklenir ve okunur (değiştirilemez, silinemez). Migration geçmişi (`__ef_gecmisi`)
+uygulamaya yalnız okunur: hazırlık denetimi bekleyen migration'ı görür (`SemaSurumuOkuma`); migration'ı yalnız sahip uygular. Tam yedek RLS'yi aşan `postgres` yöneticisiyle
 uygulama dışında alınır (`ops/yedek/`).
 
 ## Bölümleme ve saklama

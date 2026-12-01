@@ -101,6 +101,23 @@ yapay veriyle birebir aynı işlemleri ürettiği testle doğrulandı.
 (`Analysis/Uyarilar/UyariSonucu`, `Application/Analiz/UyariSonucServisi`; arka plan servisi başlangıçta ve gün sonunda çalıştırır).
 Rapor kullanıcının izlediği paylarla sınırlıdır (`GET /api/v1/rapor/uyari-basarisi`).
 
+## İşletim: sürüm, sağlık, başlangıç denetimi (PRJ-0004 T12)
+
+- **Sürüm**: tüm projeler `Directory.Build.props` içindeki tek sürümle ve derleme anındaki git commit kısaltmasıyla derlenir
+  (`0.4.0+<commit>`; `Infrastructure/Isletim/Saglik.cs` `UygulamaSurumu`). API ve Worker başlarken sürümü loga yazar.
+- **Sağlık uçları** (anonim; yanıtta bağlantı dizesi, sunucu adı ya da kullanıcı verisi yok):
+  `GET /api/v1/saglik/canli` süreç ayakta mı (her zaman 200, sürüm ve başlangıç zamanı);
+  `GET /api/v1/saglik/hazir` veritabanı bağlantısı, bekleyen migration ve saat sapmasını denetler (`HazirlikDenetimi`): hepsi iyi
+  "hazir", uyarı varsa "uyari" (200), hata varsa "hazir-degil" (503). Eski `GET /api/v1/saglik` geriye uyum için durur.
+- **Saat sapması**: uygulama saati veritabanının `clock_timestamp()` değeriyle karşılaştırılır (bağlantı önceden açılır, sorgu süresinin
+  yarısı düşülür). 5 sn üstü uyarı, 60 sn üstü hata (`SaatSapmasi`). Gecikmiş mum kararı (5 dk) saate bağlı olduğu için önemlidir.
+- **Başlangıç ayar doğrulaması** (`Infrastructure/Isletim/BaslangicDenetimi.cs`): API ve Worker hatalı ayarla açılmaz; bütün hatalar
+  tek listede, değer yazılmadan söylenir. Denetlenenler: bağlantı dizesi (Worker'da ve üretimde API'de zorunlu; `bitsoto_sahip` ya da
+  `postgres` kullanıcısıyla bağlantı reddedilir), bilinen veri kaynağı, tatil tarihleri `yyyy-MM-dd`, sayısal aralıklar, CORS kökenleri,
+  kurulum anahtarının uzunluğu, SMTP portu ve gönderen adresi, VAPID iletişim biçimi.
+- **Worker başlangıcı**: veritabanına ulaşamazsa ya da uygulanmamış migration varsa başlamaz (hizmet yöneticisi yeniden dener); saat
+  sapması işlemi durdurmaz, loga uyarı/hata yazılır.
+
 ## Güvenlik sınırları
 
 - Gerçek hesap (2. faz) varsayılan kapalı; açılması kullanıcı onayı ister.
