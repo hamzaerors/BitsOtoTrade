@@ -49,6 +49,12 @@ public sealed record RiskAyarlari
     /// <summary>Piyasa kuralı: son 20 günün ortalama günlük işlem tutarı bunun altındaysa otomatik alım yok.</summary>
     public decimal LikiditeEsigi { get; init; } = 25_000_000m;
 
+    /// <summary>
+    /// K-032: açık pozisyonların (adet × (maliyet − stop), başaşa çekilmişse 0) ve bekleyen alımların (adet × (limit − stop))
+    /// toplam riski yatırım tutarının bu oranını aşamaz. 4 × %1 = %4'e çıkabilen eşzamanlı riski günlük %5 sınırından uzak tutar.
+    /// </summary>
+    public decimal AcikRiskTavani { get; init; } = 0.03m;
+
     /// <summary>R-10: giriş ile stop arası en fazla bu oran. Alım limit fiyatından ölçülür (dolum limitten yüksek olamaz).</summary>
     public decimal StopEnCok { get; init; } = 0.03m;
 

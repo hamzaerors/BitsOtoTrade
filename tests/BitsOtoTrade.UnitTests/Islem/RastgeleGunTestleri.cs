@@ -39,6 +39,7 @@ public sealed class RastgeleGunTestleri
                     Assert.All(s.Durum.Pozisyonlar.Values, x => Assert.True(x.Adet > 0, "R-07: açığa satış yok"));
                     var maliyet = s.Durum.Pozisyonlar.Values.Sum(x => x.Adet * x.OrtalamaMaliyet);
                     Assert.True(maliyet <= s.Durum.YatirimTutari, "R-12: açık pozisyon toplamı yatırım tutarını aşmaz");
+                    Assert.True(IslemMotoru.AcikRisk(s.Durum) <= s.Ayar.AcikRiskTavani * s.Durum.YatirimTutari, "K-032: açık risk %3'ü aşmaz");
                 }
             }
             Assert.False(kapandiktanSonraAlim, "gün kapandıktan sonra alım emri verildi");

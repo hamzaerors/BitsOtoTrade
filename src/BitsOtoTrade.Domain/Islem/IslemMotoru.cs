@@ -212,6 +212,11 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         var gunlukPay = d.Deger(_a) - d.GunBasiTutari * (1 - _a.GunlukKayipSiniri);
         var adetBasiKayip = riskBasina + limitFiyat * 2 * (_a.Komisyon + _a.Kayma);
         adet = Math.Min(adet, (long)Math.Floor(Math.Max(0, gunlukPay) / adetBasiKayip));
+        // K-032: açık risk tavanı. Tavana sığmayan alım küçültülür; hiç yer yoksa gerekçeyle reddedilir.
+        var kalanRisk = _a.AcikRiskTavani * d.YatirimTutari - AcikRisk(d);
+        if (kalanRisk < riskBasina)
+            return (null, M($"açık risk tavanı %{_a.AcikRiskTavani * 100:0.##} dolu (açık risk {AcikRisk(d):N2} ₺; K-032)"));
+        adet = Math.Min(adet, (long)Math.Floor(kalanRisk / riskBasina));
         // R-12: açık pozisyonların toplamı (maliyet ile son fiyatın büyüğü) yatırım tutarını aşamaz; nakit yetmeli (komisyon dahil).
         var acikToplam = d.Pozisyonlar.Values.Sum(p => p.Adet * Math.Max(p.OrtalamaMaliyet, p.SonFiyat)) + d.Bekleyenler.Where(e => e.Yon == IslemYonu.Al).Sum(e => e.Adet * e.LimitFiyat!.Value);
         var kalanSinir = d.YatirimTutari - acikToplam;
@@ -328,6 +333,11 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
             if (p.Adet - bekleyen > 0) emirler.Add(SatisEmri(d, olaylar, p.Sembol, p.Adet - bekleyen, an, neden));
         }
     }
+
+    /// <summary>Stopa kadar açık risk (K-032): pozisyonlarda adet × (maliyet − stop), en az 0; bekleyen alımlarda adet × (limit − stop).</summary>
+    public static decimal AcikRisk(HesapDurumu d) =>
+        d.Pozisyonlar.Values.Sum(p => p.Adet * Math.Max(0, p.OrtalamaMaliyet - p.Stop))
+        + d.Bekleyenler.Where(e => e.Yon == IslemYonu.Al).Sum(e => e.Adet * Math.Max(0, e.LimitFiyat!.Value - e.Stop));
 
     private static bool SatisBekliyor(HesapDurumu d, Sembol s) => d.Bekleyenler.Any(e => e.Sembol == s && e.Yon == IslemYonu.Sat);
 

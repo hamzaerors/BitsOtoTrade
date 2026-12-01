@@ -334,6 +334,43 @@ public sealed class RiskKurallariTestleri
         Assert.Equal(98.5m, Assert.Single(dar.Emirler).Stop);
     }
 
+    // ---- K-032 açık risk tavanı ----
+
+    [Fact]
+    public void K032_acik_risk_yuzde_3_doluysa_alim_reddedilir()
+    {
+        var s = new IslemSenaryosu { AlimOrani = 0.2m };
+        foreach (var k in new[] { "ASELS", "BIMAS", "KCHOL" }) s.PozisyonKur(new Sembol(k), 1000, 10m, 9m); // her biri 1.000 ₺ = %1
+        Assert.Equal(3_000m, IslemMotoru.AcikRisk(s.Durum));
+        s.Mum(10, 15, 100m, IslemYonu.Al, stop: 98m);
+        Assert.Empty(s.Emirler);
+        Assert.Contains("açık risk tavanı", s.Ret);
+    }
+
+    [Fact]
+    public void K032_tavana_sigmayan_alim_kuculur()
+    {
+        var s = new IslemSenaryosu { AlimOrani = 1m };
+        s.PozisyonKur(new Sembol("ASELS"), 1000, 10m, 9m);       // %1
+        s.PozisyonKur(new Sembol("BIMAS"), 1500, 10m, 9m);       // %1,5 → kalan 500 ₺
+        s.Mum(10, 15, 100m, IslemYonu.Al, stop: 98m);
+        var e = Assert.Single(s.Emirler);
+        Assert.Equal((long)Math.Floor(500m / (100.2m - 98m)), e.Adet);   // 227 (risk sınırı 454 olurdu)
+        Assert.True(IslemMotoru.AcikRisk(s.Durum) <= 3_000m);
+    }
+
+    [Fact]
+    public void K032_basabasa_cekilen_pozisyon_ve_bekleyen_alim_dogru_sayilir()
+    {
+        var s = new IslemSenaryosu { AlimOrani = 0.2m };
+        foreach (var k in new[] { "ASELS", "BIMAS", "KCHOL" }) s.PozisyonKur(new Sembol(k), 1000, 10m, 9m);
+        s.Durum.Pozisyonlar[new Sembol("KCHOL")].Stop = 10m;      // başaş: riski 0
+        Assert.Equal(2_000m, IslemMotoru.AcikRisk(s.Durum));
+        s.Mum(10, 15, 100m, IslemYonu.Al, stop: 98m);
+        var e = Assert.Single(s.Emirler);                          // yer açıldı
+        Assert.Equal(2_000m + e.Adet * (e.LimitFiyat!.Value - e.Stop), IslemMotoru.AcikRisk(s.Durum)); // bekleyen alım da sayılır
+    }
+
     // ---- R-12 / R-13 ----
 
     [Fact]
@@ -351,7 +388,7 @@ public sealed class RiskKurallariTestleri
     public void R12_acik_pozisyon_toplami_yatirim_tutarini_asamaz()
     {
         var s = new IslemSenaryosu { AlimOrani = 1m };
-        s.PozisyonKur(Garan, 990, 100m, 95m);                   // 99.000 açık
+        s.PozisyonKur(Garan, 990, 100m, 99.5m);                 // 99.000 açık; stop yakın: açık risk %0,5 (K-032'ye takılmaz)
         s.Mum(10, 15, 100m, IslemYonu.Al, stop: 99.5m);
         var e = Assert.Single(s.Emirler);
         Assert.True(99_000m + e.Adet * e.LimitFiyat!.Value <= 100_000m);
