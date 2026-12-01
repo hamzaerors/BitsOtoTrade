@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <PropertyGroup>
+    <!-- user-secrets (bağlantı dizesi, kurulum anahtarı) için sabit kimlik; değeri sır değildir. -->
+    <UserSecretsId>bitsoto-api-4c1e8a72-5d3b-4f60-9a2e-7b8d1c0f9e35</UserSecretsId>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\BitsOtoTrade.Application\BitsOtoTrade.Application.csproj" />
     <ProjectReference Include="..\BitsOtoTrade.Infrastructure\BitsOtoTrade.Infrastructure.csproj" />

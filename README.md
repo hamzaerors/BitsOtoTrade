@@ -48,7 +48,6 @@ Bağlantı dizesi ve kurulum anahtarı user-secrets'ta tutulur (repoda yok):
 
 ```powershell
 dotnet user-secrets --project src\BitsOtoTrade.Worker set "ConnectionStrings:BitsOto" "Host=localhost;Database=bitsoto;Username=bitsoto_uygulama;Password=<uygulama şifresi>"
-dotnet user-secrets --project src\BitsOtoTrade.Api init
 dotnet user-secrets --project src\BitsOtoTrade.Api set "ConnectionStrings:BitsOto" "Host=localhost;Database=bitsoto;Username=bitsoto_uygulama;Password=<uygulama şifresi>"
 dotnet user-secrets --project src\BitsOtoTrade.Api set "Kurulum:Anahtar" "<yalnız ilk kullanıcıyı açmak için rastgele bir anahtar>"
 dotnet run --project src\BitsOtoTrade.Worker
