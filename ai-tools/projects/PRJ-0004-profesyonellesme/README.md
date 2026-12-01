@@ -3,9 +3,10 @@
 ## Proje Hafızası
 - ID: `PRJ-0004` | Ana Task: `DEV-0002` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `development`
 - Created / Updated: `2026-12-01` / `2026-12-01`. Owner: `project-planner`
-- İlerleme: `Tasks: 5/21`
+- İlerleme: `Tasks: 6/21`
 - 2026-12-01: Plan yazıldı. Kaynak: ikinci kod incelemesi ve `ai-tools/.temp/analysis/profesyonellik-onerileri.md` (analiz dokümanı incelemesi).
 - 2026-12-01 (kullanıcı): "Önerileri uygula." Kararlar K-031–K-034 (aşağıda). Sektör sınırı ve BIST 100 rejim filtresi seçilmedi.
+- 2026-12-01 (kullanıcı, PRJ-0004 sürerken): Bu iş bitince (1) mobil ve web tarafının paralel ilerleyip ilerlemediği gösterilecek; (2) veri sağlayıcı olarak aracı kurum Matriks MQTT market dokümanına (analistdocs.matriksdata.com/mqtt/market) göre ayarlanacak, ileride farklı aracı kurumlar eklenebilecek, mobil ve web altyapısı buna göre kurulacak; API anahtarları sonra verilecek. Ayrı proje (PRJ-0005) olarak planlanacak.
 
 ## Hedef
 Uygulamayı gerçek paraya hazırlık düzeyine taşımak: açık inceleme bulgularını kapatmak, 1. faz başarısını sayıyla ölçmek, gerçek veri gelince
@@ -47,7 +48,7 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 | T03 | Analiz düzeltmeleri: formasyon taraması tek sefer; uyarı stopu en çok %3 (yuvarlama içe); kod yorumlarında G-10 | - | Puanlayıcı ve stop testleri; analiz sonuçları değişmez | Düşük | [x] | [ ] | [x] | [x] |
 | T04 | Açık risk tavanı %3 (K-032) | - | Geçer/reddeder ve küçültme testleri; başaşa çekilen pozisyonun riski 0 | Orta | [x] | [ ] | [x] | [x] |
 | T05 | Durdurma seçenekleri (K-033) ve R-04 açıklaması (K-034) | - | Koru: stop ve gün sonu çalışır, alım yok; sat: sonraki mumda satış, sonra biter | Orta | [x] | [ ] | [x] | [x] |
-| T06 | Günlük sonuçlar (gün başı, gün sonu, zirve, en düşük) ve sınır sarkması ölçümü (GAP-007) | T04 | Gün sonu kaydı; sarkma olayda sayıyla | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T06 | Günlük sonuçlar (gün başı, gün sonu, zirve, en düşük) ve sınır sarkması ölçümü (GAP-007) | T04 | Gün sonu kaydı; sarkma olayda sayıyla | Düşük | [x] | [ ] | [x] | [x] |
 | T07 | 1. faz başarı kapısı (K-031): maliyet sonrası R, güven aralığı, 20 günlük en büyük düşüş, ihlal; rapor ekranında geçti/geçmedi | T06 | Bilinen dizilerle hesap testleri | Orta | [ ] | [ ] | [ ] | [ ] |
 | T08 | Geriye dönük test (G-18): Worker komutu, bellekte aynı motor, CSV/yapay veri, maliyet dahil, örneklem içi/dışı ayrı rapor | T07 | Yapay veriyle uçtan uca koşu; aynı girdide aynı sonuç | Orta | [ ] | [ ] | [ ] | [ ] |
 | T09 | Performans panosu (sermaye eğrisi, en büyük düşüş, kazanma oranı, kâr faktörü, ortalama kazanç/kayıp) ve CSV dışa aktarma | T06 | Hesap testleri; ekran testi | Düşük | [ ] | [ ] | [ ] | [ ] |
@@ -77,3 +78,4 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 - 2026-12-01: T03 tamam: Formasyon taraması mum başına bir kez (puanlayıcıya hazır sonuç verilir; aynı sonucu verdiği testli); uyarı stopu dışa yuvarlama %3'ü aşarsa içe yuvarlanır (10,01'de 9,71; altı fiyat bandında en çok %3 testli); kod yorumlarında Demo süresi G-10. Not: 50 hisse paket süresi bu turda test veritabanında 87 çalışan Demo oturumuyla ölçüldüğü için öncekiyle karşılaştırılamadı (T15 ayrı test veritabanı). Testler: birim 318, entegrasyon 52. Kullanıcıda doğrulama bekliyor.
 - 2026-12-01: T04 tamam: Açık risk tavanı (K-032): açık pozisyonların adet × (maliyet − stop) (başaşta 0) ve bekleyen alımların adet × (limit − stop) toplamı yatırım tutarının %3'ünü aşamaz; sığmayan alım küçülür, yer yoksa gerekçeyle reddedilir (RiskAyarlari.AcikRiskTavani). Kanıt: 3 kural testi (ret, küçülme, başaş ve bekleyen sayımı), rastgele gün testine değişmez eklendi; tavan kaldırılınca 2 test kırıldı. R-12 testi açık riski %0,5'e indirilerek yalnız R-12'yi sınayacak biçimde düzeltildi. Testler: birim 321, entegrasyon 52. Kullanıcıda doğrulama bekliyor.
 - 2026-12-01: T05 tamam: Durdurma seçenekleri (K-033): yeni alımı durdur/pozisyonları koru (bekleyen alımlar iptal; stop, sat uyarısı, gün sonu çalışır; alım yeniden açılabilir), hepsini sat ve durdur (her mumda kalan pozisyon satılır, bitince deneme biter; pozisyon yoksa hemen biter), denemeyi şimdi bitir (son fiyattan). API: /demo/alim-durdur, /alim-ac, /hepsini-sat; ekranda Durdur seçenekleri, durum etiketleri. R-04 (K-034): yeniden başlatma olayı ve ekran 'alım ertesi işlem günü açılır' der; eski test gün içi açmayı elle yapıyordu, K-034'e göre düzeltildi (aynı gün ret, ertesi gün alım). Kanıt: 2 motor, 1 Demo servisi, 1 API testi; mutasyonla 3 test kırıldı. Testler: birim 324, entegrasyon 53. Kullanıcıda doğrulama bekliyor.
+- 2026-12-01: T06 tamam: Günlük sonuçlar: gun_sonuclar tablosu (hesap+gün başına tek satır; gün başı, son, gün içi en yüksek/en düşük, zirve; RLS), her Demo işleminde güncellenir; risk_olaylari'na tutar ve sinir sütunları: günlük sınır, toplam sınır ve koruma olayında tetiklenme anındaki tutar ve aşılan çizgi (sarkma ölçümü, GAP-007). API /demo/gunluk. Kanıt: motor testi (en yüksek/düşük, 500 ₺ sarkma), depo testi (tek satır güncelleme, sarkma alanları, RLS). Testler: birim 325, entegrasyon 54. Kullanıcıda doğrulama bekliyor.

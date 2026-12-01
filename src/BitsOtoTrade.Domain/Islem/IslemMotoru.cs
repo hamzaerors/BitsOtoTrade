@@ -57,6 +57,8 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
 
         var deger = d.Deger(_a);
         if (deger > d.Zirve) d.Zirve = deger;
+        if (deger > d.GunIciEnYuksek) d.GunIciEnYuksek = Math.Round(deger, 2);
+        if (deger < d.GunIciEnDusuk || d.GunIciEnDusuk == 0) d.GunIciEnDusuk = Math.Round(deger, 2);
 
         // Her AL uyarısı gerekçeli bir karara döner: sınır, koruma ya da gün sonu yüzünden erken çıkılsa da ret kaydedilir.
         var al = g.Mum.Dilim == ZamanDilimi.BesDakika ? g.Uyarilar.FirstOrDefault(u => u.Yon == IslemYonu.Al && !u.Gecikmis) : null;
@@ -79,7 +81,8 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
             d.Durduruldu = true;
             d.GunKapandi = true;
             d.GunKapanisNedeni = "toplam kayıp sınırı";
-            olaylar.Add(new(an, RiskOlayiTuru.ToplamSinir, null, M($"Tutar {deger:N2} ≤ zirve {d.Zirve:N2} × %{(1 - _a.ToplamKayipSiniri) * 100:0}: her şey satılıyor, bot durdu.")));
+            olaylar.Add(new(an, RiskOlayiTuru.ToplamSinir, null, M($"Tutar {deger:N2} ≤ zirve {d.Zirve:N2} × %{(1 - _a.ToplamKayipSiniri) * 100:0}: her şey satılıyor, bot durdu."),
+                Math.Round(deger, 2), Math.Round(d.Zirve * (1 - _a.ToplamKayipSiniri), 2)));
             HepsiniSat(d, olaylar, an, "toplam kayıp sınırı (R-04)", emirler);
             return Bitir("bot durduruldu (toplam kayıp sınırı, R-04)");
         }
@@ -89,7 +92,8 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         {
             d.GunKapandi = true;
             d.GunKapanisNedeni = "günlük kayıp sınırı";
-            olaylar.Add(new(an, RiskOlayiTuru.GunlukSinir, null, M($"Tutar {deger:N2} ≤ gün başı {d.GunBasiTutari:N2} × %{(1 - _a.GunlukKayipSiniri) * 100:0}: gün kapandı.")));
+            olaylar.Add(new(an, RiskOlayiTuru.GunlukSinir, null, M($"Tutar {deger:N2} ≤ gün başı {d.GunBasiTutari:N2} × %{(1 - _a.GunlukKayipSiniri) * 100:0}: gün kapandı."),
+                Math.Round(deger, 2), Math.Round(d.GunBasiTutari * (1 - _a.GunlukKayipSiniri), 2)));
             HepsiniSat(d, olaylar, an, "günlük kayıp sınırı (R-03)", emirler);
             return Bitir("gün kapandı (günlük kayıp sınırı, R-03)");
         }
@@ -111,7 +115,8 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         {
             d.GunKapandi = true;
             d.GunKapanisNedeni = "kâr koruma";
-            olaylar.Add(new(an, RiskOlayiTuru.KorumaTetiklendi, null, M($"Tutar {deger:N2} koruma çizgisine ({koruma:N2}) indi: her şey satılıyor, gün kârla kapandı (%{kar * 100:0.##}).")));
+            olaylar.Add(new(an, RiskOlayiTuru.KorumaTetiklendi, null, M($"Tutar {deger:N2} koruma çizgisine ({koruma:N2}) indi: her şey satılıyor, gün kârla kapandı (%{kar * 100:0.##})."),
+                Math.Round(deger, 2), koruma));
             HepsiniSat(d, olaylar, an, "kâr koruma (R-05)", emirler);
             return Bitir("gün kapandı (kâr koruma, R-05)");
         }
@@ -340,6 +345,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
     {
         d.Gun = tarih;
         d.GunBasiTutari = d.Deger(_a);
+        d.GunIciEnYuksek = d.GunIciEnDusuk = Math.Round(d.GunBasiTutari, 2);
         d.GunIciZirveKar = 0;
         d.KorumaCizgisi = null;
         d.KismiSatisYapildi = false;

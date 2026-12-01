@@ -90,7 +90,7 @@ public sealed class DemoServisi(
                     var r = _motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null));
                     yeniEldekiler = Eldekiler(d);
                     kapatmaTamam = d.KapatmaTamam;
-                    return new IslemKaydi(dolumlar, r.Olaylar);
+                    return new IslemKaydi(dolumlar, r.Olaylar, Gunluk: d.GunlukSonuc(Ayarlar));
                 }, iptal);
                 // Önbellek yalnız kayıt başarıyla yazıldıktan sonra güncellenir; geri alınan durum önbelleğe girmez.
                 if (oldu && yeniEldekiler is not null) _eldekiler[demo.HesapId] = yeniEldekiler;

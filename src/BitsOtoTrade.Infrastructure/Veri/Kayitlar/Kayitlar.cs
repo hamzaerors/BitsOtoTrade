@@ -226,6 +226,23 @@ public sealed class RiskOlayiKaydi
     public short Tur { get; set; }
     public string? Sembol { get; set; }
     public required string Aciklama { get; set; }
+
+    /// <summary>Sınır olaylarında tetiklendiği andaki tutar ve aşılan çizgi (sarkma ölçümü).</summary>
+    public decimal? Tutar { get; set; }
+    public decimal? Sinir { get; set; }
+}
+
+/// <summary>Bir Demo gününün tutar özeti: gün başı, son, gün içi en yüksek ve en düşük, zirve.</summary>
+public sealed class GunlukSonucKaydi
+{
+    public Guid HesapId { get; set; }
+    public DateOnly Gun { get; set; }
+    public long OturumId { get; set; }
+    public decimal GunBasi { get; set; }
+    public decimal Son { get; set; }
+    public decimal EnYuksek { get; set; }
+    public decimal EnDusuk { get; set; }
+    public decimal Zirve { get; set; }
 }
 
 /// <summary>Para ekleme (+) ya da çekme (−); kâr/zarar sayılmaz (R-15).</summary>

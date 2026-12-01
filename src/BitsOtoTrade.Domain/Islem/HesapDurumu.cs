@@ -23,6 +23,10 @@ public sealed class HesapDurumu
     public decimal GunBasiTutari { get; set; }
     public decimal GunIciZirveKar { get; set; }
 
+    /// <summary>Gün içinde mum kapanışlarında görülen en yüksek ve en düşük tutar (sınırdan sarkma ve en büyük düşüş ölçümü).</summary>
+    public decimal GunIciEnYuksek { get; set; }
+    public decimal GunIciEnDusuk { get; set; }
+
     /// <summary>R-05: kurulduysa tutarın inemeyeceği çizgi; yalnız yukarı hareket eder.</summary>
     public decimal? KorumaCizgisi { get; set; }
     public bool KismiSatisYapildi { get; set; }
@@ -52,6 +56,10 @@ public sealed class HesapDurumu
 
     /// <summary>Gün içi kâr oranı (gün başına göre).</summary>
     public decimal GunKari(RiskAyarlari a) => GunBasiTutari == 0 ? 0 : Deger(a) / GunBasiTutari - 1;
+
+    /// <summary>Günün özeti; gün başlamadıysa null.</summary>
+    public GunlukSonuc? GunlukSonuc(RiskAyarlari a) =>
+        Gun is { } g ? new GunlukSonuc(g, GunBasiTutari, Math.Round(Deger(a), 2), GunIciEnYuksek, GunIciEnDusuk, Zirve) : null;
 
     public static HesapDurumu Yeni(Guid hesapId, decimal yatirimTutari) => new()
     {

@@ -104,6 +104,9 @@ public sealed class ApiIstemcisi(HttpClient http)
     public async Task<IReadOnlyList<IslemYaniti>> DemoIslemleriAsync(Guid hesap, long? oturum = null, CancellationToken iptal = default) =>
         await Al<List<IslemYaniti>>($"api/v1/hesaplar/{hesap}/demo/islemler{(oturum is { } o ? $"?oturum={o}" : "")}", iptal) ?? [];
 
+    public async Task<IReadOnlyList<GunlukSonucYaniti>> DemoGunlukAsync(Guid hesap, long? oturum = null, CancellationToken iptal = default) =>
+        await Al<List<GunlukSonucYaniti>>($"api/v1/hesaplar/{hesap}/demo/gunluk{(oturum is { } o ? $"?oturum={o}" : "")}", iptal) ?? [];
+
     public async Task<IReadOnlyList<RiskOlayiYaniti>> DemoOlaylariAsync(Guid hesap, long? oturum = null, int adet = 200, CancellationToken iptal = default) =>
         await Al<List<RiskOlayiYaniti>>($"api/v1/hesaplar/{hesap}/demo/olaylar?adet={adet}{(oturum is { } o ? $"&oturum={o}" : "")}", iptal) ?? [];
 

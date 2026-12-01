@@ -283,6 +283,57 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                     b.ToTable("formasyon_tespitleri", (string)null);
                 });
 
+            modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.GunlukSonucKaydi", b =>
+                {
+                    b.Property<Guid>("HesapId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("hesap_id");
+
+                    b.Property<DateOnly>("Gun")
+                        .HasColumnType("date")
+                        .HasColumnName("gun");
+
+                    b.Property<decimal>("EnDusuk")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("en_dusuk");
+
+                    b.Property<decimal>("EnYuksek")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("en_yuksek");
+
+                    b.Property<decimal>("GunBasi")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("gun_basi");
+
+                    b.Property<long>("OturumId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("oturum_id");
+
+                    b.Property<decimal>("Son")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("son");
+
+                    b.Property<decimal>("Zirve")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("zirve");
+
+                    b.HasKey("HesapId", "Gun")
+                        .HasName("pk_gunluk_sonuclar");
+
+                    b.HasIndex("OturumId")
+                        .HasDatabaseName("ix_gunluk_sonuclar_oturum_id");
+
+                    b.HasIndex("HesapId", "OturumId", "Gun")
+                        .HasDatabaseName("ix_gunluk_sonuclar_hesap_id_oturum_id_gun");
+
+                    b.ToTable("gunluk_sonuclar", (string)null);
+                });
+
             modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.HesapKaydi", b =>
                 {
                     b.Property<Guid>("Id")
@@ -643,9 +694,19 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .HasColumnType("character varying(6)")
                         .HasColumnName("sembol");
 
+                    b.Property<decimal?>("Sinir")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("sinir");
+
                     b.Property<short>("Tur")
                         .HasColumnType("smallint")
                         .HasColumnName("tur");
+
+                    b.Property<decimal?>("Tutar")
+                        .HasPrecision(20, 6)
+                        .HasColumnType("numeric(20,6)")
+                        .HasColumnName("tutar");
 
                     b.Property<DateTimeOffset>("Zaman")
                         .HasColumnType("timestamp with time zone")
@@ -898,6 +959,23 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_demo_oturumlari_hesaplar_hesap_id");
+                });
+
+            modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.GunlukSonucKaydi", b =>
+                {
+                    b.HasOne("BitsOtoTrade.Infrastructure.Veri.Kayitlar.HesapKaydi", null)
+                        .WithMany()
+                        .HasForeignKey("HesapId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_gunluk_sonuclar_hesaplar_hesap_id");
+
+                    b.HasOne("BitsOtoTrade.Infrastructure.Veri.Kayitlar.DemoOturumuKaydi", null)
+                        .WithMany()
+                        .HasForeignKey("OturumId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_gunluk_sonuclar_demo_oturumlari_oturum_id");
                 });
 
             modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.HesapKaydi", b =>

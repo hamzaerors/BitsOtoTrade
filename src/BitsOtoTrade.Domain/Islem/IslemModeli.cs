@@ -69,4 +69,8 @@ public enum RiskOlayiTuru
 }
 
 /// <summary>Her karar gerekçesiyle kaydedilir (N-08): zaman, hesap, pay, tür, açıklama.</summary>
-public sealed record RiskOlayi(DateTimeOffset Zaman, RiskOlayiTuru Tur, Sembol? Sembol, string Aciklama);
+/// <summary>Risk olayı. Sınır olaylarında <see cref="Tutar"/> tetiklendiği andaki tutar, <see cref="Sinir"/> aşılan çizgidir (sarkma ölçümü, GAP-007).</summary>
+public sealed record RiskOlayi(DateTimeOffset Zaman, RiskOlayiTuru Tur, Sembol? Sembol, string Aciklama, decimal? Tutar = null, decimal? Sinir = null);
+
+/// <summary>Bir işlem gününün tutar özeti (performans ve başarı kapısı, K-031).</summary>
+public sealed record GunlukSonuc(DateOnly Gun, decimal GunBasi, decimal Son, decimal EnYuksek, decimal EnDusuk, decimal Zirve);

@@ -165,6 +165,23 @@ public sealed class RiskKurallariTestleri
     }
 
     [Fact]
+    public void Gunluk_sonuc_en_yuksek_en_dusuk_ve_sinir_olayinda_sarkma_kaydedilir()
+    {
+        var s = new IslemSenaryosu(100_000m, Masrafsiz);
+        s.PozisyonKur(Thy, 1000, 100m, stop: 50m);
+        s.Mum(10, 15, 100m);
+        s.Mum(10, 20, 102m);
+        s.Mum(10, 25, 94.5m);                                     // 94.500 < 95.000: günlük sınır, 500 ₺ sarkma
+        var g = s.Durum.GunlukSonuc(s.Ayar)!;
+        Assert.Equal((100_000m, 102_000m, 94_500m), (g.GunBasi, g.EnYuksek, g.EnDusuk));
+        var olay = s.Son(RiskOlayiTuru.GunlukSinir)!;
+        Assert.Equal((94_500m, 95_000m), (olay.Tutar!.Value, olay.Sinir!.Value));
+        s.Gun = Gun1.AddDays(1);
+        s.Mum(10, 15, 94.5m, acilis: 94.5m);                      // yeni gün: en yüksek/düşük gün başından başlar
+        Assert.Equal((s.Durum.GunBasiTutari, s.Durum.GunBasiTutari), (s.Durum.GunIciEnYuksek, s.Durum.GunIciEnDusuk));
+    }
+
+    [Fact]
     public void R04_durdurulmamis_bot_yeniden_baslatilamaz()
     {
         var s = new IslemSenaryosu();

@@ -27,6 +27,7 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
     public DbSet<IslemGecmisiKaydi> Islemler => Set<IslemGecmisiKaydi>();
     public DbSet<RiskOlayiKaydi> RiskOlaylari => Set<RiskOlayiKaydi>();
     public DbSet<ParaHareketiKaydi> ParaHareketleri => Set<ParaHareketiKaydi>();
+    public DbSet<GunlukSonucKaydi> GunlukSonuclar => Set<GunlukSonucKaydi>();
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -190,6 +191,8 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.HasKey(x => x.Id);
             e.Property(x => x.Sembol).HasMaxLength(6);
             e.Property(x => x.Aciklama).HasMaxLength(500);
+            e.Property(x => x.Tutar).HasPrecision(20, 6);
+            e.Property(x => x.Sinir).HasPrecision(20, 6);
             e.HasIndex(x => new { x.HesapId, x.OturumId, x.Zaman });
             e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<DemoOturumuKaydi>().WithMany().HasForeignKey(x => x.OturumId).OnDelete(DeleteBehavior.Cascade);
@@ -200,6 +203,17 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.HasKey(x => x.Id);
             e.Property(x => x.Tutar).HasPrecision(20, 6);
             e.HasIndex(x => new { x.HesapId, x.Zaman });
+            e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<DemoOturumuKaydi>().WithMany().HasForeignKey(x => x.OturumId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        m.Entity<GunlukSonucKaydi>(e =>
+        {
+            e.ToTable("gunluk_sonuclar");
+            e.HasKey(x => new { x.HesapId, x.Gun });
+            foreach (var p in new[] { nameof(GunlukSonucKaydi.GunBasi), nameof(GunlukSonucKaydi.Son), nameof(GunlukSonucKaydi.EnYuksek), nameof(GunlukSonucKaydi.EnDusuk), nameof(GunlukSonucKaydi.Zirve) })
+                e.Property(p).HasPrecision(20, 6);
+            e.HasIndex(x => new { x.HesapId, x.OturumId, x.Gun });
             e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
             e.HasOne<DemoOturumuKaydi>().WithMany().HasForeignKey(x => x.OturumId).OnDelete(DeleteBehavior.Cascade);
         });

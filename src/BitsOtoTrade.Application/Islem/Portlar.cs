@@ -7,7 +7,7 @@ namespace BitsOtoTrade.Application.Islem;
 public sealed record AktifDemo(Guid HesapId, long OturumId, DateTimeOffset? BitisSiniri);
 
 /// <summary>Bir mumda üretilen ve tek işlemde (atomik) kaydedilecek sonuç.</summary>
-public sealed record IslemKaydi(IReadOnlyList<Gerceklesme> Gerceklesmeler, IReadOnlyList<RiskOlayi> Olaylar, decimal? ParaHareketi = null);
+public sealed record IslemKaydi(IReadOnlyList<Gerceklesme> Gerceklesmeler, IReadOnlyList<RiskOlayi> Olaylar, decimal? ParaHareketi = null, GunlukSonuc? Gunluk = null);
 
 /// <summary>
 /// Demo (ve 2. fazda gerçek hesap) işlem kayıtları. Her çağrı yalnız verilen hesabın kapsamında çalışır (RLS).

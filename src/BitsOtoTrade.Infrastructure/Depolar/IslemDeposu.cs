@@ -72,7 +72,16 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
             db.RiskOlaylari.Add(new RiskOlayiKaydi
             {
                 HesapId = hesapId, OturumId = kayit.OturumId, Zaman = o.Zaman, Tur = (short)o.Tur, Sembol = o.Sembol?.Kod, Aciklama = Kisalt(o.Aciklama, 500),
+                Tutar = o.Tutar, Sinir = o.Sinir,
             });
+        if (sonuc.Gunluk is { } gs)
+        {
+            // Gün özeti her işlemde güncellenir (aynı satır); oturum değişse de gün başına tek satır.
+            var mevcut = await db.GunlukSonuclar.SingleOrDefaultAsync(x => x.HesapId == hesapId && x.Gun == gs.Gun, iptal);
+            if (mevcut is null) db.GunlukSonuclar.Add(mevcut = new GunlukSonucKaydi { HesapId = hesapId, Gun = gs.Gun });
+            (mevcut.OturumId, mevcut.GunBasi, mevcut.Son, mevcut.EnYuksek, mevcut.EnDusuk, mevcut.Zirve) =
+                (kayit.OturumId, gs.GunBasi, gs.Son, gs.EnYuksek, gs.EnDusuk, gs.Zirve);
+        }
         if (sonuc.ParaHareketi is { } tutar)
             db.ParaHareketleri.Add(new ParaHareketiKaydi { HesapId = hesapId, OturumId = kayit.OturumId, Tutar = tutar, Zaman = kayit.Guncelleme });
         await db.SaveChangesAsync(iptal);
@@ -129,6 +138,12 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
         return await db.Islemler.AsNoTracking().Where(x => x.HesapId == hesapId && x.OturumId == oturumId).OrderBy(x => x.Zaman).ThenBy(x => x.Id).ToListAsync(iptal);
     }
 
+    public async Task<IReadOnlyList<GunlukSonucKaydi>> GunlukSonuclarAsync(Guid hesapId, long oturumId, CancellationToken iptal)
+    {
+        await using var db = fabrika.Ac(HesapKapsami.Tek(hesapId));
+        return await db.GunlukSonuclar.AsNoTracking().Where(x => x.HesapId == hesapId && x.OturumId == oturumId).OrderBy(x => x.Gun).ToListAsync(iptal);
+    }
+
     public async Task<IReadOnlyList<RiskOlayiKaydi>> OlaylarAsync(Guid hesapId, long oturumId, int adet, CancellationToken iptal)
     {
         await using var db = fabrika.Ac(HesapKapsami.Tek(hesapId));
@@ -150,7 +165,8 @@ internal static class DurumBelgesi
     private sealed record Belge(
         decimal Nakit, decimal YatirimTutari, decimal Zirve, DateOnly? Gun, decimal GunBasiTutari, decimal GunIciZirveKar, decimal? KorumaCizgisi,
         bool KismiSatisYapildi, bool GunKapandi, string? GunKapanisNedeni, bool Durduruldu, int BugunAlim, List<string> BugunStopOlanlar,
-        List<PozisyonB> Pozisyonlar, List<EmirB> Bekleyenler, bool AlimDurduruldu = false, bool Kapatiliyor = false);
+        List<PozisyonB> Pozisyonlar, List<EmirB> Bekleyenler, bool AlimDurduruldu = false, bool Kapatiliyor = false,
+        decimal GunIciEnYuksek = 0, decimal GunIciEnDusuk = 0);
 
     private static readonly JsonSerializerOptions Secenek = new(JsonSerializerDefaults.Web);
 
@@ -159,7 +175,7 @@ internal static class DurumBelgesi
         d.GunKapanisNedeni, d.Durduruldu, d.BugunAlim, [.. d.BugunStopOlanlar.Select(s => s.Kod)],
         [.. d.Pozisyonlar.Values.Select(p => new PozisyonB(p.Sembol.Kod, p.Adet, p.OrtalamaMaliyet, p.Stop, p.IlkStop, p.SonFiyat, p.GirisZamani, p.UyariId))],
         [.. d.Bekleyenler.Select(e => new EmirB(e.IstemciEmirKimligi, e.Sembol.Kod, e.Yon, e.Adet, e.LimitFiyat, e.Stop, e.Verilis, e.GecenMum, e.Neden, e.UyariId))],
-        d.AlimDurduruldu, d.Kapatiliyor), Secenek);
+        d.AlimDurduruldu, d.Kapatiliyor, d.GunIciEnYuksek, d.GunIciEnDusuk), Secenek);
 
     public static HesapDurumu Coz(string json, Guid hesapId)
     {
@@ -169,7 +185,7 @@ internal static class DurumBelgesi
             HesapId = hesapId, Nakit = b.Nakit, YatirimTutari = b.YatirimTutari, Zirve = b.Zirve, Gun = b.Gun, GunBasiTutari = b.GunBasiTutari,
             GunIciZirveKar = b.GunIciZirveKar, KorumaCizgisi = b.KorumaCizgisi, KismiSatisYapildi = b.KismiSatisYapildi, GunKapandi = b.GunKapandi,
             GunKapanisNedeni = b.GunKapanisNedeni, Durduruldu = b.Durduruldu, BugunAlim = b.BugunAlim,
-            AlimDurduruldu = b.AlimDurduruldu, Kapatiliyor = b.Kapatiliyor,
+            AlimDurduruldu = b.AlimDurduruldu, Kapatiliyor = b.Kapatiliyor, GunIciEnYuksek = b.GunIciEnYuksek, GunIciEnDusuk = b.GunIciEnDusuk,
             BugunStopOlanlar = [.. (b.BugunStopOlanlar ?? []).Select(k => new Sembol(k))],
             Bekleyenler = [.. (b.Bekleyenler ?? []).Select(e => new BekleyenEmir
             {

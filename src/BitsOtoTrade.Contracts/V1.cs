@@ -111,7 +111,11 @@ public sealed record DemoDurumuYaniti(
 
 public sealed record IslemYaniti(long Id, string Sembol, string Yon, long Adet, decimal Fiyat, decimal Komisyon, DateTimeOffset Zaman, string Neden, long? UyariId);
 
-public sealed record RiskOlayiYaniti(long Id, DateTimeOffset Zaman, string Tur, string? Sembol, string Aciklama);
+/// <summary>Sınır olaylarında <c>Tutar</c> tetiklendiği andaki tutar, <c>Sinir</c> aşılan çizgi (sarkma = (Sinir − Tutar) ÷ Sinir).</summary>
+public sealed record RiskOlayiYaniti(long Id, DateTimeOffset Zaman, string Tur, string? Sembol, string Aciklama, decimal? Tutar = null, decimal? Sinir = null);
+
+/// <summary>Bir Demo gününün tutar özeti.</summary>
+public sealed record GunlukSonucYaniti(DateOnly Gun, decimal GunBasi, decimal Son, decimal EnYuksek, decimal EnDusuk, decimal Zirve);
 
 // ---- Uyarı başarısı raporu (G-19) ----
 

@@ -78,13 +78,21 @@ public static class DemoUclari
             return Results.Ok((await d.IslemlerAsync(hesapId, id.Value, c)).Select(i =>
                 new IslemYaniti(i.Id, i.Sembol, Yon((IslemYonu)i.Yon), i.Adet, i.Fiyat, i.Komisyon, i.Zaman, i.Neden, i.UyariId)));
         });
+        g.MapGet("/gunluk", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
+        {
+            if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
+            var id = oturum ?? (await d.SonDurumAsync(hesapId, c))?.Oturum.Id;
+            if (id is null) return Results.Ok(Array.Empty<GunlukSonucYaniti>());
+            return Results.Ok((await d.GunlukSonuclarAsync(hesapId, id.Value, c)).Select(x =>
+                new GunlukSonucYaniti(x.Gun, x.GunBasi, x.Son, x.EnYuksek, x.EnDusuk, x.Zirve)));
+        });
         g.MapGet("/olaylar", async (Guid hesapId, long? oturum, int? adet, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
             var id = oturum ?? (await d.SonDurumAsync(hesapId, c))?.Oturum.Id;
             if (id is null) return Results.Ok(Array.Empty<RiskOlayiYaniti>());
             return Results.Ok((await d.OlaylarAsync(hesapId, id.Value, Math.Clamp(adet ?? 200, 1, 2000), c)).Select(o =>
-                new RiskOlayiYaniti(o.Id, o.Zaman, ((RiskOlayiTuru)o.Tur).ToString(), o.Sembol, o.Aciklama)));
+                new RiskOlayiYaniti(o.Id, o.Zaman, ((RiskOlayiTuru)o.Tur).ToString(), o.Sembol, o.Aciklama, o.Tutar, o.Sinir)));
         });
     }
 

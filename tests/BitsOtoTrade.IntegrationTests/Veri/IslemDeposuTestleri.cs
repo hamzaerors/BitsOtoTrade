@@ -81,6 +81,25 @@ public sealed class IslemDeposuTestleri(VeriTabaniOrtami ortam)
     }
 
     [VeriTabaniFact]
+    public async Task Gunluk_sonuc_gun_basina_tek_satir_guncellenir_ve_olay_sarkma_alanlari_yazilir()
+    {
+        var hesap = await DemoHesabiAsync();
+        var baska = await DemoHesabiAsync();
+        var d = new IslemDeposu(ortam.Fabrika);
+        var oturum = await d.OturumBaslatAsync(hesap, 100_000m, An, null, default);
+        var gun = new DateOnly(2026, 12, 1);
+        foreach (var (son, dusuk) in new[] { (100_500m, 99_800m), (99_000m, 98_900m) })
+            await d.GuncelleAsync(hesap, (_, _) => new IslemKaydi([], [new RiskOlayi(An, RiskOlayiTuru.GunlukSinir, null, "x", 94_500m, 95_000m)],
+                Gunluk: new GunlukSonuc(gun, 100_000m, son, 101_000m, dusuk, 101_000m)), default);
+        var g = Assert.Single(await d.GunlukSonuclarAsync(hesap, oturum, default));
+        Assert.Equal((99_000m, 98_900m, 101_000m), (g.Son, g.EnDusuk, g.EnYuksek));
+        var olay = (await d.OlaylarAsync(hesap, oturum, 10, default)).First(o => o.Tur == (short)RiskOlayiTuru.GunlukSinir);
+        Assert.Equal((94_500m, 95_000m), (olay.Tutar, olay.Sinir));
+        await using var db = ortam.Fabrika.Ac(HesapKapsami.Tek(baska));
+        Assert.Equal(0, await db.GunlukSonuclar.CountAsync(x => x.HesapId == hesap));   // RLS
+    }
+
+    [VeriTabaniFact]
     public async Task Islem_hata_verirse_hicbir_sey_yazilmaz()
     {
         var hesap = await DemoHesabiAsync();
