@@ -1,0 +1,22 @@
+@* Bölüm kutusu: başlık şeridi (küçük büyük harf), isteğe bağlı açıklama ve sağda eylemler; ince kenarlı, gölgesiz. *@
+<section class="bo-panel @Class" @attributes="Ek">
+    @if (Baslik is not null || Eylemler is not null)
+    {
+        <div class="bo-panel-baslik">
+            @if (Baslik is not null) { <h2>@Baslik</h2> }
+            @if (Aciklama is not null) { <span class="bo-panel-aciklama">@Aciklama</span> }
+            @if (Eylemler is not null) { <div class="bo-panel-eylem">@Eylemler</div> }
+        </div>
+    }
+    <div class="bo-panel-govde @(Dolgusuz ? "dolgusuz" : "")">@ChildContent</div>
+</section>
+
+@code {
+    [Parameter] public string? Baslik { get; set; }
+    [Parameter] public string? Aciklama { get; set; }
+    [Parameter] public RenderFragment? Eylemler { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public bool Dolgusuz { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Ek { get; set; }
+}

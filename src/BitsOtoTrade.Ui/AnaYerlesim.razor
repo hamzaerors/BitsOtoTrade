@@ -4,34 +4,63 @@
 @inject NavigationManager Yonlendirici
 @inject TemaDurumu Tema
 
-<MudThemeProvider @ref="_temaSaglayici" IsDarkMode="Tema.KoyuMu" />
+<MudThemeProvider @ref="_temaSaglayici" Theme="BitsTema.Tema" IsDarkMode="Tema.KoyuMu" />
 <MudPopoverProvider />
 <MudDialogProvider />
 <MudSnackbarProvider />
 
 <MudLayout>
-    <MudAppBar Elevation="1" Dense="true">
-        <MudLink Href="" Color="Color.Inherit" Typo="Typo.h6" Underline="Underline.None">BitsOtoTrade</MudLink>
+    <MudAppBar Elevation="0" Dense="true" Fixed="true">
+        @if (Oturum.Kullanici is not null)
+        {
+            <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="() => _menuAcik = !_menuAcik" Class="d-md-none" aria-label="Menü" />
+        }
+        <a href="" class="bo-marka"><span class="bo-marka-isaret">B</span>BitsOtoTrade</a>
         <MudSpacer />
-        <MudIconButton Icon="@Tema.Simge" Color="Color.Inherit" OnClick="Tema.DegistirAsync" aria-label="@Tema.Aciklama" title="@Tema.Aciklama" data-test="tema" />
         @if (Oturum.Kullanici is not null)
         {
             @if (Oturum.Hesaplar.Count > 1)
             {
-                <MudSelect T="HesapYaniti" Value="Oturum.SeciliHesap" ValueChanged="Oturum.HesapSec" ToStringFunc="h => h?.Ad" Dense="true" Class="mx-2" Style="max-width: 180px">
+                <MudSelect T="HesapYaniti" Value="Oturum.SeciliHesap" ValueChanged="Oturum.HesapSec" ToStringFunc="h => h?.Ad" Dense="true" Margin="Margin.Dense"
+                           Variant="Variant.Outlined" Class="mx-2" Style="max-width: 180px">
                     @foreach (var h in Oturum.Hesaplar) { <MudSelectItem Value="h">@h.Ad</MudSelectItem> }
                 </MudSelect>
             }
-            <MudIconButton Icon="@Icons.Material.Filled.Assessment" Color="Color.Inherit" Href="rapor" aria-label="Uyarı başarısı" data-test="rapor-menu" />
-            <MudIconButton Icon="@Icons.Material.Filled.ShowChart" Color="Color.Inherit" Href="demo" aria-label="Demo" data-test="demo-menu" />
-            <MudIconButton Icon="@Icons.Material.Filled.NotificationsActive" Color="Color.Inherit" Href="profil" aria-label="Bildirim ayarları" data-test="profil" />
-            <MudIconButton Icon="@Icons.Material.Filled.Tune" Color="Color.Inherit" Href="ayarlar" aria-label="Ayarlar" data-test="ayarlar-menu" />
-            <MudText Typo="Typo.body2" Class="mx-2 d-none d-sm-flex">@Oturum.Kullanici.Ad</MudText>
-            <MudIconButton Icon="@Icons.Material.Filled.Logout" Color="Color.Inherit" OnClick="CikisAsync" aria-label="Çıkış" data-test="cikis" />
+            else if (Oturum.SeciliHesap is { } sh)
+            {
+                <span class="ikincil d-none d-sm-flex mx-2" style="font-size: .8125rem">@sh.Ad</span>
+            }
+        }
+        <MudIconButton Icon="@Tema.Simge" Size="Size.Small" Color="Color.Inherit" OnClick="Tema.DegistirAsync" aria-label="@Tema.Aciklama" title="@Tema.Aciklama" data-test="tema" />
+        @if (Oturum.Kullanici is not null)
+        {
+            <span class="d-none d-sm-flex mx-2" style="font-size: .8125rem; font-weight: 500">@Oturum.Kullanici.Ad</span>
+            <MudIconButton Icon="@Icons.Material.Outlined.Logout" Size="Size.Small" Color="Color.Inherit" OnClick="CikisAsync" aria-label="Çıkış" title="Çıkış" data-test="cikis" />
         }
     </MudAppBar>
+
+    @if (Oturum.Kullanici is not null)
+    {
+        <MudDrawer @bind-Open="_menuAcik" Variant="DrawerVariant.Responsive" Breakpoint="Breakpoint.Md" ClipMode="DrawerClipMode.Always" Elevation="0">
+            <div class="bo-menu-baslik">Piyasa</div>
+            <MudNavMenu Dense="true">
+                <MudNavLink Href="" Match="NavLinkMatch.All" Icon="@Icons.Material.Outlined.Dashboard">Pano</MudNavLink>
+                <MudNavLink Href="rapor" Icon="@Icons.Material.Outlined.Assessment" data-test="rapor-menu">Uyarı başarısı</MudNavLink>
+            </MudNavMenu>
+            <div class="bo-menu-baslik">İşlem</div>
+            <MudNavMenu Dense="true">
+                <MudNavLink Href="demo" Icon="@Icons.Material.Outlined.ShowChart" data-test="demo-menu">Demo</MudNavLink>
+            </MudNavMenu>
+            <div class="bo-menu-baslik">Hesap</div>
+            <MudNavMenu Dense="true">
+                <MudNavLink Href="ayarlar" Icon="@Icons.Material.Outlined.Tune" data-test="ayarlar-menu">Ayarlar</MudNavLink>
+                <MudNavLink Href="profil" Icon="@Icons.Material.Outlined.Person" data-test="profil">Profil ve bildirimler</MudNavLink>
+            </MudNavMenu>
+        </MudDrawer>
+    }
+
     <MudMainContent>
-        <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="pa-2 pa-sm-4">
+        <MudContainer MaxWidth="MaxWidth.ExtraExtraLarge" Class="pa-3 pa-md-5">
             @if (!Oturum.Yuklendi)
             {
                 <MudProgressLinear Indeterminate="true" />
@@ -51,6 +80,7 @@
 
 @code {
     private MudThemeProvider? _temaSaglayici;
+    private bool _menuAcik = true;
 
     protected override async Task OnInitializedAsync()
     {

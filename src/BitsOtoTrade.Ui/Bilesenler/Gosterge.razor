@@ -1,0 +1,14 @@
+@* Anahtar rakam: üstte ad, ortada değer, altta açıklama. Gostergeler şeridi (div.bo-gostergeler) içinde kullanılır. *@
+<div class="bo-gosterge">
+    <div class="bo-gosterge-ad">@Ad</div>
+    <div class="bo-gosterge-deger @Renk" data-test="@Test">@Deger</div>
+    @if (Alt is not null) { <div class="bo-gosterge-alt">@Alt</div> }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Ad { get; set; } = "";
+    [Parameter, EditorRequired] public string Deger { get; set; } = "";
+    [Parameter] public string? Alt { get; set; }
+    [Parameter] public string? Renk { get; set; }
+    [Parameter] public string? Test { get; set; }
+}

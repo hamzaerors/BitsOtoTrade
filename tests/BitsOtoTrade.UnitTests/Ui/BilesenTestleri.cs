@@ -35,8 +35,8 @@ public sealed class BilesenTestleri
         Assert.Contains("AL", satirlar[0].TextContent);
         Assert.Contains("72,4 puan · güçlü", satirlar[0].TextContent);
         Assert.Contains("10:00", satirlar[0].TextContent);              // İstanbul saati
-        Assert.Contains("Stop 283,20", satirlar[0].TextContent);
-        Assert.Contains("İlk hedef 296,10", satirlar[0].TextContent);
+        Assert.Contains("283,20", satirlar[0].TextContent);                // stop
+        Assert.Contains("296,10", satirlar[0].TextContent);                // ilk hedef
         Assert.Contains("SAT", satirlar[1].TextContent);
         Assert.Empty(k.FindAll("[data-test=gecikmis]"));
     }

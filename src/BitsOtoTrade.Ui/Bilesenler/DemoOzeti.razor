@@ -1,75 +1,42 @@
-@* Demo denemesinin özeti: tutar, gün kârı, koruma çizgisi ve sınırlar (R-03, R-04, R-05). *@
-<MudGrid Spacing="2" data-test="demo-ozeti">
-    <MudItem xs="6" sm="4" md="2">
-        <MudPaper Class="pa-3">
-            <MudText Typo="Typo.caption">Tutar</MudText>
-            <MudText Typo="Typo.h6" data-test="demo-deger">@Bicim.Fiyat(Durum.Tutar) ₺</MudText>
-            <MudText Typo="Typo.caption">başlangıç @Bicim.Fiyat(Durum.Oturum.BaslangicTutari)</MudText>
-        </MudPaper>
-    </MudItem>
-    <MudItem xs="6" sm="4" md="2">
-        <MudPaper Class="pa-3">
-            <MudText Typo="Typo.caption">Gün kârı</MudText>
-            <MudText Typo="Typo.h6" Color="@(Durum.GunKari >= 0 ? Color.Success : Color.Error)" data-test="gun-kari">@Bicim.Yuzde(Durum.GunKari)</MudText>
-            <MudText Typo="Typo.caption">gün başı @Bicim.Fiyat(Durum.GunBasiTutari)</MudText>
-        </MudPaper>
-    </MudItem>
-    <MudItem xs="6" sm="4" md="2">
-        <MudPaper Class="pa-3">
-            <MudText Typo="Typo.caption">Koruma çizgisi</MudText>
-            <MudText Typo="Typo.h6" data-test="koruma">@(Durum.KorumaCizgisi is { } k ? $"{Bicim.Fiyat(k)} ₺" : "—")</MudText>
-            <MudText Typo="Typo.caption">%3 kârda kurulur</MudText>
-        </MudPaper>
-    </MudItem>
-    <MudItem xs="6" sm="4" md="2">
-        <MudPaper Class="pa-3">
-            <MudText Typo="Typo.caption">Günlük sınır (%5)</MudText>
-            <MudText Typo="Typo.h6" data-test="gunluk-sinir">@Bicim.Fiyat(Durum.GunlukSinir) ₺</MudText>
-        </MudPaper>
-    </MudItem>
-    <MudItem xs="6" sm="4" md="2">
-        <MudPaper Class="pa-3">
-            <MudText Typo="Typo.caption">Toplam sınır (%15)</MudText>
-            <MudText Typo="Typo.h6" data-test="toplam-sinir">@Bicim.Fiyat(Durum.ToplamSinir) ₺</MudText>
-            <MudText Typo="Typo.caption">zirve @Bicim.Fiyat(Durum.Zirve)</MudText>
-        </MudPaper>
-    </MudItem>
-    <MudItem xs="6" sm="4" md="2">
-        <MudPaper Class="pa-3">
-            <MudText Typo="Typo.caption">Nakit</MudText>
-            <MudText Typo="Typo.h6">@Bicim.Fiyat(Durum.Nakit) ₺</MudText>
-            <MudText Typo="Typo.caption">bugün @Durum.BugunAlim alım</MudText>
-        </MudPaper>
-    </MudItem>
-</MudGrid>
-<div class="d-flex flex-wrap gap-2 mt-2">
+@* Demo denemesinin özeti: tutar, gün kârı, koruma çizgisi ve sınırlar (R-03, R-04, R-05) tek şeritte; altında durum etiketleri. *@
+<div class="bo-gostergeler" data-test="demo-ozeti">
+    <Gosterge Ad="Tutar" Deger="@($"{Bicim.Fiyat(Durum.Tutar)} ₺")" Alt="@($"başlangıç {Bicim.Fiyat(Durum.Oturum.BaslangicTutari)}")" Test="demo-deger" />
+    <Gosterge Ad="Gün kârı" Deger="@Bicim.Yuzde(Durum.GunKari)" Alt="@($"gün başı {Bicim.Fiyat(Durum.GunBasiTutari)}")"
+              Renk="@(Durum.GunKari > 0 ? "yukari" : Durum.GunKari < 0 ? "asagi" : "")" Test="gun-kari" />
+    <Gosterge Ad="Koruma çizgisi" Deger="@(Durum.KorumaCizgisi is { } k ? $"{Bicim.Fiyat(k)} ₺" : "—")" Alt="%3 kârda kurulur" Test="koruma" />
+    <Gosterge Ad="Günlük sınır · %5" Deger="@($"{Bicim.Fiyat(Durum.GunlukSinir)} ₺")" Alt="altına inerse gün kapanır" Test="gunluk-sinir" />
+    <Gosterge Ad="Toplam sınır · %15" Deger="@($"{Bicim.Fiyat(Durum.ToplamSinir)} ₺")" Alt="@($"zirve {Bicim.Fiyat(Durum.Zirve)}")" Test="toplam-sinir" />
+    <Gosterge Ad="Nakit" Deger="@($"{Bicim.Fiyat(Durum.Nakit)} ₺")" Alt="@($"bugün {Durum.BugunAlim} alım")" />
+</div>
+<div class="d-flex flex-wrap align-center gap-2 mt-2">
+    <span class="ikincil" style="font-size: .75rem">Durum</span>
     @if (!Durum.Calisiyor)
     {
-        <MudChip T="string" Size="Size.Small" data-test="durum-bitti">Bitti: @Durum.Oturum.BitisNedeni</MudChip>
+        <Etiket Tur="notr" data-test="durum-bitti">BİTTİ · @Durum.Oturum.BitisNedeni</Etiket>
     }
     else if (Durum.Kapatiliyor)
     {
-        <MudChip T="string" Size="Size.Small" Color="Color.Error" data-test="durum-kapatiliyor">Pozisyonlar satılıyor; bitince deneme biter</MudChip>
+        <Etiket Tur="hata" data-test="durum-kapatiliyor">POZİSYONLAR SATILIYOR · bitince deneme biter</Etiket>
     }
     else if (Durum.Durduruldu)
     {
-        <MudChip T="string" Size="Size.Small" Color="Color.Error" data-test="durum-durduruldu">Bot durdu (toplam kayıp sınırı); yeniden başlatınca alım ertesi gün açılır</MudChip>
+        <Etiket Tur="hata" data-test="durum-durduruldu">BOT DURDU · toplam kayıp sınırı; yeniden başlatınca alım ertesi gün açılır</Etiket>
     }
     else if (Durum.GunKapandi)
     {
-        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="durum-gun-kapandi">Gün kapandı: @Durum.GunKapanisNedeni</MudChip>
+        <Etiket Tur="uyari" data-test="durum-gun-kapandi">GÜN KAPANDI · @Durum.GunKapanisNedeni</Etiket>
     }
     else
     {
-        <MudChip T="string" Size="Size.Small" Color="Color.Success" data-test="durum-calisiyor">Çalışıyor</MudChip>
+        <Etiket Tur="basari" data-test="durum-calisiyor">ÇALIŞIYOR</Etiket>
     }
     @if (Durum.Calisiyor && Durum.AlimDurduruldu && !Durum.Kapatiliyor)
     {
-        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="durum-alim-durdu">Yeni alım durduruldu; pozisyonlar korunuyor</MudChip>
+        <Etiket Tur="uyari" data-test="durum-alim-durdu">YENİ ALIM DURDURULDU · pozisyonlar korunuyor</Etiket>
     }
     @if (Durum.Oturum.BitisSiniri is { } b && Durum.Calisiyor)
     {
-        <MudChip T="string" Size="Size.Small" data-test="bitis-siniri">Bitiş @Bicim.Saat(b)</MudChip>
+        <Etiket Tur="notr" data-test="bitis-siniri">BİTİŞ · @Bicim.Saat(b)</Etiket>
     }
 </div>
 

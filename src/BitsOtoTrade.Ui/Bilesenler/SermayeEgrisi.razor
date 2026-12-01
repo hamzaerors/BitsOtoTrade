@@ -1,7 +1,7 @@
 @* Sermaye eğrisi: günlük kapanış tutarları (ilk nokta ilk günün gün başı). JavaScript ve dış kütüphane kullanmaz. *@
 @if (Gunler.Count == 0)
 {
-    <MudText Typo="Typo.body2" data-test="egri-yok">Henüz tamamlanmış gün yok.</MudText>
+    <div class="ikincil" data-test="egri-yok">Henüz tamamlanmış gün yok.</div>
 }
 else
 {
@@ -10,14 +10,14 @@ else
         <polyline points="@Noktalar" class="egri" fill="none" />
     </svg>
     <div class="d-flex justify-space-between">
-        <MudText Typo="Typo.caption">@Gunler[0].Gun.ToString("dd.MM", Bicim.Tr) · @Bicim.Fiyat(Gunler[0].GunBasi) ₺</MudText>
-        <MudText Typo="Typo.caption">en düşük @Bicim.Fiyat(Gunler.Min(g => g.EnDusuk)) · en yüksek @Bicim.Fiyat(Gunler.Max(g => g.EnYuksek))</MudText>
-        <MudText Typo="Typo.caption">@Gunler[^1].Gun.ToString("dd.MM", Bicim.Tr) · @Bicim.Fiyat(Gunler[^1].Son) ₺</MudText>
+        <span class="ikincil sayi" style="font-size: .6875rem">@Gunler[0].Gun.ToString("dd.MM", Bicim.Tr) · @Bicim.Fiyat(Gunler[0].GunBasi) ₺</span>
+        <span class="ikincil sayi" style="font-size: .6875rem">en düşük @Bicim.Fiyat(Gunler.Min(g => g.EnDusuk)) · en yüksek @Bicim.Fiyat(Gunler.Max(g => g.EnYuksek))</span>
+        <span class="ikincil sayi" style="font-size: .6875rem">@Gunler[^1].Gun.ToString("dd.MM", Bicim.Tr) · @Bicim.Fiyat(Gunler[^1].Son) ₺</span>
     </div>
 }
 
 <style>
-    .egri { stroke: var(--mud-palette-primary); stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .egri { stroke: var(--mud-palette-primary); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
     .egri-baz { stroke: var(--mud-palette-lines-default); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 </style>
 

@@ -1,0 +1,9 @@
+@* Küçük, köşeli durum etiketi. Tür: notr, bilgi, basari, hata, uyari, al, sat. *@
+<span class="bo-etiket @Tur @Class" @attributes="Ek">@ChildContent</span>
+
+@code {
+    [Parameter] public string Tur { get; set; } = "notr";
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public Dictionary<string, object>? Ek { get; set; }
+}

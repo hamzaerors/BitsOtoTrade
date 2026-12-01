@@ -5,77 +5,90 @@
 @inject OturumDurumu Oturum
 @inject NavigationManager Yonlendirici
 
-<MudText Typo="Typo.h5" Class="mt-2">Bildirimler</MudText>
-<MudText Typo="Typo.body2" Class="mb-3">Uyarılar her zaman ekranda görünür. Aşağıdaki kanalları isterseniz açabilirsiniz; Demo hesabın alım-satım olayları yalnız ekranda gösterilir.</MudText>
+<div class="bo-sayfa-baslik"><h1>Profil ve bildirimler</h1></div>
 
-@if (_tercihler is not null)
-{
-    <MudPaper Class="pa-4">
-        <MudSwitch T="bool" Value="Acik(Kanal_Tarayici)" ValueChanged="v => TarayiciAsync(v)" Color="Color.Primary" Disabled="_tercihler.VapidAcikAnahtar is null" data-test="kanal-tarayici">
-            Tarayıcı bildirimi (sayfa kapalıyken de)
-        </MudSwitch>
-        @if (_tercihler.VapidAcikAnahtar is null)
+<MudGrid Spacing="3">
+<MudItem xs="12" lg="6">
+<Panel Baslik="Bildirim kanalları" Aciklama="Uyarılar her zaman ekranda görünür; Demo olayları yalnız ekranda gösterilir.">
+    @if (_tercihler is not null)
+    {
+        <div class="bo-ayar-satiri">
+            <div><div>Tarayıcı bildirimi</div>
+                <div class="ikincil">@(_tercihler.VapidAcikAnahtar is null ? "Sunucuda tarayıcı bildirimi anahtarı (VAPID) ayarlanmamış." : "Sayfa kapalıyken de gelir.")</div></div>
+            <MudSwitch T="bool" Value="Acik(Kanal_Tarayici)" ValueChanged="v => TarayiciAsync(v)" Color="Color.Primary" Disabled="_tercihler.VapidAcikAnahtar is null" data-test="kanal-tarayici" />
+        </div>
+        <div class="bo-ayar-satiri">
+            <div><div>E-posta</div><div class="ikincil">Hesap e-posta adresinize gönderilir.</div></div>
+            <MudSwitch T="bool" Value="Acik(Kanal_EPosta)" ValueChanged="v => YazAsync(Kanal_EPosta, v)" Color="Color.Primary" data-test="kanal-eposta" />
+        </div>
+        <div class="bo-ayar-satiri">
+            <div><div>SMS</div><div class="ikincil">Sağlayıcı seçilince açılacak.</div></div>
+            <MudSwitch T="bool" Value="false" Disabled="true" data-test="kanal-sms" />
+        </div>
+    }
+</Panel>
+</MudItem>
+
+<MudItem xs="12" lg="6">
+<Panel Baslik="İki adımlı doğrulama" Aciklama="Girişte parolanın yanında doğrulayıcı uygulamadaki 6 haneli kod istenir." data-test="iki-adim">
+    <Eylemler>
+        @if (_ikiAdim is { } durum)
         {
-            <MudText Typo="Typo.caption" Class="ml-12">Sunucuda tarayıcı bildirimi anahtarı (VAPID) ayarlanmamış.</MudText>
+            <Etiket Tur="@(durum.Acik ? "basari" : "notr")" data-test="iki-adim-durum">@(durum.Acik ? "Açık" : "Kapalı")</Etiket>
         }
-        <MudSwitch T="bool" Value="Acik(Kanal_EPosta)" ValueChanged="v => YazAsync(Kanal_EPosta, v)" Color="Color.Primary" data-test="kanal-eposta">
-            E-posta
-        </MudSwitch>
-        <MudSwitch T="bool" Value="false" Disabled="true" data-test="kanal-sms">SMS (sağlayıcı seçilince)</MudSwitch>
-    </MudPaper>
-}
-
-<MudText Typo="Typo.h5" Class="mt-6">İki adımlı doğrulama</MudText>
-<MudPaper Class="pa-4 mt-2" data-test="iki-adim">
+    </Eylemler>
+    <ChildContent>
     @if (_ikiAdim is { } d)
     {
-        <div class="d-flex align-center gap-2 mb-2">
-            <MudChip T="string" Size="Size.Small" Color="@(d.Acik ? Color.Success : Color.Default)" data-test="iki-adim-durum">@(d.Acik ? "Açık" : "Kapalı")</MudChip>
-            @if (d.Zorunlu)
-            {
-                <MudText Typo="Typo.caption">Bu sistemde herkes için zorunlu; kapatılamaz.</MudText>
-            }
-        </div>
+        @if (d.Zorunlu)
+        {
+            <div class="bo-serit bilgi mb-3">Bu sistemde herkes için zorunlu; kapatılamaz.</div>
+        }
         @if (!d.Acik && _kurulum is null)
         {
-            <MudText Typo="Typo.body2" Class="mb-2">Açınca girişte parolanın yanında doğrulayıcı uygulamadaki 6 haneli kod istenir.</MudText>
-            <div class="d-flex flex-wrap gap-2 align-end">
-                <MudTextField @bind-Value="_parola" Label="Parolanız" InputType="InputType.Password" autocomplete="current-password" data-test="iki-adim-parola" />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BaslatAsync" data-test="iki-adim-baslat">Etkinleştir</MudButton>
+            <div class="bo-form-satir">
+                <MudTextField @bind-Value="_parola" Label="Parolanız" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" autocomplete="current-password" data-test="iki-adim-parola" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" OnClick="BaslatAsync" data-test="iki-adim-baslat">Etkinleştir</MudButton>
             </div>
         }
         else if (!d.Acik && _kurulum is { } k)
         {
-            <MudText Typo="Typo.body2">Doğrulayıcı uygulamada (Google ya da Microsoft Authenticator) "kurulum anahtarı gir" seçin ve bu anahtarı girin:</MudText>
-            <MudText Typo="Typo.h6" Class="my-2" Style="font-family: monospace; word-break: break-all" data-test="iki-adim-anahtar">@k.Anahtar</MudText>
+            <p class="mt-0">Doğrulayıcı uygulamada (Google ya da Microsoft Authenticator) “kurulum anahtarı gir” seçin ve bu anahtarı girin:</p>
+            <div class="bo-anahtar" data-test="iki-adim-anahtar">@k.Anahtar</div>
             <MudLink Href="@k.KurulumAdresi" Typo="Typo.caption">Telefonda açıyorsanız doğrulayıcıya doğrudan ekle</MudLink>
-            <div class="d-flex flex-wrap gap-2 align-end mt-2">
-                <MudTextField @bind-Value="_kod" Label="Uygulamadaki 6 haneli kod" MaxLength="6" InputMode="InputMode.numeric" data-test="iki-adim-kod" />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="OnaylaAsync" data-test="iki-adim-onayla">Onayla</MudButton>
+            <div class="bo-form-satir mt-3">
+                <MudTextField @bind-Value="_kod" Label="6 haneli kod" MaxLength="6" InputMode="InputMode.numeric" Variant="Variant.Outlined" Margin="Margin.Dense" data-test="iki-adim-kod" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" OnClick="OnaylaAsync" data-test="iki-adim-onayla">Onayla</MudButton>
             </div>
         }
         else if (d.Acik && !d.Zorunlu)
         {
-            <MudText Typo="Typo.body2" Class="mb-2">Kapatmak için parolanızı ve doğrulayıcıdaki güncel kodu girin.</MudText>
-            <div class="d-flex flex-wrap gap-2 align-end">
-                <MudTextField @bind-Value="_parola" Label="Parolanız" InputType="InputType.Password" autocomplete="current-password" data-test="iki-adim-parola" />
-                <MudTextField @bind-Value="_kod" Label="Kod" MaxLength="6" InputMode="InputMode.numeric" data-test="iki-adim-kod" />
+            <p class="ikincil mt-0">Kapatmak için parolanızı ve doğrulayıcıdaki güncel kodu girin.</p>
+            <div class="bo-form-satir">
+                <MudTextField @bind-Value="_parola" Label="Parolanız" InputType="InputType.Password" Variant="Variant.Outlined" Margin="Margin.Dense" autocomplete="current-password" data-test="iki-adim-parola" />
+                <MudTextField @bind-Value="_kod" Label="Kod" MaxLength="6" InputMode="InputMode.numeric" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 120px" data-test="iki-adim-kod" />
                 <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="KapatAsync" data-test="iki-adim-kapat">Kapat</MudButton>
             </div>
         }
     }
-</MudPaper>
+    </ChildContent>
+</Panel>
+</MudItem>
 
-<MudText Typo="Typo.h5" Class="mt-6">Oturumlar</MudText>
-<MudPaper Class="pa-4 mt-2">
-    <MudText Typo="Typo.body2" Class="mb-2">
-        Çıkış yalnız bu cihazın oturumunu kapatır. Telefonunuzu kaybettiyseniz ya da şüpheli bir giriş varsa bütün cihazlardaki
-        oturumları kapatın; her cihazda yeniden giriş (parola ve doğrulayıcı kodu) gerekir.
-    </MudText>
-    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Logout" OnClick="TumCihazlardanCikAsync" data-test="tum-cihazlardan-cik">
-        Tüm cihazlardan çıkış
-    </MudButton>
-</MudPaper>
+<MudItem xs="12">
+<Panel Baslik="Oturumlar">
+    <div class="bo-ayar-satiri" style="border: none; padding: 0">
+        <div class="ikincil" style="max-width: 720px">
+            Çıkış yalnız bu cihazın oturumunu kapatır. Telefonunuzu kaybettiyseniz ya da şüpheli bir giriş varsa bütün cihazlardaki
+            oturumları kapatın; her cihazda yeniden giriş gerekir.
+        </div>
+        <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Outlined.Logout" OnClick="TumCihazlardanCikAsync" data-test="tum-cihazlardan-cik">
+            Tüm cihazlardan çıkış
+        </MudButton>
+    </div>
+</Panel>
+</MudItem>
+</MudGrid>
 
 @code {
     private IkiAdimDurumuYaniti? _ikiAdim;

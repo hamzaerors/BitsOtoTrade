@@ -1,32 +1,36 @@
-@* Uyarı listesi: gerekçe, giriş, stop, ilk hedef. Gecikmiş uyarı işlem kararı vermez (N-03) ve öyle etiketlenir. *@
+@* Uyarı tablosu: zaman, pay, dilim, yön, puan/güç, giriş, stop, ilk hedef, gerekçe. Gecikmiş uyarı işlem kararı vermez (N-03) ve öyle etiketlenir. *@
 @if (Uyarilar.Count == 0)
 {
-    <MudText Typo="Typo.body2" Class="mud-text-secondary" data-test="uyari-yok">Henüz uyarı yok.</MudText>
+    <div class="pa-4 ikincil" data-test="uyari-yok">Henüz uyarı yok.</div>
 }
 else
 {
-    <MudList T="UyariYaniti" Dense="true">
-        @foreach (var u in Uyarilar)
-        {
-            <MudListItem T="UyariYaniti" data-test="uyari">
-                <div class="d-flex flex-wrap align-center gap-2">
-                    <MudChip T="string" Size="Size.Small" Color="@(u.Yon == "al" ? Color.Success : Color.Error)" Icon="@Bicim.YonSimgesi(u.Yon)" data-test="yon">@Bicim.Yon(u.Yon)</MudChip>
-                    <MudLink Href="@($"hisse/{u.Sembol}")"><b>@u.Sembol</b></MudLink>
-                    <MudText Typo="Typo.body2">@Bicim.Dilim(u.Dilim) · @Bicim.Saat(u.MumBaslangici)</MudText>
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(u.Guc == "guclu" ? Color.Primary : Color.Default)">
-                        @Bicim.Puan(u.Puan) puan · @(u.Guc == "guclu" ? "güçlü" : "orta")
-                    </MudChip>
-                    @if (u.Gecikmis)
-                    {
-                        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="gecikmis">gecikmiş</MudChip>
-                    }
-                </div>
-                <MudText Typo="Typo.caption">
-                    Giriş @Bicim.Fiyat(u.Giris) · Stop @Bicim.Fiyat(u.Stop) · İlk hedef @Bicim.Fiyat(u.IlkHedef) · @string.Join(", ", u.Tetikler)
-                </MudText>
-            </MudListItem>
-        }
-    </MudList>
+    <div class="tablo-kaydir yuksek">
+        <table class="veri-tablo">
+            <thead>
+                <tr><th>Zaman</th><th>Pay</th><th>Dilim</th><th>Yön</th><th class="sag">Puan</th><th class="sag">Giriş</th><th class="sag">Stop</th><th class="sag">İlk hedef</th><th>Gerekçe</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Uyarilar)
+                {
+                    <tr data-test="uyari">
+                        <td class="sayi">@Bicim.Saat(u.MumBaslangici)</td>
+                        <td><a href="@($"hisse/{u.Sembol}")">@u.Sembol</a></td>
+                        <td>@Bicim.Dilim(u.Dilim)</td>
+                        <td><Etiket Tur="@u.Yon" data-test="yon">@Bicim.Yon(u.Yon)</Etiket></td>
+                        <td class="sag">
+                            <span class="sayi @(u.Guc == "guclu" ? "" : "ikincil")" style="@(u.Guc == "guclu" ? "font-weight:600" : "")">@Bicim.Puan(u.Puan) puan · @(u.Guc == "guclu" ? "güçlü" : "orta")</span>
+                            @if (u.Gecikmis) { <Etiket Tur="uyari" Class="ml-1" data-test="gecikmis">gecikmiş</Etiket> }
+                        </td>
+                        <td class="sag">@Bicim.Fiyat(u.Giris)</td>
+                        <td class="sag">@Bicim.Fiyat(u.Stop)</td>
+                        <td class="sag">@Bicim.Fiyat(u.IlkHedef)</td>
+                        <td class="kisalt" title="@string.Join(", ", u.Tetikler)">@string.Join(", ", u.Tetikler)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
 }
 
 @code {

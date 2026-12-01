@@ -3,96 +3,94 @@
 @inject OturumDurumu Oturum
 @inject ISnackbar Bildirim
 
-<div class="d-flex align-center flex-wrap gap-2 mb-2">
-    <MudText Typo="Typo.h5">Uyarı başarısı</MudText>
+<div class="bo-sayfa-baslik">
+    <h1>Uyarı başarısı</h1>
     @if (_rapor?.YapayVeri == true)
     {
-        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="yapay-etiketi">yapay veri: sonuçlar strateji başarısını göstermez</MudChip>
+        <Etiket Tur="uyari" data-test="yapay-etiketi">YAPAY VERİ · sonuçlar strateji başarısını göstermez</Etiket>
     }
     <MudSpacer />
-    <MudSelect T="int" Value="_gun" ValueChanged="GunDegistiAsync" Label="Dönem" Dense="true" Style="max-width: 140px" data-test="donem">
+    <MudSelect T="int" Value="_gun" ValueChanged="GunDegistiAsync" Label="Dönem" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" Style="max-width: 150px" data-test="donem">
         <MudSelectItem Value="7">Son 7 gün</MudSelectItem>
         <MudSelectItem Value="30">Son 30 gün</MudSelectItem>
         <MudSelectItem Value="90">Son 90 gün</MudSelectItem>
     </MudSelect>
 </div>
-<MudText Typo="Typo.body2" Class="mb-3">
+<p class="ikincil mt-0 mb-3" style="max-width: 920px">
     Her uyarıdan sonra fiyatın önce ilk hedefe (riskin 2 katı) mı stopa mı ulaştığı. İsabet = hedef ÷ (hedef + stop).
     Beklenen değer risk katı (R) cinsinden: hedef +2R, stop −1R, süresi dolan son kapanıştan. Aynı mumda ikisine de değilirse stop sayılır.
-</MudText>
+</p>
 
 @if (_kapi is { } kapi)
 {
-    <MudPaper Class="pa-3 mb-4" data-test="basari-kapisi">
-        <div class="d-flex align-center flex-wrap gap-2 mb-1">
-            <MudText Typo="Typo.h6">1. faz başarı kapısı</MudText>
-            <MudChip T="string" Size="Size.Small" Color="@Renk(kapi.Genel)" data-test="kapi-genel">@Metin(kapi.Genel)</MudChip>
-            <MudText Typo="Typo.caption">K-031 · Demo günü: @kapi.DemoGunSayisi</MudText>
-        </div>
-        @if (kapi.YapayVeri)
-        {
-            <MudText Typo="Typo.caption" Class="mb-1">Yapay veriyle hesaplanan sonuç strateji başarısını göstermez; karar gerçek veriyle verilir.</MudText>
-        }
-        <div style="overflow-x: auto">
-            <MudSimpleTable Dense="true">
-                <thead><tr><th>Ölçüt</th><th>Değer</th><th>Eşik</th><th>Durum</th></tr></thead>
-                <tbody>
-                    @foreach (var k in kapi.Kriterler)
-                    {
-                        <tr data-test="kapi-kriter">
-                            <td>@k.Ad</td><td>@k.Deger</td><td>@k.Esik</td>
-                            <td><MudChip T="string" Size="Size.Small" Color="@Renk(k.Durum)">@Metin(k.Durum)</MudChip></td>
-                        </tr>
-                    }
-                </tbody>
-            </MudSimpleTable>
-        </div>
-    </MudPaper>
+    <Panel Baslik="1. faz başarı kapısı" Aciklama="@($"K-031 · Demo günü {kapi.DemoGunSayisi}")" Dolgusuz="true" Class="mb-3" data-test="basari-kapisi">
+        <Eylemler><Etiket Tur="@Tur(kapi.Genel)" data-test="kapi-genel">@Metin(kapi.Genel)</Etiket></Eylemler>
+        <ChildContent>
+            @if (kapi.YapayVeri)
+            {
+                <div class="bo-serit uyari" style="margin: 10px 12px 0">Yapay veriyle hesaplanan sonuç strateji başarısını göstermez; karar gerçek veriyle verilir.</div>
+            }
+            <div class="tablo-kaydir">
+                <table class="veri-tablo">
+                    <thead><tr><th>Ölçüt</th><th class="sag">Değer</th><th class="sag">Eşik</th><th>Durum</th></tr></thead>
+                    <tbody>
+                        @foreach (var k in kapi.Kriterler)
+                        {
+                            <tr data-test="kapi-kriter">
+                                <td>@k.Ad</td><td class="sag">@k.Deger</td><td class="sag ikincil">@k.Esik</td>
+                                <td><Etiket Tur="@Tur(k.Durum)">@Metin(k.Durum)</Etiket></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </ChildContent>
+    </Panel>
 }
 
 @if (_rapor is { } r)
 {
-    <MudText Typo="Typo.body2" Class="mb-2" data-test="rapor-ozet">@r.Sonuclanan sonuçlanmış, @r.Acik açık uyarı · @Bicim.Saat(r.Baslangic) sonrası</MudText>
-    <MudChipSet T="string" @bind-SelectedValue="_grup" SelectionMode="SelectionMode.SingleSelection" CheckMark="false" Class="mb-2">
-        @foreach (var (g, ad) in Gruplar)
-        {
-            <MudChip T="string" Value="g" data-test="@($"grup-{g}")">@ad</MudChip>
-        }
-    </MudChipSet>
-    @if (r.Satirlar.Count == 0)
-    {
-        <MudAlert Severity="Severity.Info" data-test="rapor-bos">Henüz sonuçlanmış uyarı yok.</MudAlert>
-    }
-    else
-    {
-        <div style="overflow-x: auto">
-            <MudSimpleTable Dense="true" Hover="true">
-                <thead><tr><th>@Gruplar.First(x => x.Kod == _grup).Ad</th><th>Uyarı</th><th>Hedef</th><th>Stop</th><th>Süre doldu</th><th>İsabet</th><th>Ort. getiri</th><th>Beklenen değer</th></tr></thead>
-                <tbody>
-                    @foreach (var s in r.Satirlar.Where(x => x.Grup == _grup || x.Grup == "genel").OrderBy(x => x.Grup == "genel" ? 0 : 1).ThenByDescending(x => x.Adet))
-                    {
-                        <tr data-test="rapor-satir" class="@(s.Grup == "genel" ? "genel" : "")">
-                            <td>@(s.Grup == "genel" ? "Tümü" : s.Grup == "dilim" ? Bicim.Dilim(s.Deger) : s.Deger)</td>
-                            <td>@s.Adet</td>
-                            <td>@s.Hedef</td>
-                            <td>@s.Stop</td>
-                            <td>@s.SureDoldu</td>
-                            <td>@Bicim.Yuzde(s.Isabet)</td>
-                            <td class="@(s.OrtalamaGetiri >= 0 ? "artı" : "eksi")">@Bicim.Yuzde(s.OrtalamaGetiri)</td>
-                            <td class="@(s.BeklenenDegerR >= 0 ? "artı" : "eksi")">@s.BeklenenDegerR.ToString("+0.00;-0.00;0.00", Bicim.Tr) R</td>
-                        </tr>
-                    }
-                </tbody>
-            </MudSimpleTable>
-        </div>
-    }
+    <Panel Baslik="Sonuçlar" Dolgusuz="true">
+        <Eylemler>
+            <div class="bo-sekmeler">
+                @foreach (var (g, ad) in Gruplar)
+                {
+                    <button type="button" class="@(g == _grup ? "secili" : "")" @onclick="() => _grup = g" data-test="@($"grup-{g}")">@ad</button>
+                }
+            </div>
+        </Eylemler>
+        <ChildContent>
+            <div class="ikincil" style="padding: 8px 12px; font-size: .75rem; border-bottom: 1px solid var(--mud-palette-lines-default)" data-test="rapor-ozet">@r.Sonuclanan sonuçlanmış, @r.Acik açık uyarı · @Bicim.Saat(r.Baslangic) sonrası</div>
+            @if (r.Satirlar.Count == 0)
+            {
+                <div class="pa-4 ikincil" data-test="rapor-bos">Henüz sonuçlanmış uyarı yok.</div>
+            }
+            else
+            {
+                <div class="tablo-kaydir">
+                    <table class="veri-tablo">
+                        <thead><tr><th>@Gruplar.First(x => x.Kod == _grup).Ad</th><th class="sag">Uyarı</th><th class="sag">Hedef</th><th class="sag">Stop</th><th class="sag">Süre doldu</th><th class="sag">İsabet</th><th class="sag">Ort. getiri</th><th class="sag">Beklenen değer</th></tr></thead>
+                        <tbody>
+                            @foreach (var s in r.Satirlar.Where(x => x.Grup == _grup || x.Grup == "genel").OrderBy(x => x.Grup == "genel" ? 0 : 1).ThenByDescending(x => x.Adet))
+                            {
+                                <tr data-test="rapor-satir" class="@(s.Grup == "genel" ? "toplam" : "")">
+                                    <td>@(s.Grup == "genel" ? "Tümü" : s.Grup == "dilim" ? Bicim.Dilim(s.Deger) : s.Deger)</td>
+                                    <td class="sag">@s.Adet</td>
+                                    <td class="sag">@s.Hedef</td>
+                                    <td class="sag">@s.Stop</td>
+                                    <td class="sag">@s.SureDoldu</td>
+                                    <td class="sag">@Bicim.Yuzde(s.Isabet)</td>
+                                    <td class="sag @(s.OrtalamaGetiri >= 0 ? "artı" : "eksi")">@Bicim.Yuzde(s.OrtalamaGetiri)</td>
+                                    <td class="sag @(s.BeklenenDegerR >= 0 ? "artı" : "eksi")">@s.BeklenenDegerR.ToString("+0.00;-0.00;0.00", Bicim.Tr) R</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </ChildContent>
+    </Panel>
 }
-
-<style>
-    .artı { color: var(--mud-palette-success); }
-    .eksi { color: var(--mud-palette-error); }
-    tr.genel td { font-weight: 600; }
-</style>
 
 @code {
     private static readonly (string Kod, string Ad)[] Gruplar =
@@ -100,7 +98,7 @@
     private UyariBasariRaporuYaniti? _rapor;
     private BasariKapisiYaniti? _kapi;
 
-    private static Color Renk(string d) => d switch { "gecti" => Color.Success, "kaldi" => Color.Error, _ => Color.Default };
+    private static string Tur(string d) => d switch { "gecti" => "basari", "kaldi" => "hata", _ => "notr" };
     private static string Metin(string d) => d switch { "gecti" => "Geçti", "kaldi" => "Kaldı", _ => "Veri yetersiz" };
     private int _gun = 30;
     private string _grup = "hisse";

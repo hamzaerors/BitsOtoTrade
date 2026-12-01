@@ -3,33 +3,37 @@
 @inject NavigationManager Yonlendirici
 @inject ApiIstemcisi Api
 
-<MudContainer MaxWidth="MaxWidth.ExtraSmall" Class="mt-8">
-    <MudPaper Class="pa-6" Elevation="2">
-        <MudText Typo="Typo.h5" GutterBottom="true">BitsOtoTrade</MudText>
+<div class="bo-giris">
+    <div class="bo-giris-kutu">
+        <div class="bo-marka mb-4"><span class="bo-marka-isaret">B</span><span>BitsOtoTrade</span></div>
+        <h1 class="bo-giris-baslik">Giriş</h1>
         @if (_ikiAdim)
         {
-            <MudText Typo="Typo.body2" Class="mb-4">E-posta, parola ve doğrulayıcı uygulamanızdaki 6 haneli kodla giriş yapın.</MudText>
+            <p class="ikincil mt-0 mb-4">E-posta, parola ve doğrulayıcı uygulamanızdaki 6 haneli kodla giriş yapın.</p>
         }
         else
         {
-            <MudText Typo="Typo.body2" Class="mb-2">E-posta ve parolanızla giriş yapın. İki adımlı doğrulamayı Profil'den açtıysanız kodu da girin.</MudText>
-            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3" data-test="iki-adim-kapali">Geliştirme ortamı: iki adımlı doğrulama herkes için zorunlu değil.</MudAlert>
+            <p class="ikincil mt-0 mb-3">E-posta ve parolanızla giriş yapın. İki adımlı doğrulamayı açtıysanız kodu da girin.</p>
+            <div class="bo-serit uyari mb-3" data-test="iki-adim-kapali">Geliştirme ortamı: iki adımlı doğrulama zorunlu değil.</div>
         }
         <EditForm Model="_model" OnValidSubmit="GirAsync">
-            <MudTextField @bind-Value="_model.EPosta" Label="E-posta" InputType="InputType.Email" Required="true" autocomplete="username" data-test="eposta" />
-            <MudTextField @bind-Value="_model.Parola" Label="Parola" InputType="InputType.Password" Required="true" autocomplete="current-password" data-test="parola" />
-            <MudTextField @bind-Value="_model.Kod" Label="@(_ikiAdim ? "Doğrulama kodu" : "Doğrulama kodu (açtıysanız)")" MaxLength="6" Required="_ikiAdim"
-                          autocomplete="one-time-code" InputMode="InputMode.numeric" data-test="kod" />
+            <div class="d-flex flex-column gap-3">
+                <MudTextField @bind-Value="_model.EPosta" Label="E-posta" InputType="InputType.Email" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" autocomplete="username" data-test="eposta" />
+                <MudTextField @bind-Value="_model.Parola" Label="Parola" InputType="InputType.Password" Required="true" Variant="Variant.Outlined" Margin="Margin.Dense" autocomplete="current-password" data-test="parola" />
+                <MudTextField @bind-Value="_model.Kod" Label="@(_ikiAdim ? "Doğrulama kodu" : "Doğrulama kodu (açtıysanız)")" MaxLength="6" Required="_ikiAdim" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              autocomplete="one-time-code" InputMode="InputMode.numeric" data-test="kod" />
+            </div>
             @if (_hata is not null)
             {
-                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3" data-test="giris-hata">@_hata</MudAlert>
+                <div class="bo-serit hata mt-3" data-test="giris-hata">@_hata</div>
             }
-            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Class="mt-4" Disabled="_bekliyor" data-test="giris-dugme">
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" FullWidth="true" Size="Size.Large" Class="mt-4" Disabled="_bekliyor" data-test="giris-dugme">
                 Giriş yap
             </MudButton>
         </EditForm>
-    </MudPaper>
-</MudContainer>
+    </div>
+    <p class="ikincil mt-4" style="font-size: .75rem; text-align: center">Uyarılar yatırım tavsiyesi değildir. Demo hesap sanal parayla çalışır.</p>
+</div>
 
 @code {
     private readonly GirisModeli _model = new();

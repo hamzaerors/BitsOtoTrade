@@ -5,36 +5,35 @@
 @inject ISnackbar Bildirim
 @inject IJSRuntime Js
 
-<div class="d-flex align-center flex-wrap gap-2 mb-2">
-    <MudText Typo="Typo.h5">Demo</MudText>
-    <MudChip T="string" Size="Size.Small" Color="Color.Info" data-test="demo-etiketi">Demo · sanal para</MudChip>
+<div class="bo-sayfa-baslik">
+    <h1>Demo</h1>
+    <Etiket Tur="bilgi" data-test="demo-etiketi">DEMO · SANAL PARA</Etiket>
     @if (_durum?.YapayVeri == true)
     {
-        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="yapay-etiketi">yapay veri</MudChip>
+        <Etiket Tur="uyari" data-test="yapay-etiketi">YAPAY VERİ</Etiket>
     }
     <MudSpacer />
-    <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="YenileAsync" aria-label="Yenile" />
+    <MudTooltip Text="Yenile"><MudIconButton Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" OnClick="YenileAsync" aria-label="Yenile" /></MudTooltip>
 </div>
 
 @if (Oturum.SeciliHesap is not { Tur: "demo" } hesap)
 {
-    <MudAlert Severity="Severity.Info">Önce panodan bir Demo hesabı açın.</MudAlert>
+    <div class="bo-serit bilgi">Önce panodan bir Demo hesabı açın.</div>
 }
 else
 {
     @if (_durum is null || !_durum.Calisiyor)
     {
-        <MudPaper Class="pa-4 mb-3" data-test="demo-baslat">
-            <MudText Typo="Typo.h6">Yeni Demo denemesi</MudText>
-            <MudText Typo="Typo.body2" Class="mb-2">
+        <Panel Baslik="Yeni Demo denemesi" Class="mb-3" data-test="demo-baslat">
+            <p class="ikincil mt-0 mb-3">
                 İzleme listesindeki, alım oranı verilmiş paylarda otomatik işlem kuralları sanal parayla çalışır. Gerçek emir gönderilmez.
                 Deneme 7 gün sonra durur (sistem sahibinde süre sınırı yok); sonuçlar saklanır.
-            </MudText>
-            <div class="d-flex flex-wrap gap-2 align-end">
-                <MudNumericField @bind-Value="_baslangicTutari" Label="Sanal tutar (₺)" Min="1000m" Step="1000m" data-test="demo-tutar" />
-                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="BaslatAsync" data-test="demo-baslat-dugme">Başlat</MudButton>
+            </p>
+            <div class="bo-form-satir">
+                <MudNumericField @bind-Value="_baslangicTutari" Label="Sanal tutar (₺)" Min="1000m" Step="1000m" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 220px" data-test="demo-tutar" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" OnClick="BaslatAsync" data-test="demo-baslat-dugme">Başlat</MudButton>
             </div>
-        </MudPaper>
+        </Panel>
     }
 
     @if (_durum is { } d)
@@ -43,187 +42,208 @@ else
 
         @if (d.Calisiyor)
         {
-            <MudPaper Class="pa-3 my-3 d-flex flex-wrap gap-2 align-end">
-                <MudNumericField @bind-Value="_paraTutari" Label="Tutar (₺)" Min="0m" Step="1000m" Style="max-width: 180px" data-test="para-tutar" />
-                <MudButton Variant="Variant.Outlined" OnClick="() => ParaAsync(1)" data-test="para-ekle">Ekle</MudButton>
-                <MudButton Variant="Variant.Outlined" OnClick="() => ParaAsync(-1)" data-test="para-cek">Çek</MudButton>
-                <MudSpacer />
-                @if (d.Durduruldu)
-                {
-                    <div class="d-flex flex-column align-end">
-                        <MudButton Variant="Variant.Filled" Color="Color.Warning" OnClick="YenidenBaslatAsync" data-test="yeniden-baslat">
-                            Bilinçli yeniden başlat (zirve sıfırlanır)
-                        </MudButton>
-                        <MudText Typo="Typo.caption" data-test="yeniden-baslat-notu">Alım ertesi işlem günü açılır (K-034).</MudText>
-                    </div>
-                }
-                @if (d.AlimDurduruldu && !d.Kapatiliyor)
-                {
-                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AlimAcAsync" data-test="alim-ac">Alımı yeniden aç</MudButton>
-                }
-                @if (!d.Kapatiliyor)
-                {
-                    @if (_durdurSecimi)
+            <Panel Baslik="İşlemler" Class="mt-3">
+                <div class="bo-form-satir">
+                    <MudNumericField @bind-Value="_paraTutari" Label="Tutar (₺)" Min="0m" Step="1000m" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 180px" data-test="para-tutar" />
+                    <MudButton Variant="Variant.Outlined" OnClick="() => ParaAsync(1)" data-test="para-ekle">Para ekle</MudButton>
+                    <MudButton Variant="Variant.Outlined" OnClick="() => ParaAsync(-1)" data-test="para-cek">Para çek</MudButton>
+                    <MudSpacer />
+                    @if (d.Durduruldu)
                     {
-                        <div class="d-flex flex-wrap gap-2 align-center" data-test="durdur-secenekleri">
-                            @if (!d.AlimDurduruldu)
-                            {
-                                <MudButton Variant="Variant.Outlined" Color="Color.Warning" OnClick="AlimDurdurAsync" data-test="durdur-koru">
-                                    Yeni alımı durdur, pozisyonları koru
-                                </MudButton>
-                            }
-                            <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="HepsiniSatAsync" data-test="durdur-sat">Hepsini sat ve durdur</MudButton>
-                            <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="DurdurAsync" data-test="durdur-bitir">Denemeyi şimdi bitir (son fiyattan)</MudButton>
-                            <MudButton Variant="Variant.Text" OnClick="() => _durdurSecimi = false">Vazgeç</MudButton>
+                        <div class="d-flex flex-column align-end">
+                            <MudButton Variant="Variant.Filled" Color="Color.Warning" DropShadow="false" OnClick="YenidenBaslatAsync" data-test="yeniden-baslat">
+                                Bilinçli yeniden başlat (zirve sıfırlanır)
+                            </MudButton>
+                            <span class="ikincil" style="font-size: .75rem" data-test="yeniden-baslat-notu">Alım ertesi işlem günü açılır (K-034).</span>
                         </div>
                     }
-                    else
+                    @if (d.AlimDurduruldu && !d.Kapatiliyor)
                     {
-                        <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => _durdurSecimi = true" data-test="durdur">Durdur</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" OnClick="AlimAcAsync" data-test="alim-ac">Alımı yeniden aç</MudButton>
                     }
-                }
-            </MudPaper>
+                    @if (!d.Kapatiliyor)
+                    {
+                        @if (_durdurSecimi)
+                        {
+                            <div class="bo-form-satir" data-test="durdur-secenekleri">
+                                @if (!d.AlimDurduruldu)
+                                {
+                                    <MudButton Variant="Variant.Outlined" Color="Color.Warning" OnClick="AlimDurdurAsync" data-test="durdur-koru">Yeni alımı durdur, pozisyonları koru</MudButton>
+                                }
+                                <MudButton Variant="Variant.Filled" Color="Color.Error" DropShadow="false" OnClick="HepsiniSatAsync" data-test="durdur-sat">Hepsini sat ve durdur</MudButton>
+                                <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="DurdurAsync" data-test="durdur-bitir">Denemeyi şimdi bitir (son fiyattan)</MudButton>
+                                <MudButton Variant="Variant.Text" OnClick="() => _durdurSecimi = false">Vazgeç</MudButton>
+                            </div>
+                        }
+                        else
+                        {
+                            <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => _durdurSecimi = true" data-test="durdur">Durdur</MudButton>
+                        }
+                    }
+                </div>
+            </Panel>
         }
 
-        <MudPaper Class="pa-3 mt-3" data-test="performans">
-            <div class="d-flex align-center flex-wrap gap-2">
-                <MudText Typo="Typo.h6">Performans</MudText>
-                <MudSpacer />
-                <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Download" OnClick="@(() => DisaAktarAsync("islemler"))" data-test="indir-islemler">İşlemler (CSV)</MudButton>
-                <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Download" OnClick="@(() => DisaAktarAsync("olaylar"))" data-test="indir-olaylar">Olaylar (CSV)</MudButton>
-            </div>
-            <SermayeEgrisi Gunler="_gunluk" />
-            @if (_performans is { } pf)
-            {
-                <MudGrid Spacing="1" Class="mt-1">
-                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Toplam getiri</MudText><MudText Color="@(pf.ToplamGetiri >= 0 ? Color.Success : Color.Error)" data-test="pf-getiri">@Bicim.Yuzde(pf.ToplamGetiri)</MudText></MudItem>
-                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">En büyük düşüş</MudText><MudText data-test="pf-dusus">@Bicim.Yuzde(pf.EnBuyukDusus)</MudText></MudItem>
-                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Kapanan işlem · kazanma</MudText><MudText data-test="pf-islem">@pf.IslemSayisi · @Bicim.Yuzde(pf.KazanmaOrani)</MudText></MudItem>
-                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Kâr faktörü</MudText><MudText data-test="pf-faktor">@(pf.KarFaktoru is { } kf ? kf.ToString("0.00", Bicim.Tr) : "—")</MudText></MudItem>
-                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Ort. kazanç / kayıp</MudText><MudText>@Bicim.Fiyat(pf.OrtalamaKazanc) / @Bicim.Fiyat(pf.OrtalamaKayip)</MudText></MudItem>
-                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Komisyon</MudText><MudText>@Bicim.Fiyat(pf.ToplamKomisyon) ₺</MudText></MudItem>
-                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">İşlem günü</MudText><MudText>@pf.GunSayisi</MudText></MudItem>
-                </MudGrid>
-            }
-        </MudPaper>
+        <Panel Baslik="Performans" Class="mt-3" data-test="performans">
+            <Eylemler>
+                <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.FileDownload" OnClick="@(() => DisaAktarAsync("islemler"))" data-test="indir-islemler">İşlemler CSV</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Outlined.FileDownload" OnClick="@(() => DisaAktarAsync("olaylar"))" data-test="indir-olaylar">Olaylar CSV</MudButton>
+            </Eylemler>
+            <ChildContent>
+                <SermayeEgrisi Gunler="_gunluk" />
+                @if (_performans is { } pf)
+                {
+                    <div class="bo-gostergeler mt-3">
+                        <Gosterge Ad="Toplam getiri" Deger="@Bicim.Yuzde(pf.ToplamGetiri)" Renk="@(pf.ToplamGetiri > 0 ? "yukari" : pf.ToplamGetiri < 0 ? "asagi" : "")" Test="pf-getiri" />
+                        <Gosterge Ad="En büyük düşüş" Deger="@Bicim.Yuzde(pf.EnBuyukDusus)" Test="pf-dusus" />
+                        <Gosterge Ad="İşlem · kazanma" Deger="@($"{pf.IslemSayisi} · {Bicim.Yuzde(pf.KazanmaOrani)}")" Test="pf-islem" />
+                        <Gosterge Ad="Kâr faktörü" Deger="@(pf.KarFaktoru is { } kf ? kf.ToString("0.00", Bicim.Tr) : "—")" Test="pf-faktor" />
+                        <Gosterge Ad="Ort. kazanç / kayıp" Deger="@($"{Bicim.Fiyat(pf.OrtalamaKazanc)} / {Bicim.Fiyat(pf.OrtalamaKayip)}")" />
+                        <Gosterge Ad="Komisyon" Deger="@($"{Bicim.Fiyat(pf.ToplamKomisyon)} ₺")" Alt="@($"{pf.GunSayisi} işlem günü")" />
+                    </div>
+                }
+            </ChildContent>
+        </Panel>
 
-        <MudGrid Class="mt-1">
-            <MudItem xs="12" md="7">
-                <MudPaper Class="pa-3">
-                    <MudText Typo="Typo.h6">Açık pozisyonlar</MudText>
+        <MudGrid Spacing="3" Class="mt-0">
+            <MudItem xs="12" lg="7">
+                <Panel Baslik="Açık pozisyonlar" Aciklama="@($"{d.Pozisyonlar.Count} pozisyon")" Dolgusuz="true" Class="mt-3">
                     @if (d.Pozisyonlar.Count == 0)
                     {
-                        <MudText Typo="Typo.body2" data-test="pozisyon-yok">Açık pozisyon yok.</MudText>
+                        <div class="pa-4 ikincil" data-test="pozisyon-yok">Açık pozisyon yok.</div>
                     }
                     else
                     {
                         <div class="tablo-kaydir">
-                            <MudSimpleTable Dense="true" Hover="true">
-                                <thead><tr><th>Pay</th><th>Adet</th><th>Maliyet</th><th>Son</th><th>Stop</th><th>K/Z</th></tr></thead>
+                            <table class="veri-tablo">
+                                <thead><tr><th>Pay</th><th class="sag">Adet</th><th class="sag">Maliyet</th><th class="sag">Son</th><th class="sag">Stop</th><th class="sag">K/Z ₺</th></tr></thead>
                                 <tbody>
                                     @foreach (var p in d.Pozisyonlar)
                                     {
                                         <tr data-test="pozisyon">
-                                            <td><MudLink Href="@($"hisse/{p.Sembol}")">@p.Sembol</MudLink></td>
-                                            <td>@p.Adet</td>
-                                            <td>@Bicim.Fiyat(p.OrtalamaMaliyet)</td>
-                                            <td>@Bicim.Fiyat(p.SonFiyat)</td>
-                                            <td>@Bicim.Fiyat(p.Stop)</td>
-                                            <td class="@(p.KarZarar >= 0 ? "artı" : "eksi")">@Bicim.Fiyat(p.KarZarar)</td>
+                                            <td><a href="@($"hisse/{p.Sembol}")">@p.Sembol</a></td>
+                                            <td class="sag">@p.Adet</td>
+                                            <td class="sag">@Bicim.Fiyat(p.OrtalamaMaliyet)</td>
+                                            <td class="sag">@Bicim.Fiyat(p.SonFiyat)</td>
+                                            <td class="sag">@Bicim.Fiyat(p.Stop)</td>
+                                            <td class="sag @(p.KarZarar >= 0 ? "artı" : "eksi")">@Bicim.Fiyat(p.KarZarar)</td>
                                         </tr>
                                     }
                                 </tbody>
-                            </MudSimpleTable>
+                            </table>
                         </div>
                     }
                     @if (d.Bekleyenler.Count > 0)
                     {
-                        <MudText Typo="Typo.subtitle2" Class="mt-2">Bekleyen emirler</MudText>
-                        @foreach (var e in d.Bekleyenler)
-                        {
-                            <MudText Typo="Typo.body2" data-test="bekleyen">
-                                @Bicim.Saat(e.Verilis) · @e.Sembol · @Bicim.Yon(e.Yon) @e.Adet lot @(e.LimitFiyat is { } l ? $"limit {Bicim.Fiyat(l)}" : "piyasa") · @e.Neden
-                            </MudText>
-                        }
+                        <div class="bo-menu-baslik" style="padding-left: 12px">Bekleyen emirler</div>
+                        <div class="tablo-kaydir">
+                            <table class="veri-tablo">
+                                <thead><tr><th>Zaman</th><th>Pay</th><th>Yön</th><th class="sag">Adet</th><th class="sag">Limit</th><th>Neden</th></tr></thead>
+                                <tbody>
+                                    @foreach (var e in d.Bekleyenler)
+                                    {
+                                        <tr data-test="bekleyen">
+                                            <td class="sayi">@Bicim.Saat(e.Verilis)</td>
+                                            <td>@e.Sembol</td>
+                                            <td><Etiket Tur="@e.Yon">@Bicim.Yon(e.Yon)</Etiket></td>
+                                            <td class="sag">@e.Adet</td>
+                                            <td class="sag">@(e.LimitFiyat is { } l ? Bicim.Fiyat(l) : "piyasa")</td>
+                                            <td class="kisalt" title="@e.Neden">@e.Neden</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
                     }
-                </MudPaper>
+                </Panel>
 
-                <MudPaper Class="pa-3 mt-3">
-                    <MudText Typo="Typo.h6">Hisse bazında işlemler</MudText>
+                <Panel Baslik="Hisse bazında işlemler" Dolgusuz="true" Class="mt-3">
                     @if (_hisseler.Count == 0)
                     {
-                        <MudText Typo="Typo.body2" data-test="islem-yok">Bu denemede henüz işlem yok.</MudText>
+                        <div class="pa-4 ikincil" data-test="islem-yok">Bu denemede henüz işlem yok.</div>
                     }
-                    <MudExpansionPanels MultiExpansion="true" Elevation="0">
+                    <MudExpansionPanels MultiExpansion="true" Elevation="0" Outlined="false">
                         @foreach (var h in _hisseler)
                         {
-                            <MudExpansionPanel data-test="hisse-islem">
+                            <MudExpansionPanel data-test="hisse-islem" Dense="true">
                                 <TitleContent>
-                                    <div class="d-flex flex-wrap gap-3 align-center">
-                                        <b>@h.Sembol</b>
-                                        <span>alış @h.AlisAdet · satış @h.SatisAdet@(h.EldeAdet > 0 ? $" · elde {h.EldeAdet}" : "")</span>
-                                        <span class="@(h.GerceklesenKarZarar >= 0 ? "artı" : "eksi")" data-test="hisse-kz">K/Z @Bicim.Fiyat(h.GerceklesenKarZarar) ₺</span>
+                                    <div class="d-flex flex-wrap gap-4 align-center" style="font-size: .8125rem">
+                                        <b style="min-width: 60px">@h.Sembol</b>
+                                        <span class="ikincil sayi">alış @h.AlisAdet · satış @h.SatisAdet@(h.EldeAdet > 0 ? $" · elde {h.EldeAdet}" : "")</span>
+                                        <span class="sayi @(h.GerceklesenKarZarar >= 0 ? "artı" : "eksi")" data-test="hisse-kz">K/Z @Bicim.Fiyat(h.GerceklesenKarZarar) ₺</span>
                                     </div>
                                 </TitleContent>
                                 <ChildContent>
-                                    @foreach (var i in h.Islemler)
-                                    {
-                                        <MudText Typo="Typo.body2" data-test="islem">
-                                            @Bicim.Saat(i.Zaman) · @Bicim.Yon(i.Yon) @i.Adet × @Bicim.Fiyat(i.Fiyat) (komisyon @Bicim.Fiyat(i.Komisyon)) · @i.Neden
-                                            @if (i.UyariId is { } u)
+                                    <table class="veri-tablo">
+                                        <tbody>
+                                            @foreach (var i in h.Islemler)
                                             {
-                                                <span> · <MudLink Href="@($"hisse/{i.Sembol}")" data-test="tetikleyen-uyari">uyarı #@u</MudLink></span>
+                                                <tr data-test="islem">
+                                                    <td class="sayi">@Bicim.Saat(i.Zaman)</td>
+                                                    <td><Etiket Tur="@i.Yon">@Bicim.Yon(i.Yon)</Etiket></td>
+                                                    <td class="sag">@i.Adet × @Bicim.Fiyat(i.Fiyat)</td>
+                                                    <td class="sag ikincil">kom. @Bicim.Fiyat(i.Komisyon)</td>
+                                                    <td class="kisalt" title="@i.Neden">@i.Neden</td>
+                                                    <td>
+                                                        @if (i.UyariId is { } u)
+                                                        {
+                                                            <MudLink Href="@($"hisse/{i.Sembol}")" data-test="tetikleyen-uyari">uyarı #@u</MudLink>
+                                                        }
+                                                    </td>
+                                                </tr>
                                             }
-                                        </MudText>
-                                    }
+                                        </tbody>
+                                    </table>
                                 </ChildContent>
                             </MudExpansionPanel>
                         }
                     </MudExpansionPanels>
-                </MudPaper>
+                </Panel>
             </MudItem>
-            <MudItem xs="12" md="5">
-                <MudPaper Class="pa-3">
-                    <div class="d-flex align-center">
-                        <MudText Typo="Typo.h6">Risk olayları</MudText>
-                        <MudSpacer />
-                        <MudSwitch T="bool" @bind-Value="_retleriGoster" Label="Retler" Color="Color.Primary" data-test="ret-filtresi" />
-                    </div>
-                    @foreach (var o in _olaylar.Where(o => _retleriGoster || o.Tur != "AlimReddedildi"))
-                    {
-                        <div class="olay olay-@IslemOzeti.OlayRengi(o.Tur)" data-test="olay">
-                            <MudText Typo="Typo.caption">@Bicim.Saat(o.Zaman) · @IslemOzeti.OlayAdi(o.Tur)@(o.Sembol is null ? "" : $" · {o.Sembol}")</MudText>
-                            <MudText Typo="Typo.body2">@o.Aciklama</MudText>
+            <MudItem xs="12" lg="5">
+                <Panel Baslik="Risk olayları" Dolgusuz="true" Class="mt-3">
+                    <Eylemler>
+                        <MudSwitch T="bool" @bind-Value="_retleriGoster" Label="Retler" Color="Color.Primary" Size="Size.Small" data-test="ret-filtresi" />
+                    </Eylemler>
+                    <ChildContent>
+                        <div class="tablo-kaydir yuksek">
+                            @foreach (var o in _olaylar.Where(o => _retleriGoster || o.Tur != "AlimReddedildi"))
+                            {
+                                <div class="bo-olay @IslemOzeti.OlayRengi(o.Tur)" data-test="olay">
+                                    <div class="bo-olay-zaman">@Bicim.Saat(o.Zaman)</div>
+                                    <div><span class="bo-olay-tur">@IslemOzeti.OlayAdi(o.Tur)</span>@(o.Sembol is null ? "" : $" · {o.Sembol}")</div>
+                                    <div></div>
+                                    <div class="ikincil">@o.Aciklama</div>
+                                </div>
+                            }
                         </div>
-                    }
-                </MudPaper>
+                    </ChildContent>
+                </Panel>
                 @if (_oturumlar.Count(o => o.Bitis is not null) > 0)
                 {
-                    <MudPaper Class="pa-3 mt-3">
-                        <MudText Typo="Typo.h6">Önceki denemeler</MudText>
-                        @foreach (var o in _oturumlar.Where(o => o.Bitis is not null))
-                        {
-                            <MudText Typo="Typo.body2" data-test="onceki-oturum">
-                                @Bicim.Saat(o.Baslangic) – @Bicim.Saat(o.Bitis!.Value): @Bicim.Fiyat(o.BaslangicTutari) → @Bicim.Fiyat(o.SonucTutari) ₺
-                                (@Bicim.Yuzde(o.SonucTutari / o.BaslangicTutari - 1)) · @o.BitisNedeni
-                            </MudText>
-                        }
-                    </MudPaper>
+                    <Panel Baslik="Önceki denemeler" Dolgusuz="true" Class="mt-3">
+                        <table class="veri-tablo">
+                            <thead><tr><th>Dönem</th><th class="sag">Başlangıç</th><th class="sag">Sonuç</th><th class="sag">Getiri</th><th>Neden</th></tr></thead>
+                            <tbody>
+                                @foreach (var o in _oturumlar.Where(o => o.Bitis is not null))
+                                {
+                                    var getiri = o.SonucTutari / o.BaslangicTutari - 1;
+                                    <tr data-test="onceki-oturum">
+                                        <td class="sayi">@Bicim.Saat(o.Baslangic) – @Bicim.Saat(o.Bitis!.Value)</td>
+                                        <td class="sag">@Bicim.Fiyat(o.BaslangicTutari)</td>
+                                        <td class="sag">@Bicim.Fiyat(o.SonucTutari)</td>
+                                        <td class="sag @(getiri >= 0 ? "artı" : "eksi")">(@Bicim.Yuzde(getiri))</td>
+                                        <td class="kisalt" title="@o.BitisNedeni">@o.BitisNedeni</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </Panel>
                 }
             </MudItem>
         </MudGrid>
     }
 }
-
-<style>
-    .tablo-kaydir { overflow-x: auto; }
-    .artı { color: var(--mud-palette-success); }
-    .eksi { color: var(--mud-palette-error); }
-    .olay { border-left: 3px solid var(--mud-palette-lines-default); padding: 2px 8px; margin: 6px 0; }
-    .olay-hata { border-left-color: var(--mud-palette-error); }
-    .olay-uyari { border-left-color: var(--mud-palette-warning); }
-    .olay-basari { border-left-color: var(--mud-palette-success); }
-</style>
 
 @code {
     private DemoDurumuYaniti? _durum;

@@ -4,46 +4,58 @@
 @inject IJSRuntime Js
 @inject TemaDurumu Tema
 
-<div class="d-flex flex-wrap align-center gap-3 mt-2">
-    <MudText Typo="Typo.h5" data-test="hisse-baslik">@Sembol</MudText>
-    <MudToggleGroup T="string" Value="_dilim" ValueChanged="DilimDegistiAsync" Size="Size.Small" Color="Color.Primary">
-        <MudToggleItem Value="@("5dk")" Text="5 dk" />
-        <MudToggleItem Value="@("1s")" Text="1 saat" />
-        <MudToggleItem Value="@("1g")" Text="Günlük" />
-    </MudToggleGroup>
-    <MudSwitch T="bool" Value="_formasyonKatmani" ValueChanged="FormasyonKatmaniAsync" Color="Color.Primary" Label="Formasyonlar" data-test="formasyon-katmani" />
+<div class="bo-sayfa-baslik">
+    <h1 data-test="hisse-baslik">@Sembol</h1>
+    @if (_ozet is not null)
+    {
+        <span class="sayi" style="font-size: 1.125rem; font-weight: 600">@Bicim.Fiyat(_ozet.Fiyat)</span>
+        <Etiket Tur="@TrendTuru(_ozet.Trend)">@TrendMetni(_ozet.Trend)</Etiket>
+    }
     @if (_ozet?.YapayVeri == true)
     {
-        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="yapay-etiketi">Yapay veri · öngörü gücü yok</MudChip>
+        <Etiket Tur="uyari" data-test="yapay-etiketi">YAPAY VERİ · öngörü gücü yok</Etiket>
     }
 </div>
 
 @if (_ozet is not null)
 {
-    <MudPaper Class="pa-3 my-2" data-test="ozet">
-        <div class="d-flex flex-wrap gap-4">
-            <span>Trend: <b>@TrendMetni(_ozet.Trend)</b></span>
-            <span>Fiyat: <b>@Bicim.Fiyat(_ozet.Fiyat)</b></span>
-            <span>EMA 50/100/200: @Bicim.Fiyat(_ozet.Ema50) / @Bicim.Fiyat(_ozet.Ema100) / @Bicim.Fiyat(_ozet.Ema200)</span>
-            <span>RSI: @(_ozet.Rsi?.ToString("0.0", Bicim.Tr) ?? "—") (@_ozet.RsiBolgesi)</span>
-            <span>MACD: @(_ozet.MacdSinyalUstunde switch { true => "sinyal üstünde", false => "sinyal altında", null => "veri yetersiz" })</span>
-            <span>Hacim: @(_ozet.HacimKati is { } h ? $"ortalamanın {h.ToString("0.0", Bicim.Tr)} katı" : "—")</span>
+    <div class="bo-gostergeler mb-3" data-test="ozet">
+        <Gosterge Ad="Trend" Deger="@TrendMetni(_ozet.Trend)" />
+        <Gosterge Ad="EMA 50" Deger="@Bicim.Fiyat(_ozet.Ema50)" />
+        <Gosterge Ad="EMA 100" Deger="@Bicim.Fiyat(_ozet.Ema100)" />
+        <Gosterge Ad="EMA 200" Deger="@Bicim.Fiyat(_ozet.Ema200)" />
+        <Gosterge Ad="RSI 14" Deger="@(_ozet.Rsi?.ToString("0.0", Bicim.Tr) ?? "—")" Alt="@_ozet.RsiBolgesi" />
+        <Gosterge Ad="MACD" Deger="@(_ozet.MacdSinyalUstunde switch { true => "sinyal üstünde", false => "sinyal altında", null => "—" })" />
+        <Gosterge Ad="Hacim" Deger="@(_ozet.HacimKati is { } h ? $"{h.ToString("0.0", Bicim.Tr)}×" : "—")" Alt="ortalamanın katı" />
+    </div>
+}
+
+<Panel Dolgusuz="true" Class="mb-3">
+    <div class="d-flex flex-wrap align-center gap-3" style="padding: 8px 12px; border-bottom: 1px solid var(--mud-palette-lines-default)">
+        <div class="bo-sekmeler">
+            @foreach (var (kod, ad) in Dilimler)
+            {
+                <button type="button" class="@(kod == _dilim ? "secili" : "")" @onclick="() => DilimDegistiAsync(kod)" data-test="@($"dilim-{kod}")">@ad</button>
+            }
         </div>
-    </MudPaper>
-}
+        <MudSpacer />
+        <MudSwitch T="bool" Value="_formasyonKatmani" ValueChanged="FormasyonKatmaniAsync" Color="Color.Primary" Size="Size.Small" Label="Formasyonlar" data-test="formasyon-katmani" />
+    </div>
+    <div id="@_grafikKimligi" style="height: 520px; width: 100%;" data-test="grafik"></div>
+    @if (_bos)
+    {
+        <div class="pa-4 ikincil" data-test="veri-yok">Bu pay ve dilim için henüz mum yok.</div>
+    }
+</Panel>
 
-<div id="@_grafikKimligi" style="height: 520px; width: 100%;" data-test="grafik"></div>
-@if (_bos)
-{
-    <MudText Typo="Typo.body2" data-test="veri-yok">Bu pay ve dilim için henüz mum yok.</MudText>
-}
-
-<MudPaper Class="pa-3 mt-2">
-    <MudText Typo="Typo.h6">Uyarılar</MudText>
+<Panel Baslik="Uyarılar" Dolgusuz="true">
     <UyariListesi Uyarilar="_uyarilar" />
-</MudPaper>
+</Panel>
 
 @code {
+    private static readonly (string Kod, string Ad)[] Dilimler = [("5dk", "5 dk"), ("1s", "1 saat"), ("1g", "Günlük")];
+    private static string TrendTuru(string trend) => trend switch { "Yukselis" => "basari", "Dusus" => "hata", _ => "notr" };
+
     [Parameter] public string Sembol { get; set; } = "";
     private readonly string _grafikKimligi = "grafik-" + Guid.NewGuid().ToString("N")[..8];
     private string _dilim = "5dk";

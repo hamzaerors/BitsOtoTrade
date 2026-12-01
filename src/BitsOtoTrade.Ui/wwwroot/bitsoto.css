@@ -1,0 +1,115 @@
+/* BitsOtoTrade arayüz katmanı (MudBlazor teması üstüne): düz yüzeyler, ince çizgiler, yoğun tablolar, hizalı rakamlar. */
+html, body { background: var(--mud-palette-background); }
+body { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+
+/* Yüzeyler: gölge yok, ince kenar */
+.mud-paper:not(.mud-popover):not(.mud-snackbar):not(.mud-dialog) { box-shadow: none !important; }
+.mud-paper-outlined, .bo-panel { border: 1px solid var(--mud-palette-lines-default); }
+.mud-appbar { box-shadow: none !important; border-bottom: 1px solid var(--mud-palette-lines-default); }
+.mud-drawer { border-right: 1px solid var(--mud-palette-lines-default); box-shadow: none !important; }
+
+/* Rakamlar */
+.sayi, .veri-tablo td.sag, .bo-gosterge-deger { font-variant-numeric: tabular-nums; }
+.artı, .yukari { color: var(--mud-palette-success) !important; }
+.eksi, .asagi { color: var(--mud-palette-error) !important; }
+.ikincil { color: var(--mud-palette-text-secondary); }
+
+/* Panel */
+.bo-panel { background: var(--mud-palette-surface); border-radius: var(--mud-default-borderradius); }
+.bo-panel-baslik { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 14px; border-bottom: 1px solid var(--mud-palette-lines-default); }
+.bo-panel-baslik h2 { font-size: .8125rem; font-weight: 600; margin: 0; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; color: var(--mud-palette-text-secondary); }
+.bo-panel-aciklama { font-size: .75rem; color: var(--mud-palette-text-secondary);  min-width: 0; }
+.bo-panel-eylem { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.bo-panel-govde { padding: 12px 14px; }
+.bo-panel-govde.dolgusuz { padding: 0; }
+
+/* Etiket (rozet yerine) */
+.bo-etiket { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 6px; border-radius: 3px; font-size: .6875rem; font-weight: 600;
+  letter-spacing: .02em; white-space: nowrap; line-height: 1; border: 1px solid transparent; }
+.bo-etiket.notr { background: var(--mud-palette-background-gray); color: var(--mud-palette-text-secondary); border-color: var(--mud-palette-lines-default); }
+.bo-etiket.bilgi { background: color-mix(in srgb, var(--mud-palette-primary) 12%, transparent); color: var(--mud-palette-primary); }
+.bo-etiket.basari { background: color-mix(in srgb, var(--mud-palette-success) 14%, transparent); color: var(--mud-palette-success); }
+.bo-etiket.hata { background: color-mix(in srgb, var(--mud-palette-error) 13%, transparent); color: var(--mud-palette-error); }
+.bo-etiket.uyari { background: color-mix(in srgb, var(--mud-palette-warning) 15%, transparent); color: var(--mud-palette-warning); }
+.bo-etiket.al { background: var(--mud-palette-success); color: #fff; }
+.bo-etiket.sat { background: var(--mud-palette-error); color: #fff; }
+
+/* Gösterge (anahtar rakam) şeridi */
+.bo-gostergeler { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border: 1px solid var(--mud-palette-lines-default);
+  border-radius: var(--mud-default-borderradius); background: var(--mud-palette-surface); }
+.bo-gosterge { padding: 10px 14px; border-right: 1px solid var(--mud-palette-lines-default); min-width: 0; }
+.bo-gosterge:last-child { border-right: none; }
+.bo-gosterge-ad { font-size: .6875rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--mud-palette-text-secondary); }
+.bo-gosterge-deger { font-size: 1.125rem; font-weight: 600; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bo-gosterge-alt { font-size: .75rem; color: var(--mud-palette-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Veri tabloları */
+.veri-tablo { width: 100%; border-collapse: collapse; font-size: .8125rem; }
+.veri-tablo th { font-size: .6875rem; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: var(--mud-palette-text-secondary);
+  text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--mud-palette-lines-default); white-space: nowrap; background: var(--mud-palette-surface);
+  position: sticky; top: 0; z-index: 1; }
+.veri-tablo td { padding: 7px 12px; border-bottom: 1px solid var(--mud-palette-table-lines); white-space: nowrap; vertical-align: middle; }
+.veri-tablo tbody tr:hover { background: var(--mud-palette-table-hover); }
+.veri-tablo tbody tr:last-child td { border-bottom: none; }
+.veri-tablo .sag { text-align: right; }
+.veri-tablo td.genis { white-space: normal; color: var(--mud-palette-text-secondary); min-width: 220px; }
+.veri-tablo td.kisalt { max-width: 280px; overflow: hidden; text-overflow: ellipsis; color: var(--mud-palette-text-secondary); }
+.veri-tablo a { color: var(--mud-palette-text-primary); font-weight: 600; text-decoration: none; }
+.veri-tablo a:hover { color: var(--mud-palette-primary); }
+.tablo-kaydir { overflow: auto; }
+.tablo-kaydir.yuksek { max-height: 560px; }
+
+/* Sayfa başlığı */
+.bo-sayfa-baslik { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin: 4px 0 14px; }
+.bo-sayfa-baslik h1 { font-size: 1.125rem; font-weight: 600; margin: 0; letter-spacing: -.005em; }
+
+/* Menü */
+.bo-marka { font-weight: 700; font-size: .9375rem; letter-spacing: -.01em; color: var(--mud-palette-text-primary); text-decoration: none; display: flex; align-items: center; gap: 8px; }
+.bo-marka-isaret { width: 22px; height: 22px; border-radius: 5px; background: var(--mud-palette-primary); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 700; }
+.mud-nav-link { font-size: .8125rem; font-weight: 500; }
+.mud-nav-link.active:not(.mud-nav-link-disabled) { background: color-mix(in srgb, var(--mud-palette-primary) 10%, transparent); color: var(--mud-palette-primary); }
+.bo-menu-baslik { font-size: .6875rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--mud-palette-text-secondary); padding: 14px 16px 6px; }
+
+/* Bilgi şeridi (yapay veri, servis gecikmesi) */
+.bo-serit { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--mud-palette-lines-default); border-left-width: 3px;
+  border-radius: var(--mud-default-borderradius); background: var(--mud-palette-surface); font-size: .8125rem; margin-bottom: 12px; }
+.bo-serit.bilgi { border-left-color: var(--mud-palette-primary); }
+.bo-serit.uyari { border-left-color: var(--mud-palette-warning); }
+
+/* Olay akışı */
+.bo-olay { display: grid; grid-template-columns: 82px 1fr; gap: 2px 10px; padding: 8px 14px; border-bottom: 1px solid var(--mud-palette-table-lines); font-size: .8125rem; }
+.bo-olay:last-child { border-bottom: none; }
+.bo-olay-zaman { color: var(--mud-palette-text-secondary); font-variant-numeric: tabular-nums; font-size: .75rem; padding-top: 1px; }
+.bo-olay-tur { font-weight: 600; }
+.bo-olay.hata .bo-olay-tur { color: var(--mud-palette-error); }
+.bo-olay.uyari .bo-olay-tur { color: var(--mud-palette-warning); }
+.bo-olay.basari .bo-olay-tur { color: var(--mud-palette-success); }
+
+/* Formlar */
+.bo-form-satir { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mud-input-control { margin-top: 0; }
+
+@media (max-width: 600px) {
+  .bo-gosterge { border-right: none; border-bottom: 1px solid var(--mud-palette-lines-default); }
+  .bo-panel-govde { padding: 10px; }
+}
+
+/* Segment seçici (rapor grupları) */
+.bo-sekmeler { display: inline-flex; border: 1px solid var(--mud-palette-lines-default); border-radius: 6px; overflow: hidden; }
+.bo-sekmeler button { background: transparent; border: none; border-right: 1px solid var(--mud-palette-lines-default); padding: 4px 10px; font: inherit; font-size: .75rem; color: var(--mud-palette-text-secondary); cursor: pointer; }
+.bo-sekmeler button:last-child { border-right: none; }
+.bo-sekmeler button:hover { background: var(--mud-palette-action-default-hover); }
+.bo-sekmeler button.secili { background: var(--mud-palette-primary); color: #fff; }
+.veri-tablo tr.toplam td { font-weight: 600; background: var(--mud-palette-background-gray); }
+
+/* Ayar satırı (etiket + anahtar) */
+.bo-ayar-satiri { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--mud-palette-lines-default); }
+.bo-ayar-satiri:last-child { border-bottom: none; }
+.bo-ayar-satiri .ikincil { font-size: .75rem; }
+.bo-anahtar { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .9375rem; letter-spacing: .06em; word-break: break-all; padding: 10px 12px; margin: 8px 0; border: 1px dashed var(--mud-palette-lines-default); border-radius: 6px; background: var(--mud-palette-background-gray); }
+.bo-serit.hata { border-left-color: var(--mud-palette-error); color: var(--mud-palette-error); }
+
+/* Giriş */
+.bo-giris { max-width: 400px; margin: 6vh auto 0; }
+.bo-giris-kutu { background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default); border-radius: 8px; padding: 28px; }
+.bo-giris-baslik { font-size: 1.25rem; font-weight: 600; margin: 0 0 6px; }

@@ -2,64 +2,68 @@
 @inject ApiIstemcisi Api
 @inject ISnackbar Bildirim
 
-<MudText Typo="Typo.h5" Class="mt-2">Ayarlar</MudText>
+<div class="bo-sayfa-baslik"><h1>Ayarlar</h1></div>
 
-<MudPaper Class="pa-4 mt-3" data-test="uyari-filtresi">
-    <MudText Typo="Typo.h6">Uyarı filtresi</MudText>
-    <MudText Typo="Typo.body2" Class="mb-2">
+<Panel Baslik="Uyarı filtresi" Class="mb-3" data-test="uyari-filtresi">
+    <p class="ikincil mt-0 mb-3" style="max-width: 820px">
         Panoda ve bildirimlerde hangi uyarıları göreceğinizi seçer. Uyarı üretimini, Demo kararlarını ve risk kurallarını değiştirmez.
         @if (_filtre is not null)
         {
             <span>Uyarılar zaten en az @Bicim.Puan(_filtre.UretimEsigi) puanla üretilir; @Bicim.Puan(_filtre.GucluEsigi) ve üstü "güçlü"dür.</span>
         }
-    </MudText>
-    <div class="d-flex flex-wrap gap-4 align-center">
-        <MudNumericField T="decimal" @bind-Value="_enDusuk" Label="En düşük puan" Min="0m" Max="100m" Step="5m" Style="max-width: 160px" data-test="en-dusuk-puan" />
-        <MudCheckBox T="bool" @bind-Value="_yalnizGuclu" Label="Yalnız güçlü uyarılar" data-test="yalniz-guclu" />
+    </p>
+    <div class="bo-form-satir">
+        <MudNumericField T="decimal" @bind-Value="_enDusuk" Label="En düşük puan" Min="0m" Max="100m" Step="5m" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 150px" data-test="en-dusuk-puan" />
+        <MudCheckBox T="bool" @bind-Value="_yalnizGuclu" Label="Yalnız güçlü" Size="Size.Small" Color="Color.Primary" data-test="yalniz-guclu" />
+        <span class="ikincil" style="font-size: .75rem; margin-left: 8px">Dilimler</span>
         @foreach (var d in Dilimler)
         {
-            <MudCheckBox T="bool" Value="_dilimler.Contains(d)" ValueChanged="@(v => DilimSec(d, v))" Label="@Bicim.Dilim(d)" data-test="@($"dilim-{d}")" />
+            <MudCheckBox T="bool" Value="_dilimler.Contains(d)" ValueChanged="@(v => DilimSec(d, v))" Label="@Bicim.Dilim(d)" Size="Size.Small" Color="Color.Primary" data-test="@($"dilim-{d}")" />
         }
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="KaydetAsync" Disabled="_dilimler.Count == 0" data-test="filtre-kaydet">Kaydet</MudButton>
+        <MudSpacer />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" OnClick="KaydetAsync" Disabled="_dilimler.Count == 0" data-test="filtre-kaydet">Kaydet</MudButton>
     </div>
     @if (_dilimler.Count == 0)
     {
-        <MudText Typo="Typo.caption" Color="Color.Error">En az bir zaman dilimi seçin.</MudText>
+        <div class="asagi mt-1" style="font-size: .75rem">En az bir zaman dilimi seçin.</div>
     }
     @if (_gecmis.Count > 0)
     {
-        <MudText Typo="Typo.subtitle2" Class="mt-3">Değişiklik geçmişi</MudText>
+        <div class="bo-menu-baslik" style="padding-left: 0; margin-top: 14px">Değişiklik geçmişi</div>
         @foreach (var g in _gecmis)
         {
-            <MudText Typo="Typo.caption" data-test="filtre-gecmis">@Bicim.Saat(g.Zaman) · @(g.Eski ?? "varsayılan") → @g.Yeni</MudText>
+            <div class="ikincil sayi" style="font-size: .75rem; padding: 2px 0" data-test="filtre-gecmis">@Bicim.Saat(g.Zaman) · @(g.Eski ?? "varsayılan") → @g.Yeni</div>
         }
     }
-</MudPaper>
+</Panel>
 
-@foreach (var grup in _parametreler.GroupBy(p => p.Grup))
-{
-    <MudPaper Class="pa-4 mt-3" data-test="@($"parametreler-{grup.Key}")">
-        <div class="d-flex align-center gap-2">
-            <MudText Typo="Typo.h6">@(grup.Key == "risk" ? "Risk kuralları" : "Analiz parametreleri")</MudText>
-            <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Filled.Lock" data-test="salt-okunur">salt okunur</MudChip>
-        </div>
-        <MudText Typo="Typo.caption">
-            @(grup.Key == "risk" ? "Risk kuralları ekrandan değiştirilemez; değişiklik sizin onayınız ve testle yapılır." : "Onaylı varsayılanlar; değişiklik ancak geri test ve onayla yapılır.")
-        </MudText>
-        <MudSimpleTable Dense="true" Hover="true" Class="mt-2">
-            <tbody>
-                @foreach (var p in grup)
-                {
-                    <tr data-test="parametre">
-                        <td style="width: 7em"><MudText Typo="Typo.caption">@p.Kural</MudText></td>
-                        <td>@p.Ad</td>
-                        <td style="text-align: right; white-space: nowrap"><b>@Deger(p)</b></td>
-                    </tr>
-                }
-            </tbody>
-        </MudSimpleTable>
-    </MudPaper>
-}
+<MudGrid Spacing="3">
+    @foreach (var grup in _parametreler.GroupBy(p => p.Grup))
+    {
+        <MudItem xs="12" lg="6">
+            <Panel Baslik="@(grup.Key == "risk" ? "Risk kuralları" : "Analiz parametreleri")"
+                   Aciklama="@(grup.Key == "risk" ? "Ekrandan değiştirilemez; değişiklik onay ve testle yapılır." : "Onaylı varsayılanlar; değişiklik geri test ve onayla yapılır.")"
+                   Dolgusuz="true" data-test="@($"parametreler-{grup.Key}")">
+                <Eylemler><Etiket Tur="notr" data-test="salt-okunur">SALT OKUNUR</Etiket></Eylemler>
+                <ChildContent>
+                    <table class="veri-tablo">
+                        <thead><tr><th style="width: 6em">Kural</th><th>Parametre</th><th class="sag">Değer</th></tr></thead>
+                        <tbody>
+                            @foreach (var p in grup)
+                            {
+                                <tr data-test="parametre">
+                                    <td class="ikincil sayi">@p.Kural</td>
+                                    <td>@p.Ad</td>
+                                    <td class="sag" style="font-weight: 600">@Deger(p)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </ChildContent>
+            </Panel>
+        </MudItem>
+    }
+</MudGrid>
 
 @code {
     private static readonly string[] Dilimler = ["5dk", "1s", "1g"];

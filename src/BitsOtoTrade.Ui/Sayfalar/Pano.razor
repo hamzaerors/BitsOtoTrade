@@ -5,81 +5,99 @@
 @inject CanliUyariServisi Canli
 @inject ISnackbar Bildirim
 
+<div class="bo-sayfa-baslik">
+    <h1>Pano</h1>
+    @if (Oturum.SeciliHesap?.Tur == "demo")
+    {
+        <Etiket Tur="bilgi" data-test="demo-etiketi">DEMO · SANAL PARA</Etiket>
+    }
+    @if (_ortam?.YapayVeri == true)
+    {
+        <Etiket Tur="uyari">YAPAY VERİ</Etiket>
+    }
+</div>
+
 <ServisBandi Durum="_servis" />
 @if (_ortam?.YapayVeri == true)
 {
-    <MudAlert Severity="Severity.Info" Dense="true" Class="mb-2" data-test="yapay-bandi">
+    <div class="bo-serit bilgi" data-test="yapay-bandi">
         Yapay veri: fiyatlar ve uyarılar yazılım testi için üretilmiştir; öngörü gücü yoktur. Gerçek veri aracı kurum seçilince bağlanacak.
-    </MudAlert>
+    </div>
 }
 
 @if (Oturum.SeciliHesap is null)
 {
-    <MudPaper Class="pa-4 mt-3">
-        <MudText Typo="Typo.h6">Demo hesabı açın</MudText>
-        <MudText Typo="Typo.body2" Class="mb-2">Demo sanal parayla çalışır; gerçek emir gönderilmez.</MudText>
-        <div class="d-flex flex-wrap gap-2 align-end">
-            <MudTextField @bind-Value="_yeniHesapAdi" Label="Hesap adı" data-test="hesap-adi" />
-            <MudNumericField @bind-Value="_yeniHesapTutari" Label="Sanal tutar (₺)" Min="1000m" Step="1000m" data-test="hesap-tutar" />
-            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="HesapAcAsync" data-test="hesap-ac">Aç</MudButton>
+    <Panel Baslik="Demo hesabı açın" Aciklama="Sanal parayla çalışır; gerçek emir gönderilmez.">
+        <div class="bo-form-satir">
+            <MudTextField @bind-Value="_yeniHesapAdi" Label="Hesap adı" Variant="Variant.Outlined" Margin="Margin.Dense" data-test="hesap-adi" />
+            <MudNumericField @bind-Value="_yeniHesapTutari" Label="Sanal tutar (₺)" Min="1000m" Step="1000m" Variant="Variant.Outlined" Margin="Margin.Dense" data-test="hesap-tutar" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" OnClick="HesapAcAsync" data-test="hesap-ac">Hesap aç</MudButton>
         </div>
-    </MudPaper>
+    </Panel>
 }
 else
 {
-    <MudGrid Class="mt-1">
-        <MudItem xs="12" md="5">
-            <MudPaper Class="pa-4">
-                <div class="d-flex align-center gap-2">
-                    <MudText Typo="Typo.h6">İzleme listesi</MudText>
-                    @if (Oturum.SeciliHesap.Tur == "demo")
-                    {
-                        <MudChip T="string" Size="Size.Small" Color="Color.Info" data-test="demo-etiketi">Demo · sanal para</MudChip>
-                    }
-                </div>
-                <div class="d-flex gap-2 align-end">
-                    <MudTextField @bind-Value="_yeniSembol" Label="Pay kodu (ör. THYAO)" MaxLength="6" data-test="sembol" />
-                    <MudNumericField @bind-Value="_yeniOran" Label="Alım oranı %" Min="0m" Max="100m" data-test="oran" />
-                    <MudIconButton Icon="@Icons.Material.Filled.Add" Color="Color.Primary" OnClick="EkleAsync" aria-label="Ekle" data-test="ekle" />
-                </div>
-                <MudList T="IzlemeYaniti" Dense="true">
-                    @foreach (var i in _izleme)
-                    {
-                        <MudListItem T="IzlemeYaniti" data-test="izlenen">
-                            <div class="d-flex align-center flex-wrap gap-2">
-                                <MudLink Href="@($"hisse/{i.Sembol}")" Style="min-width: 4.5em"><b>@i.Sembol</b></MudLink>
-                                <MudText Typo="Typo.body2" data-test="son-fiyat">@Bicim.Fiyat(i.SonFiyat)</MudText>
-                                <MudText Typo="Typo.body2" data-test="degisim" Color="@(i.GunlukDegisim > 0 ? Color.Success : i.GunlukDegisim < 0 ? Color.Error : Color.Default)">@Bicim.Degisim(i.GunlukDegisim)</MudText>
-                                @if (i.SonUyari is { } su)
+    <MudGrid Spacing="3">
+        <MudItem xs="12" lg="5">
+            <Panel Baslik="İzleme listesi" Aciklama="@($"{_izleme.Count}/50 pay")" Dolgusuz="true">
+                <Eylemler>
+                    <MudTooltip Text="Yenile"><MudIconButton Icon="@Icons.Material.Outlined.Refresh" Size="Size.Small" OnClick="YenileAsync" aria-label="Yenile" /></MudTooltip>
+                </Eylemler>
+                <ChildContent>
+                    <div class="bo-form-satir pa-3" style="border-bottom: 1px solid var(--mud-palette-lines-default)">
+                        <MudTextField @bind-Value="_yeniSembol" Label="Pay kodu" Placeholder="THYAO" MaxLength="6" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 140px" data-test="sembol" />
+                        <MudNumericField @bind-Value="_yeniOran" Label="Alım oranı %" Min="0m" Max="100m" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 140px" data-test="oran" />
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" StartIcon="@Icons.Material.Filled.Add" OnClick="EkleAsync" aria-label="Ekle" data-test="ekle">Ekle</MudButton>
+                    </div>
+                    <div class="tablo-kaydir">
+                        <table class="veri-tablo">
+                            <thead><tr><th>Pay</th><th class="sag">Son</th><th class="sag">Değ.</th><th>Son uyarı</th><th class="sag">Alım</th><th></th></tr></thead>
+                            <tbody>
+                                @foreach (var i in _izleme)
                                 {
-                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(su.Yon == "al" ? Color.Success : Color.Error)" Icon="@Bicim.YonSimgesi(su.Yon)"
-                                             title="@($"Son uyarı: {Bicim.Yon(su.Yon)} · {Bicim.Puan(su.Puan)} puan · {Bicim.Saat(su.MumBaslangici)}")" data-test="son-uyari">
-                                        @Bicim.Puan(su.Puan) · @Bicim.Saat(su.MumBaslangici)
-                                    </MudChip>
+                                    <tr data-test="izlenen">
+                                        <td><a href="@($"hisse/{i.Sembol}")">@i.Sembol</a></td>
+                                        <td class="sag" data-test="son-fiyat">@Bicim.Fiyat(i.SonFiyat)</td>
+                                        <td class="sag @(i.GunlukDegisim > 0 ? "yukari" : i.GunlukDegisim < 0 ? "asagi" : "")" data-test="degisim">@Bicim.Degisim(i.GunlukDegisim)</td>
+                                        <td>
+                                            @if (i.SonUyari is { } su)
+                                            {
+                                                <span title="@($"Son uyarı: {Bicim.Yon(su.Yon)} · {Bicim.Puan(su.Puan)} puan · {Bicim.Saat(su.MumBaslangici)}")" data-test="son-uyari">
+                                                    <Etiket Tur="@su.Yon">@Bicim.Yon(su.Yon)</Etiket>
+                                                    <span class="sayi ml-1">@Bicim.Puan(su.Puan) · @Bicim.Saat(su.MumBaslangici)</span>
+                                                </span>
+                                            }
+                                            else { <span class="ikincil">—</span> }
+                                        </td>
+                                        <td class="sag">@(i.AlimOrani is { } o ? $"%{o * 100:0.##}" : "—")</td>
+                                        <td class="sag" style="width: 36px">
+                                            <MudIconButton Icon="@Icons.Material.Outlined.Close" Size="Size.Small" OnClick="() => CikarAsync(i.Sembol)" aria-label="@($"{i.Sembol} çıkar")" title="Listeden çıkar" />
+                                        </td>
+                                    </tr>
                                 }
-                                <MudSpacer />
-                                <MudText Typo="Typo.body2">@(i.AlimOrani is { } o ? $"alım %{o * 100:0.##}" : "")</MudText>
-                                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" OnClick="() => CikarAsync(i.Sembol)" aria-label="@($"{i.Sembol} çıkar")" />
-                            </div>
-                        </MudListItem>
+                            </tbody>
+                        </table>
+                    </div>
+                    @if (_izleme.Count == 0)
+                    {
+                        <div class="pa-4 ikincil">Listeye pay ekleyin; uyarılar ve Demo işlemleri bu listedeki paylar için üretilir.</div>
                     }
-                </MudList>
-                <MudText Typo="Typo.caption">En fazla 50 pay; alım oranlarının toplamı %100'ü aşamaz.</MudText>
-            </MudPaper>
+                    <div class="px-3 py-2 ikincil" style="font-size: .75rem; border-top: 1px solid var(--mud-palette-lines-default)">En fazla 50 pay; alım oranlarının toplamı %100'ü aşamaz.</div>
+                </ChildContent>
+            </Panel>
         </MudItem>
-        <MudItem xs="12" md="7">
-            <MudPaper Class="pa-4">
-                <div class="d-flex align-center justify-space-between">
-                    <MudText Typo="Typo.h6">Son uyarılar</MudText>
+        <MudItem xs="12" lg="7">
+            <Panel Baslik="Son uyarılar" Dolgusuz="true">
+                <Eylemler>
                     @if (_filtre is { } f && FiltreVar(f))
                     {
                         <MudLink Href="ayarlar" Typo="Typo.caption" data-test="filtre-ozeti">filtre: @FiltreOzeti(f)</MudLink>
                     }
-                    <MudSpacer />
-                    <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="YenileAsync" aria-label="Yenile" />
-                </div>
-                <UyariListesi Uyarilar="_uyarilar" />
-            </MudPaper>
+                </Eylemler>
+                <ChildContent>
+                    <UyariListesi Uyarilar="_uyarilar" />
+                </ChildContent>
+            </Panel>
         </MudItem>
     </MudGrid>
 }
