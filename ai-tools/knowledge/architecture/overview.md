@@ -121,6 +121,12 @@ Rapor kullanıcının izlediği paylarla sınırlıdır (`GET /api/v1/rapor/uyar
   son mumun kapanışı ile bugünkü sürekli işlem başlangıcının geç olanıdır; 10 dakikayı aşarsa gecikme. Alarm durumu bellektedir
   (Worker yeniden başlarsa süren gecikme bir kez daha bildirilir). Worker tamamen durursa alarm gidemez; bunu ekrandaki gecikme
   bandı ve Windows hizmet kurtarma ayarı karşılar.
+- **Metrikler** (PRJ-0004 T16, `Application/Isletim/Metrikler.cs`, ölçer adı `BitsOtoTrade`): `bitsoto.mum.islenen` (durum),
+  `bitsoto.mum.isleme_suresi` (ms), `bitsoto.mum.gecikme` (kapanıştan işlenene sn), `bitsoto.uyari.uretilen` (dilim, güç, gecikmiş),
+  `bitsoto.demo.islenen`, `bitsoto.demo.hata`, `bitsoto.demo.gerceklesme` (yön), `bitsoto.demo.risk_olayi` (tür; yalnız veritabanına
+  yazılan kayıt sayılır), `bitsoto.bildirim.gonderim` (kanal, sonuç), `bitsoto.alarm.gonderilen`. Etiketlerde kişisel veri, hesap
+  kimliği ya da tutar yoktur. Canlı izleme: `dotnet-counters monitor -n BitsOtoTrade.Worker --counters BitsOtoTrade`; Worker ayrıca
+  `Metrik:OzetDakika` (15) aralığında loga tek satır özet yazar ("Metrik özeti").
 - **Worker başlangıcı**: veritabanına ulaşamazsa ya da uygulanmamış migration varsa başlamaz (hizmet yöneticisi yeniden dener); saat
   sapması işlemi durdurmaz, loga uyarı/hata yazılır.
 
