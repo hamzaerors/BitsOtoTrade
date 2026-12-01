@@ -8,7 +8,7 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: 8d4da8a
+last_verified_commit: aacfb02
 last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
@@ -80,6 +80,8 @@ hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden b
 - Elde ya da emirde olan pay izleme listesinden çıkarılamaz (409): analiz akışı yalnız izlenen payları alır; çıkarılırsa stop,
   emir iptali ve gün sonu kapatma o payda çalışmaz.
 - Stop, alım limit fiyatından en çok %3 uzakta olacak biçimde sıkıştırılır (R-10, `RiskAyarlari.StopEnCok`).
+- Açık risk tavanı (K-032): açık pozisyonların adet × (maliyet − stop) ve bekleyen alımların adet × (limit − stop) toplamı yatırım
+  tutarının %3'ünü aşamaz (`IslemMotoru.AcikRisk`, `RiskAyarlari.AcikRiskTavani`); sığmayan alım küçülür ya da gerekçeyle reddedilir.
 - Süre: son kullanıcıda 7 takvim günü, sistem sahibinde sınırsız (`kullanicilar.sistem_sahibi`, kurulumda verilir).
 
 ## Uyarı başarısı (T17, G-19)
