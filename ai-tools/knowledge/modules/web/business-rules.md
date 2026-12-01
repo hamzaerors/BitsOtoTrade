@@ -19,9 +19,9 @@ staleness_policy: update-when-source-path-changes
 | Gerçek hesap ekrandan açılamaz; yalnız Demo hesabı açılır | Pano | Kırmızı çizgi 1 |
 | İzleme listesinde en çok 50 pay; alım oranlarının toplamı %100'ü aşamaz | Pano | R-02, R-12 |
 | Demo'da elde ya da emirde olan pay izleme listesinden çıkarılamaz (gerekçeli hata) | Pano | R-10, inceleme bulgusu 1 |
-| Sanal tutar 1.000 ₺ – 100 milyon ₺; çalışan deneme varken yenisi başlatılamaz | Demo | G-11 |
+| Sanal tutar 1.000 ₺ – 100 milyon ₺; çalışan deneme varken yenisi başlatılamaz | Demo | G-09, G-10 |
 | Para çekme nakitten fazla olamaz ve yatırım tutarını 1.000 ₺ altına indiremez | Demo | R-15 |
-| Deneme bitirme onay ister; bitince sonuç saklanır | Demo | G-11 |
+| Deneme bitirme onay ister; bitince sonuç saklanır | Demo | G-10 |
 | Bilinçli yeniden başlatma yalnız toplam kayıp sınırından sonra görünür | Demo | R-04 |
 | Her alım kararı ve ret gerekçesiyle listelenir | Demo | N-08 |
 | Bildirim kanalları varsayılan kapalı; SMS sağlayıcı seçilene kadar açılamaz | Bildirim ayarları | G-07, Q-012 |

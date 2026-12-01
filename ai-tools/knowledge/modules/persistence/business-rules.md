@@ -16,7 +16,7 @@ staleness_policy: update-when-source-path-changes
 | Kullanıcıya ve hesaba ait her tabloda ENABLE + FORCE RLS; BYPASSRLS yok (kırmızı çizgi 4) | Migration SQL'i, `roller.sql` | N-06 |
 | Kapsam her bağlantı açılışında parametreyle yazılır; havuzdan gelen bağlantıda önceki kapsam kalmaz | `Veri/KapsamKesicisi.cs` | N-06 |
 | Kullanıcılar arası veri (izlenen paylar, bildirim alıcıları, çalışan Demo'lar) yalnız tetikleyicinin yazdığı ortak tablolardan okunur; bu tablolarda tutar ya da işlem bilgisi yok | `izleme_sayaci`, `bildirim_aboneligi_sayaci`, `aktif_demo_izle` | N-06 |
-| Hesapta aynı anda tek çalışan Demo oturumu | `ix_demo_oturumlari_calisan` (kısmi benzersiz) | G-11 |
+| Hesapta aynı anda tek çalışan Demo oturumu | `ix_demo_oturumlari_calisan` (kısmi benzersiz) | G-10 |
 | Demo durumu satır kilidiyle okunur, değiştirilir ve gerçekleşme/olay/para hareketiyle tek işlemde yazılır; hata olursa hiçbir şey yazılmaz | `Depolar/IslemDeposu.GuncelleAsync` (`SELECT … FOR UPDATE`) | R-09 |
 | Aynı uyarı (pay, dilim, yön, mum) bir kez kaydedilir | `ix_uyarilar_sembol_dilim_yon_mum_baslangici` | G-06, N-07 |
 | Uyarı sonucu (G-19) bir kez yazılır, sonradan değişmez | `UyariSonucDeposu.YazAsync` (`sonuc_tur IS NULL` koşulu) | G-19 |

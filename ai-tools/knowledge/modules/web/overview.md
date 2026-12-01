@@ -60,7 +60,7 @@ flowchart LR
   son 10 gün, günlükte 365 gün); AL/SAT uyarı işaretleri puanlarıyla; yakınlaştırma ve kaydırma.
 - Altında o payın seçili dilimdeki uyarı listesi. Veri yoksa açıklayıcı mesaj.
 
-## 4. Demo · `Sayfalar/Demo.razor`, `Bilesenler/DemoOzeti.razor` (G-11, R-01–R-15, N-08)
+## 4. Demo · `Sayfalar/Demo.razor`, `Bilesenler/DemoOzeti.razor` (G-09–G-12, R-01–R-15, N-08)
 
 - "Demo · sanal para" ve "yapay veri" etiketleri.
 - **Yeni deneme**: sanal tutar (1.000 ₺ – 100 milyon ₺) ve Başlat. Son kullanıcıda 7 gün; sistem sahibinde sınırsız. Çalışan deneme
