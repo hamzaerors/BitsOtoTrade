@@ -24,6 +24,7 @@ staleness_policy: update-when-source-path-changes
 | Durdurma seçimle yapılır: alımı durdur (pozisyon korunur), hepsini sat ve durdur, denemeyi bitir; bitince sonuç saklanır | Demo | G-10, K-033 |
 | Bilinçli yeniden başlatma yalnız toplam kayıp sınırından sonra görünür; alım ertesi işlem günü açılır | Demo | R-04, K-034 |
 | Her alım kararı ve ret gerekçesiyle listelenir | Demo | N-08 |
+| Dışa aktarılan CSV'de formül gibi başlayan hücreye (=, +, -, @) ' eklenir; yalnız kendi hesabının verisi indirilir (başkasınınki 404) | Demo | Güvenlik, PRJ-0004 T09 |
 | Bildirim kanalları varsayılan kapalı; SMS sağlayıcı seçilene kadar açılamaz | Bildirim ayarları | G-07, Q-012 |
 | Hatalı girişte hangi bilginin yanlış olduğu söylenmez | Giriş | G-17 |
 

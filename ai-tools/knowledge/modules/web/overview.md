@@ -71,6 +71,10 @@ flowchart LR
 - **İşlemler**: para ekle ve çek (R-15, kâr/zarar sayılmaz); Durdur üç seçenek sunar (K-033): "yeni alımı durdur, pozisyonları koru"
   (sonra "Alımı yeniden aç"), "hepsini sat ve durdur" (pozisyonlar satılınca deneme biter), "denemeyi şimdi bitir (son fiyattan)";
   toplam kayıp sınırından sonra bilinçli yeniden başlatma (zirve sıfırlanır, alım ertesi işlem günü açılır, K-034).
+- **Performans** (`Bilesenler/SermayeEgrisi.razor`, `GET .../demo/performans`): sermaye eğrisi (ilk gün başı + her gün kapanışı,
+  SVG, dış kütüphane yok), toplam getiri, en büyük düşüş, kapanan işlem ve kazanma oranı, kâr faktörü, ortalama kazanç/kayıp,
+  komisyon, işlem günü. "İşlemler (CSV)" ve "Olaylar (CSV)" düğmeleri dosyayı indirir (`wwwroot/indir.js`; ';' ayırıcı, Türkçe
+  ondalık, UTF-8 BOM; Excel'de doğrudan açılır).
 - **Açık pozisyonlar**: pay, adet, maliyet, son fiyat, stop, kâr/zarar; altında bekleyen emirler (yön, adet, limit/piyasa, neden).
 - **Hisse bazında işlemler** (`Servisler/IslemOzeti.cs`): her pay için alış/satış adedi ve komisyon dahil gerçekleşen kâr/zarar
   (ortalama maliyet yöntemi); açılınca her işlemin saati, fiyatı, komisyonu, nedeni ve tetikleyen uyarı bağlantısı.
