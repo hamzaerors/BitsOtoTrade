@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: c600a99
+last_verified_commit: f474b4b
 last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
@@ -79,7 +79,11 @@ flowchart LR
 - **Önceki denemeler**: tarih aralığı, başlangıç → sonuç, getiri, bitiş nedeni.
 - Ekran 15 saniyede bir tazelenir.
 
-## 5. Uyarı başarısı · `Sayfalar/Rapor.razor` (G-19)
+## 5. Uyarı başarısı · `Sayfalar/Rapor.razor` (G-19, K-031)
+
+- **1. faz başarı kapısı** (`Application/Rapor/BasariKapisi.cs`): dört ölçüt ve genel karar (geçti / kaldı / veri yetersiz):
+  en az 200 sonuçlanmış 5 dk uyarı; maliyet sonrası beklenen değer > +0,10 R ve %95 alt sınır > 0 (maliyet uyarının riskine göre R'ye
+  çevrilir); seçili Demo hesabın son 20 işlem günündeki en büyük düşüş < %8; kayıp sınırı ihlali 0 (%0,5 sarkma sayılmaz).
 
 - Dönem: son 7 / 30 / 90 gün. Sonuçlanmış ve açık uyarı sayısı.
 - Gruplar: hisse, zaman dilimi, tetik, puan aralığı (60–69, 70–79, 80–89, 90–100), yön.
