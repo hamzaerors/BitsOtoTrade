@@ -41,7 +41,7 @@ $env:BITSOTO_TEST_DB_SAHIP = $env:BITSOTO_DB
 dotnet test BitsOtoTrade.slnx
 ```
 
-Beklenen (bu rehberin yazıldığı commit): **birim 309, entegrasyon 51 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
+Beklenen (PRJ-0004 T12 commit'i): **birim 351, entegrasyon 88 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
 testleri "Skipped" görünür; atlanan test geçmiş sayılmaz. Entegrasyon testleri `bitsoto` veritabanına test kullanıcıları ve
 yapay mumlar yazar; gerçek kullanımdan önce isterseniz veritabanını silip 3. adımı yeniden yapın.
 
@@ -82,5 +82,8 @@ Sonra `Kurulum:Anahtar`ı user-secrets'tan silin: `dotnet user-secrets --project
 | 6 | Telefonda panel (aynı ağdan, PWA olarak eklenebilir) | Yatay taşma yok |
 | 7 | Yedek: README "Bakım ve yedek" adımları, sonra `geri-yukleme-dene.ps1` | "Geri yükleme başarılı; RLS politikaları yerinde." |
 | 8 | Worker'ı seans içinde durdurup başlatın | Aynı uyarı ikinci kez gelmez; Demo gün başı ve koruma çizgisi değişmez |
+| 9 | Tarayıcıda `http://localhost:5080/api/v1/saglik/hazir` | `"durum":"hazir"`; veritabanı, şema ve saat kontrolleri `iyi`; sürüm `0.4.0+<commit>` |
+| 10 | user-secrets'ta bağlantıyı geçici olarak `bitsoto_sahip` kullanıcısına çevirip Worker'ı başlatın | "Ayarlar hatalı, Worker başlatılmadı" ve nedeni; ayarı geri alın |
 
-Sorun olursa `loglar\bitsoto-worker-yyyyMMdd.log` ve `loglar\bitsoto-api-yyyyMMdd.log` (JSON satır, 90 gün) dosyalarına bakın.
+Servisler hatalı ayarla açılmaz; ekrandaki "Ayarlar hatalı" listesi neyin düzeltileceğini söyler. Worker veritabanına ulaşamazsa ya
+da uygulanmamış migration varsa başlamaz (önce 3. adımdaki `dotnet ef database update`). Sorun olursa `loglar\bitsoto-worker-yyyyMMdd.log` ve `loglar\bitsoto-api-yyyyMMdd.log` (JSON satır, 90 gün) dosyalarına bakın.

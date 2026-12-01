@@ -10,5 +10,18 @@
     <Deterministic>true</Deterministic>
     <Company>BitsOtoTrade</Company>
     <Product>BitsOtoTrade</Product>
+    <!-- Sürüm (PRJ-0004 T12): sağlık ucu ve log başlangıcında görünür; git commit kısaltması derlemede eklenir. -->
+    <Version>0.4.0</Version>
   </PropertyGroup>
+
+  <!-- Bilgi sürümüne commit kısaltması ("0.4.0+3f7e047"). Git yoksa ya da repo değilse sessizce atlanır. -->
+  <Target Name="BitsOtoCommit" BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo" Condition="'$(SourceRevisionId)' == ''">
+    <Exec Command="git rev-parse --short HEAD" ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" WorkingDirectory="$(MSBuildThisFileDirectory)">
+      <Output TaskParameter="ConsoleOutput" PropertyName="BitsOtoGitCikti" />
+      <Output TaskParameter="ExitCode" PropertyName="BitsOtoGitKod" />
+    </Exec>
+    <PropertyGroup Condition="'$(BitsOtoGitKod)' == '0'">
+      <SourceRevisionId>$(BitsOtoGitCikti)</SourceRevisionId>
+    </PropertyGroup>
+  </Target>
 </Project>

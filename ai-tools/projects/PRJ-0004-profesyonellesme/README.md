@@ -3,7 +3,7 @@
 ## Proje Hafızası
 - ID: `PRJ-0004` | Ana Task: `DEV-0002` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `development`
 - Created / Updated: `2026-12-01` / `2026-12-01`. Owner: `project-planner`
-- İlerleme: `Tasks: 11/21`
+- İlerleme: `Tasks: 12/21`
 - 2026-12-01: Plan yazıldı. Kaynak: ikinci kod incelemesi ve `ai-tools/.temp/analysis/profesyonellik-onerileri.md` (analiz dokümanı incelemesi).
 - 2026-12-01 (kullanıcı): "Önerileri uygula." Kararlar K-031–K-034 (aşağıda). Sektör sınırı ve BIST 100 rejim filtresi seçilmedi.
 - 2026-12-01 (kullanıcı, PRJ-0004 sürerken): Bu iş bitince (1) mobil ve web tarafının paralel ilerleyip ilerlemediği gösterilecek; (2) veri sağlayıcı olarak aracı kurum Matriks MQTT market dokümanına (analistdocs.matriksdata.com/mqtt/market) göre ayarlanacak, ileride farklı aracı kurumlar eklenebilecek, mobil ve web altyapısı buna göre kurulacak; API anahtarları sonra verilecek. Ayrı proje (PRJ-0005) olarak planlanacak.
@@ -54,7 +54,7 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 | T09 | Performans panosu (sermaye eğrisi, en büyük düşüş, kazanma oranı, kâr faktörü, ortalama kazanç/kayıp) ve CSV dışa aktarma | T06 | Hesap testleri; ekran testi | Düşük | [x] | [ ] | [x] | [x] |
 | T10 | İzleme listesinde son fiyat, günlük değişim, son uyarı; grafikte etiket birleştirme ve formasyon katmanı; koyu tema; AL/SAT ikonla | - | Bileşen testleri; ekran görüntüsü | Düşük | [x] | [ ] | [x] | [x] |
 | T11 | Uyarı filtresi (en düşük puan, yalnız güçlü, dilim) pano ve bildirimde; ayarlar ekranı (filtreler düzenlenir, risk ve analiz parametreleri salt okunur) | - | Filtre testleri; ayar geçmişi yazılır | Düşük | [x] | [ ] | [x] | [x] |
-| T12 | Sağlık uçları (canlı/hazır), saat sapması kontrolü, başlangıç ayar doğrulaması, sürüm numarası | - | Uç testleri; yanlış ayarla açılmama testi | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T12 | Sağlık uçları (canlı/hazır), saat sapması kontrolü, başlangıç ayar doğrulaması, sürüm numarası | - | Uç testleri; yanlış ayarla açılmama testi | Düşük | [x] | [ ] | [x] | [x] |
 | T13 | Sistem alarmı: seansta analiz gecikirse sistem sahibine e-posta/tarayıcı bildirimi | T12 | Sanal saatle alarm testi; tekrar engeli | Orta | [ ] | [ ] | [ ] | [ ] |
 | T14 | Oturum güvenliği: çerez Development dışında yalnız HTTPS; çıkışta yenileme belirteci iptali (oturum damgası) | - | Çıkıştan sonra eski yenileme belirteci 401 | Orta | [ ] | [ ] | [ ] | [ ] |
 | T15 | Ayrı test veritabanı zorunluluğu; CI iş akışı (derleme, birim, PostgreSQL ile entegrasyon, açık paket taraması, kapsam) | - | Testler canlı adla başlamaz; iş akışı dosyası | Orta | [ ] | [ ] | [ ] | [ ] |
@@ -84,3 +84,4 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 - 2026-12-01: T09 tamam: Performans paneli (getiri, düşüş, kazanma, kâr faktörü, komisyon), SVG sermaye eğrisi, CSV dışa aktarma (BOM, ';', formül enjeksiyonu koruması). Birim 336, entegrasyon 64 geçti. Kullanıcıda doğrulama bekliyor.
 - 2026-12-01: T10 tamam: İzleme listesinde son fiyat, önceki İstanbul günü kapanışına göre değişim ve son uyarı; grafikte aynı mumdaki etiketler birleşir, formasyon katmanı aç/kapa, Türkçe formasyon adları; açık/koyu/sistem tema (grafik dahil); AL/SAT ok simgeleri. Tarayıcıda doğrulandı (konsol hatası 0). Birim 345, entegrasyon 64 geçti. Kullanıcıda doğrulama bekliyor.
 - 2026-12-01: T11 tamam: Uyarı filtresi (en düşük puan, yalnız güçlü, dilim) kullanıcı başına, geçmişli (kullanici_ayarlari, RLS); pano listesi veritabanında, canlı uyarı ve bildirim kuyruğu aynı kuralla süzülür; hisse sayfası süzgeçsiz. Ayarlar ekranı: filtre düzenlenir, risk ve analiz parametreleri salt okunur. Bulgu düzeltildi: varsayılan yetki keşif/sayaç tablolarına yazma ve geçmişlere silme veriyordu (UygulamaYetkileriDaralt; sıfırdan kurulumda 69 entegrasyon testi geçti). RLS koruma testi eklendi. Birim 351, entegrasyon 69 geçti. Kullanıcıda doğrulama bekliyor.
+- 2026-12-01: T12 tamam: Sürüm 0.4.0+commit (Directory.Build.props); /saglik/canli ve /saglik/hazir (veritabanı, bekleyen migration, saat sapması; sorun varsa 503, yanıtta bağlantı bilgisi yok); başlangıç ayar doğrulaması API ve Worker'da (sahip/postgres kullanıcısıyla bağlantı, bilinmeyen veri kaynağı, tarih biçimi, aralıklar, köken, SMTP/VAPID); Worker şema eski ya da veritabanı yoksa başlamaz. Bulgu: uygulama rolü migration geçmişini okuyamıyordu (SemaSurumuOkuma). Birim 351, entegrasyon 88 geçti. Kullanıcıda doğrulama bekliyor.

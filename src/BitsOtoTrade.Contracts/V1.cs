@@ -37,6 +37,14 @@ public sealed record AyarDegisikligiYaniti(DateTimeOffset Zaman, string? Eski, s
 /// <summary>Salt okunur parametre. Birim: "oran" (0,05 = %5), "adet", "tl", "mum", "kat", "puan".</summary>
 public sealed record ParametreYaniti(string Grup, string Kural, string Ad, decimal Deger, string Birim);
 
+/// <summary>Canlılık (süreç ayakta). Sürüm "0.4.0+commit".</summary>
+public sealed record CanlilikYaniti(string Durum, string Surum, DateTimeOffset Baslangic);
+
+/// <summary>Hazırlık: "hazir" (hepsi iyi), "uyari" (çalışır ama dikkat), "hazir-degil" (503).</summary>
+public sealed record HazirlikYaniti(string Durum, string Surum, IReadOnlyList<KontrolYaniti> Kontroller);
+
+public sealed record KontrolYaniti(string Ad, string Durum, string Aciklama);
+
 public sealed record SonUyariOzetiYaniti(long Id, string Yon, decimal Puan, string Guc, DateTimeOffset MumBaslangici);
 
 public sealed record IzlemeIstegi(decimal? AlimOrani);

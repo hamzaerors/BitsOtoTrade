@@ -12,6 +12,7 @@ using BitsOtoTrade.Application.Veri;
 using BitsOtoTrade.Application.Zaman;
 using BitsOtoTrade.Domain.Seans;
 using BitsOtoTrade.Infrastructure.Depolar;
+using BitsOtoTrade.Infrastructure.Isletim;
 using BitsOtoTrade.Infrastructure.Veri;
 using BitsOtoTrade.Infrastructure.Zaman;
 using BitsOtoTrade.Worker;
@@ -37,9 +38,10 @@ if (args.Contains("geri-test"))
     return;
 }
 
-// Bağlantı dizesi user-secrets (geliştirme) ya da ortam değişkeni ConnectionStrings__BitsOto ile verilir; repoda yok.
-var baglanti = builder.Configuration.GetConnectionString("BitsOto")
-    ?? throw new InvalidOperationException("ConnectionStrings:BitsOto tanımlı değil (dotnet user-secrets set \"ConnectionStrings:BitsOto\" \"...\").");
+// Hatalı ayarla açılmaz (PRJ-0004 T12). Bağlantı dizesi user-secrets (geliştirme) ya da ortam değişkeni
+// ConnectionStrings__BitsOto ile verilir; repoda yok.
+BaslangicDenetimi.Dogrula(builder.Configuration, BaslangicDenetimi.Bilesen.Worker, builder.Environment.IsDevelopment());
+var baglanti = builder.Configuration.GetConnectionString("BitsOto")!;
 var veriKaynagi = builder.Configuration["Veri:Kaynak"] ?? "yapay";
 
 // Yapılandırılmış log dosyası (N-09): varsayılan klasör uygulama klasöründe "loglar", 90 gün saklanır.
@@ -99,5 +101,17 @@ builder.Services.AddSingleton(sp => new BildirimServisi(sp.GetRequiredService<IB
     sp.GetRequiredService<ISaat>(), log: sp.GetRequiredService<ILogger<BildirimServisi>>()));
 builder.Services.AddHostedService<BildirimArkaPlanServisi>();
 
+builder.Services.AddSingleton<HazirlikDenetimi>();
 var host = builder.Build();
+
+// Başlangıç denetimi (PRJ-0004 T12): şeması eski ya da veritabanına ulaşamayan Worker işlem yapmaz (hizmet yöneticisi yeniden dener).
+// Saat sapması işlemi durdurmaz ama loga hata olarak yazılır: gecikmiş mum kararı saate bağlıdır.
+var baslangicLog = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("BitsOtoTrade.Worker");
+baslangicLog.LogInformation("BitsOtoTrade Worker {Surum} başlıyor ({Ortam}, veri: {Kaynak})", UygulamaSurumu.Metin, builder.Environment.EnvironmentName, veriKaynagi);
+foreach (var k in await host.Services.GetRequiredService<HazirlikDenetimi>().CalistirAsync(CancellationToken.None))
+{
+    if (k.Durum == KontrolDurumu.Iyi) { baslangicLog.LogInformation("Denetim {Ad}: {Aciklama}", k.Ad, k.Aciklama); continue; }
+    if (k.Ad is "veritabani" or "migration") throw new InvalidOperationException($"Worker başlatılmadı: {k.Ad}: {k.Aciklama}.");
+    baslangicLog.Log(k.Durum == KontrolDurumu.Hata ? LogLevel.Error : LogLevel.Warning, "Denetim {Ad}: {Aciklama}", k.Ad, k.Aciklama);
+}
 host.Run();

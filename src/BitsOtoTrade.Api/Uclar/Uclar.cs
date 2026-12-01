@@ -9,6 +9,7 @@ using BitsOtoTrade.Contracts;
 using BitsOtoTrade.Domain.Piyasa;
 using BitsOtoTrade.Domain.Seans;
 using BitsOtoTrade.Infrastructure.Depolar;
+using BitsOtoTrade.Infrastructure.Isletim;
 using BitsOtoTrade.Infrastructure.Veri.Kayitlar;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.BearerToken;
@@ -27,6 +28,18 @@ public static class Uclar
     {
         var v1 = app.MapGroup("/api/v1");
         v1.MapGet("/saglik", () => new SaglikYaniti("hazir", "v1")).AllowAnonymous();
+        // Canlılık: süreç ayakta mı (yeniden başlatma kararı). Hazırlık: istek almaya hazır mı (veritabanı, şema, saat).
+        // Anonimdir; yanıtta bağlantı dizesi, sunucu adı ya da kullanıcı verisi yoktur.
+        var baslangic = DateTimeOffset.UtcNow;
+        v1.MapGet("/saglik/canli", () => new CanlilikYaniti("canli", UygulamaSurumu.Metin, baslangic)).AllowAnonymous();
+        v1.MapGet("/saglik/hazir", async (HazirlikDenetimi d, CancellationToken c) =>
+        {
+            var k = await d.CalistirAsync(c);
+            var durum = k.Any(x => x.Durum == KontrolDurumu.Hata) ? "hazir-degil" : k.Any(x => x.Durum == KontrolDurumu.Uyari) ? "uyari" : "hazir";
+            var yanit = new HazirlikYaniti(durum, UygulamaSurumu.Metin,
+                [.. k.Select(x => new KontrolYaniti(x.Ad, x.Durum.ToString().ToLowerInvariant(), x.Aciklama))]);
+            return durum == "hazir-degil" ? Results.Json(yanit, statusCode: StatusCodes.Status503ServiceUnavailable) : Results.Ok(yanit);
+        }).AllowAnonymous();
 
         // ---- Kurulum ve oturum (hız sınırlı) ----
         var acik = v1.MapGroup("").AllowAnonymous().RequireRateLimiting(GirisSiniri);

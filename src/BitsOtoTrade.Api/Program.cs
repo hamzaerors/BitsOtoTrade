@@ -15,6 +15,8 @@ using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 var ayar = builder.Configuration;
+// Hatalı ayarla açılmaz (PRJ-0004 T12).
+BitsOtoTrade.Infrastructure.Isletim.BaslangicDenetimi.Dogrula(ayar, BitsOtoTrade.Infrastructure.Isletim.BaslangicDenetimi.Bilesen.Api, builder.Environment.IsDevelopment());
 // Yapılandırılmış log dosyası (N-09), 90 gün.
 builder.Logging.AddProvider(new BitsOtoTrade.Infrastructure.Gunluk.DosyaGunlukSaglayici(
     ayar["Gunluk:Klasor"] ?? Path.Combine(AppContext.BaseDirectory, "loglar"), "api", ayar.GetValue("Gunluk:SaklamaGun", 90)));
@@ -38,6 +40,7 @@ builder.Services.AddSingleton<BildirimDeposu>();
 builder.Services.AddSingleton<IslemDeposu>();
 builder.Services.AddSingleton<UyariSonucDeposu>();
 builder.Services.AddSingleton(BitsOtoTrade.Domain.Islem.RiskAyarlari.Varsayilan);
+builder.Services.AddSingleton<BitsOtoTrade.Infrastructure.Isletim.HazirlikDenetimi>();
 
 // ---- Güvenlik ----
 // Data Protection anahtarları veritabanı dışında, ayrı klasörde; Windows'ta DPAPI ile korunur (security-rules).
@@ -94,6 +97,7 @@ builder.Services.AddSignalR();
 if (!string.IsNullOrEmpty(baglanti)) builder.Services.AddHostedService<UyariDinleyici>();
 
 var app = builder.Build();
+app.Logger.LogInformation("BitsOtoTrade API {Surum} başladı ({Ortam})", BitsOtoTrade.Infrastructure.Isletim.UygulamaSurumu.Metin, app.Environment.EnvironmentName);
 
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseCors();
