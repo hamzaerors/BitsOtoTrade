@@ -8,7 +8,7 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: 145932f
+last_verified_commit: 307356f
 last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
