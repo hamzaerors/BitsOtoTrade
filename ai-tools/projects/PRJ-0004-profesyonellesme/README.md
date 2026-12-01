@@ -3,7 +3,7 @@
 ## Proje Hafızası
 - ID: `PRJ-0004` | Ana Task: `DEV-0002` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `development`
 - Created / Updated: `2026-12-01` / `2026-12-01`. Owner: `project-planner`
-- İlerleme: `Tasks: 2/21`
+- İlerleme: `Tasks: 3/21`
 - 2026-12-01: Plan yazıldı. Kaynak: ikinci kod incelemesi ve `ai-tools/.temp/analysis/profesyonellik-onerileri.md` (analiz dokümanı incelemesi).
 - 2026-12-01 (kullanıcı): "Önerileri uygula." Kararlar K-031–K-034 (aşağıda). Sektör sınırı ve BIST 100 rejim filtresi seçilmedi.
 
@@ -44,7 +44,7 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 |---|---|---|---|---|---|---|---|---|
 | T01 | Canlı akış tamamlama: yeniden kurulumda ve kesintide kaçan mumlar kaynaktan tamamlanır, tamamlanan eski mum gecikmiş sayılır (N-03); yeni eklenen payın bugünkü mumları döngüye yüklenir | - | Kayıp senaryosu testi (önce kırmızı); yeni pay saatlik mum testi | Orta | [x] | [ ] | [x] | [x] |
 | T02 | Bildirim dayanıklılığı: kanal hataları hedef başına; abonelik anahtarı doğrulama; süresi geçen kuyruk kaydı atlandı; aynı tarayıcı başka kullanıcıda 409 yerine devralma; canlı uyarı bağlantısı yeniden deneme | - | Bozuk abonelik ve zaman aşımı testleri; diğer kullanıcıya gönderim sürer | Orta | [x] | [ ] | [x] | [x] |
-| T03 | Analiz düzeltmeleri: formasyon taraması tek sefer; uyarı stopu en çok %3 (yuvarlama içe); kod yorumlarında G-10 | - | Puanlayıcı ve stop testleri; analiz sonuçları değişmez | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T03 | Analiz düzeltmeleri: formasyon taraması tek sefer; uyarı stopu en çok %3 (yuvarlama içe); kod yorumlarında G-10 | - | Puanlayıcı ve stop testleri; analiz sonuçları değişmez | Düşük | [x] | [ ] | [x] | [x] |
 | T04 | Açık risk tavanı %3 (K-032) | - | Geçer/reddeder ve küçültme testleri; başaşa çekilen pozisyonun riski 0 | Orta | [ ] | [ ] | [ ] | [ ] |
 | T05 | Durdurma seçenekleri (K-033) ve R-04 açıklaması (K-034) | - | Koru: stop ve gün sonu çalışır, alım yok; sat: sonraki mumda satış, sonra biter | Orta | [ ] | [ ] | [ ] | [ ] |
 | T06 | Günlük sonuçlar (gün başı, gün sonu, zirve, en düşük) ve sınır sarkması ölçümü (GAP-007) | T04 | Gün sonu kaydı; sarkma olayda sayıyla | Düşük | [ ] | [ ] | [ ] | [ ] |
@@ -74,3 +74,4 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 - Q-006: sistem alarmının ve HTTPS'in nihai kurulumu çalışma yerine bağlı.
 - 2026-12-01: T01 tamam: Canlı akış port'u son işlenen mumdan sonrasını ister (IPiyasaVerisi.CanliMumlarAsync(semboller, sonra)); Worker AnalizDongusu.AkisBaslangici() ile akışı kurar: yeniden kurulumda ve kesintide kaçan mumlar önce gelir, tekrarlar ayıklanır. Kapanışından 5 dk fazla sonra işlenen mum gecikmiş: analiz edilir, işlem kararı vermez; Demo gecikmiş mumla dolum/stop/alım yapmaz (N-03). Çalışırken eklenen payın bugünkü mumları döngüye yüklenir (PayEkleAsync). Kanıt: kesinti/yeniden kurulum testi 96/96 mum (eski davranışa dönünce kırıldı), gecikme testi, yeni pay saatlik mum testi (düzeltmesiz yanlış çıktığı da doğrulandı), Demo gecikmiş mum testi. Testler: birim 313, entegrasyon 51. Kullanıcıda doğrulama bekliyor.
 - 2026-12-01: T02 tamam: Kanal hataları sonuçla döner (bozuk anahtar kalıcı hata, push/SMTP zaman aşımı geçici hata); servis hedef ve kullanıcı başına yalıtır; bekleyen kaydı kalan kullanıcı sonraki turlarda işlenir, süresi geçen kayıt atlandı olur; abonelik anahtarları API'de ve kanalda doğrulanır (AbonelikDogrulama); abonelik (kullanıcı, adres) başına benzersiz (migration AbonelikKullaniciBasina), çıkışta sunucudaki abonelik silinir; canlı uyarı bağlantısı ilk denemede kurulamazsa yeniden denenir. Kanıt: 4 birim (bozuk anahtar/zaman aşımı, doğrulama, kullanıcı yalıtımı, süresi geçen kayıt), 2 entegrasyon (API doğrulama ve paylaşılan tarayıcı, yeniden bağlanma); mutasyonla yeniden deneme ve yalıtım testleri kırıldı. Testler: birim 317, entegrasyon 52. Kullanıcıda doğrulama bekliyor.
+- 2026-12-01: T03 tamam: Formasyon taraması mum başına bir kez (puanlayıcıya hazır sonuç verilir; aynı sonucu verdiği testli); uyarı stopu dışa yuvarlama %3'ü aşarsa içe yuvarlanır (10,01'de 9,71; altı fiyat bandında en çok %3 testli); kod yorumlarında Demo süresi G-10. Not: 50 hisse paket süresi bu turda test veritabanında 87 çalışan Demo oturumuyla ölçüldüğü için öncekiyle karşılaştırılamadı (T15 ayrı test veritabanı). Testler: birim 318, entegrasyon 52. Kullanıcıda doğrulama bekliyor.

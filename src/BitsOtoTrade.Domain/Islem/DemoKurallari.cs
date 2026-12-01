@@ -1,7 +1,7 @@
 namespace BitsOtoTrade.Domain.Islem;
 
 /// <summary>
-/// Demo oturumu kuralları (G-11): son kullanıcı için en fazla 7 takvim günü; dolunca durur, sonuçları saklanır,
+/// Demo oturumu kuralları (G-10): son kullanıcı için en fazla 7 takvim günü; dolunca durur, sonuçları saklanır,
 /// kullanıcı sıfırdan yeni deneme başlatabilir. Sistem sahibi için süre sınırı yok.
 /// </summary>
 public static class DemoKurallari

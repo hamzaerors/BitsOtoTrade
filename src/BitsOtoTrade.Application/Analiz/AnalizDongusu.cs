@@ -172,7 +172,7 @@ public sealed class AnalizDongusu(
             ust = UstDilimDurumu.Hesapla(await mumlar.SonMumlarAsync(sembol, ustDilim, GecmisMumSayisi, oncesi, iptal), oncesi);
 
         var yeni = new List<Uyari>();
-        foreach (var u in _puanlayici.Degerlendir(seri, i, ust))
+        foreach (var u in _puanlayici.Degerlendir(seri, i, ust, tespitler))
         {
             if (!_bekleme.Kabul(u)) continue;
             if (await uyarilar.KaydetAsync(u, gecikmis, saat.SimdiUtc, iptal))

@@ -140,6 +140,23 @@ public sealed class UyariPuanlayiciTestleri
         Assert.NotNull(o.Atr[o.Sayi - 1]);
         Assert.Equal(97.00m, p.OnerilenStop(o, o.Sayi - 1, Yon.Al, 100m));
         Assert.Equal(103.00m, p.OnerilenStop(o, o.Sayi - 1, Yon.Sat, 100m));
+        // Dışa yuvarlama %3'ü aşarsa içe yuvarlanır: 10,01 × %3 = 0,3003 → 9,7097; 9,70 (%3,1) değil 9,71 (%3,0).
+        Assert.Equal(9.71m, p.OnerilenStop(o, o.Sayi - 1, Yon.Al, 10.01m));
+        Assert.Equal(10.31m, p.OnerilenStop(o, o.Sayi - 1, Yon.Sat, 10.01m));
+        foreach (var giris in new[] { 10.01m, 19.99m, 20.02m, 49.98m, 100.1m, 251.25m })
+            foreach (var yon in new[] { Yon.Al, Yon.Sat })
+                Assert.True(Math.Abs(giris - p.OnerilenStop(o, o.Sayi - 1, yon, giris)) <= 0.03m * giris, $"{giris} {yon}");
+    }
+
+    [Fact]
+    public void Onceden_taranan_formasyonla_puanlama_ayni_sonucu_verir()
+    {
+        var k = new SeriKurucu().Rota(1, 100m);
+        for (var n = 0; n < 34; n++) k.Rota(5, k.SonKapanis + 1.0m).Rota(3, k.SonKapanis - 0.6m);
+        var s = k.Seri();
+        var p = new UyariPuanlayici();
+        for (var i = 200; i < s.Sayi; i++)
+            Assert.Equal(p.Degerlendir(s, i).Select(u => (u.Yon, u.Puan)), p.Degerlendir(s, i, null, FormasyonTarayici.Tumu().IndekseKadar(s, i)).Select(u => (u.Yon, u.Puan)));
     }
 
     [Fact]

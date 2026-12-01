@@ -26,10 +26,13 @@ public sealed class UyariPuanlayici(UyariAyarlari? ayarlar = null, FormasyonTara
     }
 
     /// <summary>i mumunda her iki yön için puanlama; eşiği geçen uyarıları döner (en fazla bir AL ve bir SAT).</summary>
-    public IReadOnlyList<Uyari> Degerlendir(AnalizSerisi seri, int i, UstDilimDurumu? ustDilim = null)
+    public IReadOnlyList<Uyari> Degerlendir(AnalizSerisi seri, int i, UstDilimDurumu? ustDilim = null) =>
+        Degerlendir(seri, i, ustDilim, _tarayici.IndekseKadar(seri, i));
+
+    /// <summary>Formasyon taraması önceden yapıldıysa (analiz döngüsü) aynı sonuçla puanlar; tarama ikinci kez yapılmaz.</summary>
+    public IReadOnlyList<Uyari> Degerlendir(AnalizSerisi seri, int i, UstDilimDurumu? ustDilim, IReadOnlyList<FormasyonTespiti> formasyonlar)
     {
         var g = new SeriGostergeleri(seri);
-        var formasyonlar = _tarayici.IndekseKadar(seri, i);
         return [.. new[] { Yon.Al, Yon.Sat }.Select(y => Puanla(g, i, y, formasyonlar, ustDilim)).OfType<Uyari>()];
     }
 
@@ -195,12 +198,17 @@ public sealed class UyariPuanlayici(UyariAyarlari? ayarlar = null, FormasyonTara
         return new UyariBileseni("Üst dilim", uygun ? _a.UstDilimAgirligi : 0, _a.UstDilimAgirligi, uygun ? "üst dilim aynı yönde" : "");
     }
 
-    /// <summary>Önerilen stop (R-10): giriş ∓ 1,5 × ATR; mesafe en az %1, en çok %3; fiyat adımına dışa yuvarlanır.</summary>
+    /// <summary>
+    /// Önerilen stop (R-10): giriş ∓ 1,5 × ATR; mesafe en az %1, en çok %3; fiyat adımına dışa yuvarlanır. Dışa yuvarlama
+    /// mesafeyi %3'ün üstüne taşırsa içe yuvarlanır (örn. 10,01 girişte 9,70 değil 9,71: en çok %3 kuralı korunur).
+    /// </summary>
     internal decimal OnerilenStop(AnalizSerisi s, int i, Yon yon, decimal giris)
     {
         var mesafe = s.Atr[i] is { } atr ? _a.StopAtrKati * atr : _a.StopEnAz * giris;
         mesafe = Math.Clamp(mesafe, _a.StopEnAz * giris, _a.StopEnCok * giris);
-        var ham = yon == Yon.Al ? giris - mesafe : giris + mesafe;
-        return FiyatAdimi.Yuvarla(Math.Max(ham, FiyatAdimi.EnDusukFiyat), yon == Yon.Al ? YuvarlamaYonu.Asagi : YuvarlamaYonu.Yukari);
+        var ham = Math.Max(yon == Yon.Al ? giris - mesafe : giris + mesafe, FiyatAdimi.EnDusukFiyat);
+        var (disa, ice) = yon == Yon.Al ? (YuvarlamaYonu.Asagi, YuvarlamaYonu.Yukari) : (YuvarlamaYonu.Yukari, YuvarlamaYonu.Asagi);
+        var stop = FiyatAdimi.Yuvarla(ham, disa);
+        return Math.Abs(giris - stop) > _a.StopEnCok * giris ? FiyatAdimi.Yuvarla(ham, ice) : stop;
     }
 }

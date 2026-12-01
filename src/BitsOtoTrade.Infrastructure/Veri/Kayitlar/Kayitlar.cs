@@ -22,7 +22,7 @@ public sealed class KullaniciKaydi
     /// <summary>Son kabul edilen 2FA zaman adımı; aynı ya da daha eski adımdaki kod reddedilir (tekrar kullanım yok).</summary>
     public long? SonTotpAdimi { get; set; }
 
-    /// <summary>Sistem sahibi: Demo süre sınırı yok (G-11). Kurulumda verilir.</summary>
+    /// <summary>Sistem sahibi: Demo süre sınırı yok (G-10). Kurulumda verilir.</summary>
     public bool SistemSahibi { get; set; }
 }
 
@@ -177,7 +177,7 @@ public sealed class BildirimKaydi
     public DateTimeOffset Guncelleme { get; set; }
 }
 
-/// <summary>Bir Demo denemesi: sanal tutar, başlangıç, 7 gün sınırı (sahipte yok) ve bitince sonucu (G-11).</summary>
+/// <summary>Bir Demo denemesi: sanal tutar, başlangıç, 7 gün sınırı (sahipte yok) ve bitince sonucu (G-10).</summary>
 public sealed class DemoOturumuKaydi
 {
     public long Id { get; set; }
