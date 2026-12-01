@@ -27,6 +27,7 @@ flowchart LR
     P -->|menü| D[Demo /demo]
     P -->|menü| R[Uyarı başarısı /rapor]
     P -->|menü| B[Bildirim ayarları /profil]
+    P -->|menü| A[Ayarlar /ayarlar]
     D -->|pay adı, tetikleyen uyarı| H
 ```
 
@@ -106,6 +107,15 @@ flowchart LR
 - Tarayıcı bildirimi: açınca tarayıcı izin ister, abonelik kaydedilir; sunucuda bildirim anahtarı yoksa pasif.
 - E-posta aç/kapat. SMS sağlayıcı seçilene kadar pasif (Q-012).
 - Demo hesabın alım-satım olayları yalnız ekranda gösterilir (G-11).
+
+## 7. Ayarlar · `Sayfalar/Ayarlar.razor` (P2-5, PRJ-0004 T11)
+
+- **Uyarı filtresi** (kullanıcı başına, `GET/PUT /profil/uyari-filtresi`): en düşük puan (0–100), yalnız güçlü, zaman dilimleri
+  (en az biri). Panodaki liste (veritabanında süzülür), canlı gelen uyarı ve bildirim kuyruğu aynı kuralla süzülür; hisse sayfası
+  süzgeçsiz tüm uyarıları gösterir. Uyarı üretimini, Demo kararlarını ve risk kurallarını değiştirmez. Her değişiklik geçmişe yazılır
+  ve ekranda "eski → yeni" olarak görünür. Panoda etkin filtre "filtre: ≥ 75 puan · yalnız güçlü" bağlantısıyla gösterilir.
+- **Risk kuralları** ve **analiz parametreleri** (`GET /ayarlar/parametreler`): kural kodu, açıklama, değer; "salt okunur" etiketli,
+  ekranda giriş alanı yok. Değişiklik kullanıcı onayı ve testle yapılır (kırmızı çizgi 2).
 
 ## Telefon
 

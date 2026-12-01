@@ -14,6 +14,8 @@ staleness_policy: update-when-source-path-changes
 | Kural | Nerede uygulanır | Kaynak |
 |---|---|---|
 | Kullanıcıya ve hesaba ait her tabloda ENABLE + FORCE RLS; BYPASSRLS yok (kırmızı çizgi 4) | Migration SQL'i, `roller.sql` | N-06 |
+| Uygulama rolü en az yetkiyle çalışır: keşif/sayaç tablolarına yazamaz, ayar geçmişini değiştiremez ve silemez; yeni tablo varsayılan yetki almaz | `UygulamaYetkileriDaralt` migration'ı, `roller.sql` | N-06, PRJ-0004 T11 |
+| Ayar değişikliği eski ve yeni değerle geçmişe yazılır; aynı değer yeniden yazılmaz | `AyarDeposu`, `KullaniciAyarDeposu` | N-08 |
 | Kapsam her bağlantı açılışında parametreyle yazılır; havuzdan gelen bağlantıda önceki kapsam kalmaz | `Veri/KapsamKesicisi.cs` | N-06 |
 | Kullanıcılar arası veri (izlenen paylar, bildirim alıcıları, çalışan Demo'lar) yalnız tetikleyicinin yazdığı ortak tablolardan okunur; bu tablolarda tutar ya da işlem bilgisi yok | `izleme_sayaci`, `bildirim_aboneligi_sayaci`, `aktif_demo_izle` | N-06 |
 | Hesapta aynı anda tek çalışan Demo oturumu | `ix_demo_oturumlari_calisan` (kısmi benzersiz) | G-10 |

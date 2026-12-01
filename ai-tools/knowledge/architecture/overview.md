@@ -37,7 +37,7 @@ Piyasa verisi, aracı kurum, bildirim kanalları, veritabanı ve saat değiştir
 | Bildirim adaptörleri | `BitsOtoTrade.Adapters.Notifications` | Tarayıcı bildirimi, e-posta, SMS; ortak `IBildirimKanali` | Yeni kanal mevcut kodu değiştirmeden eklenir |
 | Arka plan servisi | `BitsOtoTrade.Worker` | Mum kapanışlarında analiz, uyarı, Demo/otomatik işlem; panelden gelen komutlar | Sürekli çalışır; panelden bağımsız |
 | API | `BitsOtoTrade.Api` + `Contracts` | Sürümlü REST (/api/v1) ve SignalR hub; giriş ve iki adımlı doğrulama | Web ve mobil istemcilerin tek kapısı (K-025) |
-| Web istemcisi | `BitsOtoTrade.Web` (Blazor WebAssembly PWA) + ortak `Ui` bileşenleri | İzleme listesi, uyarılar, grafikler, Demo, bildirim ayarları; telefona PWA olarak kurulabilir | Verileri yalnız API'den alır (tarayıcı çereziyle) |
+| Web istemcisi | `BitsOtoTrade.Web` (Blazor WebAssembly PWA) + ortak `Ui` bileşenleri | İzleme listesi, uyarılar, grafikler, Demo, bildirim ayarları, uyarı filtresi ve salt okunur parametreler; telefona PWA olarak kurulabilir | Verileri yalnız API'den alır (tarayıcı çereziyle) |
 | Mobil (ileride) | `BitsOtoTrade.Mobile` (.NET MAUI Blazor Hybrid) | Aynı `Ui` bileşenleri ve aynı API | 1. fazda yok |
 
 Referans izinleri ve yasaklar: `rules/architecture-rules.md`.

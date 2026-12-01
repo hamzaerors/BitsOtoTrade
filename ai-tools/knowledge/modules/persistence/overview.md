@@ -28,6 +28,8 @@ erDiagram
     kullanicilar ||--o{ bildirim_tercihleri : "kanal tercihi"
     kullanicilar ||--o{ tarayici_abonelikleri : "push aboneliği"
     kullanicilar ||--o{ bildirim_kuyrugu : "alıcı"
+    kullanicilar ||--o{ kullanici_ayarlari : "ayar"
+    kullanicilar ||--o{ kullanici_ayar_gecmisi : "ayar değişikliği"
     uyarilar ||--o{ bildirim_kuyrugu : "gönderilen uyarı"
     hesaplar ||--o{ izleme_listesi : "izlenen paylar"
     hesaplar ||--o{ ayarlar : "ayar"
@@ -78,6 +80,20 @@ erDiagram
     ayar_gecmisi {
         bigint id PK
         uuid hesap_id FK
+        varchar anahtar
+        jsonb eski_deger
+        jsonb yeni_deger
+        timestamptz zaman
+    }
+    kullanici_ayarlari {
+        uuid kullanici_id PK,FK
+        varchar anahtar PK
+        jsonb deger
+        timestamptz guncelleme
+    }
+    kullanici_ayar_gecmisi {
+        bigint id PK
+        uuid kullanici_id FK
         varchar anahtar
         jsonb eski_deger
         jsonb yeni_deger
@@ -248,6 +264,12 @@ erDiagram
 | `tarayici_abonelikleri` | `id`; (`kullanici_id`, `adres`) benzersiz | Web Push aboneliği (adres, p256dh, auth). Aynı tarayıcıyı farklı kullanıcılar kaydedebilir; anahtarlar kayıtta doğrulanır |
 | `bildirim_kuyrugu` | `id`; (`uyari_id`, `kullanici_id`, `kanal`) benzersiz | Giden bildirim kuyruğu: durum (0 bekliyor, 1 gönderildi, 2 başarısız, 3 atlandı), deneme sayısı, son hata |
 
+### Kullanıcıya ait ayar (kullanıcı kapsamı, RLS)
+
+| Tablo | Anahtar | Ne tutar |
+|---|---|---|
+| `kullanici_ayarlari`, `kullanici_ayar_gecmisi` | (`kullanici_id`, `anahtar`); `id` | Hesaptan bağımsız kullanıcı ayarı (jsonb; şimdilik `uyari-filtresi`) ve değişiklik geçmişi (`Depolar/KullaniciAyarDeposu.cs`) |
+
 ### Hesaba ait (hesap kapsamı, RLS)
 
 | Tablo | Anahtar | Ne tutar |
@@ -291,17 +313,21 @@ Ayrıca `uyarilar` ekleme tetikleyicisi `uyari_bildir`, `pg_notify('yeni_uyari',
 
 Her bağlantı açılışında kapsam oturum ayarı olarak yazılır (`Veri/KapsamKesicisi.cs`, parametreli): `app.hesap_kapsami` (hesap kimlikleri),
 `app.kullanici_kapsami`, `app.giris_kapsami` (yalnız girişte e-posta). Politikalar bu değerleri `hesap_kapsami()`, `kullanici_kapsami()`,
-`giris_kapsami()` fonksiyonlarıyla okur. Kullanıcıya ve hesaba ait 14 tabloda ENABLE + FORCE RLS var (tablo sahibi dahil).
+`giris_kapsami()` fonksiyonlarıyla okur. Kullanıcıya ve hesaba ait 16 tabloda ENABLE + FORCE RLS var (tablo sahibi dahil). `AyarApiTestleri.Hesap_ve_kullanici_tablolarinin_hepsinde_rls_zorunlu`
+`hesap_id` ya da `kullanici_id` sütunu olan her tabloyu denetler; tek istisna aşağıdaki keşif tablolarıdır (yalnız okunur).
 
 | Politika | Tablolar | Koşul |
 |---|---|---|
 | `hesap_kapsami` | izleme_listesi, ayarlar, ayar_gecmisi, demo_oturumlari, islem_durumlari, islemler, risk_olaylari, para_hareketleri, gunluk_sonuclar | `hesap_id = ANY (hesap_kapsami())` |
 | `hesap_kapsami` | hesaplar | `id = ANY (hesap_kapsami()) OR kullanici_id = kullanici_kapsami()` |
-| `kullanici_kapsami` | bildirim_tercihleri, tarayici_abonelikleri, bildirim_kuyrugu | `kullanici_id = kullanici_kapsami()` |
+| `kullanici_kapsami` | bildirim_tercihleri, tarayici_abonelikleri, bildirim_kuyrugu, kullanici_ayarlari, kullanici_ayar_gecmisi | `kullanici_id = kullanici_kapsami()` |
 | `kullanici_kapsami` | kullanicilar | `id = kullanici_kapsami() OR e_posta = giris_kapsami()` |
 
 Roller (`Veri/Kurulum/roller.sql`): `bitsoto_sahip` tabloların sahibi, migration uygular; `bitsoto_uygulama` API, Worker ve testlerin
-bağlandığı kısıtlı kullanıcı. İkisi de süper kullanıcı değil, ikisinde de BYPASSRLS yok. Tam yedek RLS'yi aşan `postgres` yöneticisiyle
+bağlandığı kısıtlı kullanıcı. İkisi de süper kullanıcı değil, ikisinde de BYPASSRLS yok. Tablolara varsayılan yetki verilmez; her
+migration kendi tablosuna yetkiyi açıkça verir (en az yetki, `UygulamaYetkileriDaralt`): keşif ve sayaç tabloları (`izlenen_paylar`,
+`bildirim_abonelikleri`, `aktif_demolar`) uygulamaya yalnız okunur, yalnız `SECURITY DEFINER` tetikleyiciler yazar; ayar geçmişleri
+(`ayar_gecmisi`, `kullanici_ayar_gecmisi`) yalnız eklenir ve okunur (değiştirilemez, silinemez). Tam yedek RLS'yi aşan `postgres` yöneticisiyle
 uygulama dışında alınır (`ops/yedek/`).
 
 ## Bölümleme ve saklama

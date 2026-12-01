@@ -24,6 +24,8 @@ staleness_policy: update-when-source-path-changes
 | Durdurma seçimle yapılır: alımı durdur (pozisyon korunur), hepsini sat ve durdur, denemeyi bitir; bitince sonuç saklanır | Demo | G-10, K-033 |
 | Bilinçli yeniden başlatma yalnız toplam kayıp sınırından sonra görünür; alım ertesi işlem günü açılır | Demo | R-04, K-034 |
 | Her alım kararı ve ret gerekçesiyle listelenir | Demo | N-08 |
+| Uyarı filtresi yalnız gösterimi ve bildirimi süzer; uyarı üretimi, Demo ve risk kuralları etkilenmez | Ayarlar, Pano | P2-5 |
+| Risk ve analiz parametreleri ekrandan değiştirilemez (salt okunur) | Ayarlar | Kırmızı çizgi 2 |
 | Yön yalnız renkle değil ok simgesiyle de gösterilir (AL yukarı, SAT aşağı) | Pano, Hisse | Erişilebilirlik, P3-1 |
 | Günlük değişim önceki İstanbul işlem gününün son 5 dk kapanışına göredir; okunan aralıkta yoksa boş gösterilir (tahmin edilmez) | Pano | P3-1 |
 | Dışa aktarılan CSV'de formül gibi başlayan hücreye (=, +, -, @) ' eklenir; yalnız kendi hesabının verisi indirilir (başkasınınki 404) | Demo | Güvenlik, PRJ-0004 T09 |
