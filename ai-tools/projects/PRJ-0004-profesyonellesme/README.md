@@ -1,0 +1,74 @@
+# Profesyonelleşme: İnceleme Bulguları, Başarı Kapısı, Geriye Dönük Test, İşletim
+
+## Proje Hafızası
+- ID: `PRJ-0004` | Ana Task: `DEV-0002` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `development`
+- Created / Updated: `2026-12-01` / `2026-12-01`. Owner: `project-planner`
+- İlerleme: `Tasks: 0/21`
+- 2026-12-01: Plan yazıldı. Kaynak: ikinci kod incelemesi ve `ai-tools/.temp/analysis/profesyonellik-onerileri.md` (analiz dokümanı incelemesi).
+- 2026-12-01 (kullanıcı): "Önerileri uygula." Kararlar K-031–K-034 (aşağıda). Sektör sınırı ve BIST 100 rejim filtresi seçilmedi.
+
+## Hedef
+Uygulamayı gerçek paraya hazırlık düzeyine taşımak: açık inceleme bulgularını kapatmak, 1. faz başarısını sayıyla ölçmek, gerçek veri gelince
+çalışacak geriye dönük testi kurmak, sistemi izlenebilir ve işletilebilir yapmak, kullanıcı deneyimini profesyonel işlem araçları düzeyine çekmek.
+
+## Kapsam
+- İnceleme bulguları (ikinci inceleme 1–8) ve doküman tutarsızlıkları (D1–D7).
+- Başarı kapısı (K-031), açık risk tavanı (K-032), durdurma seçenekleri (K-033), R-04 sonrası yeniden başlatma açıklaması (K-034).
+- Geriye dönük test (G-18): komut, maliyet, örneklem içi/dışı ayrımı.
+- İşletim: sağlık uçları, saat sapması, ayar doğrulama, sürüm, sistem alarmı, ayrı test veritabanı, CI, metrikler, konteyner, kurtarma rehberi.
+- Kullanıcı deneyimi: performans panosu, dışa aktarma, izleme listesinde fiyat ve durum, grafik okunurluğu, koyu tema, uyarı filtresi, ayarlar ekranı.
+
+## Kapsam Dışı
+- Sektör sınırı ve BIST 100 rejim filtresi (kullanıcı seçmedi, 2026-12-01).
+- KAP ve kurumsal olay takvimi filtresi: veri kaynağı gerekir (Q-001).
+- Gerçek veriyle geriye dönük testin koşturulması ve sonuçlarının yorumu: Q-001. Altyapı bu projede kurulur, CSV ve yapay veriyle denenir.
+- İnternete açma, ters vekil ve TLS sertifikası: Q-006. Uygulama tarafındaki çerez ve belirteç güvenliği bu projededir.
+- 2. faz emir adaptörü ve mutabakat (G-13–G-15).
+
+## Bağlı Gereksinimler
+- G-07, G-08, G-10, G-12, G-18, G-19; R-04, R-10–R-12; N-03, N-04, N-08, N-09, N-10, N-11
+
+## Kararlar
+- K-031 (kullanıcı, 2026-12-01): 1. faz başarı ölçütü: en az 200 sonuçlanmış 5 dk uyarı; maliyet sonrası beklenen değer > +0,10 R ve %95 güven aralığının alt sınırı > 0; 20 işlem gününde en büyük düşüş < %8; sınır ihlali 0 (kapanışta kontrol nedeniyle %0,5'e kadar sarkma ihlal sayılmaz).
+- K-032 (kullanıcı, 2026-12-01): Açık risk tavanı: açık pozisyonların ve bekleyen alımların stopa kadar toplam riski yatırım tutarının %3'ünü aşamaz.
+- K-033 (kullanıcı, 2026-12-01): Durdurmada kullanıcı seçer: "yeni alımı durdur, pozisyonları koru" ya da "hepsini sat ve durdur".
+- K-034 (kullanıcı, 2026-12-01): R-04 sonrası bilinçli yeniden başlatma alımı ertesi gün açar; ekranda ve dokümanda açıkça yazılır.
+- K-5 (PRJ-0003'ten devam): her görev sonunda otomatik commit + `gelistirme`e push + pano (K-029). `main`e birleştirme kullanıcı onayıyla.
+
+## Bağımlılık Sırası
+T01–T03 (inceleme bulguları) → T04–T05 (risk ve durdurma) → T06 (günlük sonuç) → T07 (başarı kapısı) → T08 (geriye dönük test)
+T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17 ; T18–T20 bağımsız ; hepsi → T21
+
+## Durum Ledger
+| # | Alt madde | Ön koşul | Kabul kriteri / doğrulama | Risk | A | T | K | D |
+|---|---|---|---|---|---|---|---|---|
+| T01 | Canlı akış tamamlama: yeniden kurulumda ve kesintide kaçan mumlar kaynaktan tamamlanır, tamamlanan eski mum gecikmiş sayılır (N-03); yeni eklenen payın bugünkü mumları döngüye yüklenir | - | Kayıp senaryosu testi (önce kırmızı); yeni pay saatlik mum testi | Orta | [ ] | [ ] | [ ] | [ ] |
+| T02 | Bildirim dayanıklılığı: kanal hataları hedef başına; abonelik anahtarı doğrulama; süresi geçen kuyruk kaydı atlandı; aynı tarayıcı başka kullanıcıda 409 yerine devralma; canlı uyarı bağlantısı yeniden deneme | - | Bozuk abonelik ve zaman aşımı testleri; diğer kullanıcıya gönderim sürer | Orta | [ ] | [ ] | [ ] | [ ] |
+| T03 | Analiz düzeltmeleri: formasyon taraması tek sefer; uyarı stopu en çok %3 (yuvarlama içe); kod yorumlarında G-10 | - | Puanlayıcı ve stop testleri; analiz sonuçları değişmez | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T04 | Açık risk tavanı %3 (K-032) | - | Geçer/reddeder ve küçültme testleri; başaşa çekilen pozisyonun riski 0 | Orta | [ ] | [ ] | [ ] | [ ] |
+| T05 | Durdurma seçenekleri (K-033) ve R-04 açıklaması (K-034) | - | Koru: stop ve gün sonu çalışır, alım yok; sat: sonraki mumda satış, sonra biter | Orta | [ ] | [ ] | [ ] | [ ] |
+| T06 | Günlük sonuçlar (gün başı, gün sonu, zirve, en düşük) ve sınır sarkması ölçümü (GAP-007) | T04 | Gün sonu kaydı; sarkma olayda sayıyla | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T07 | 1. faz başarı kapısı (K-031): maliyet sonrası R, güven aralığı, 20 günlük en büyük düşüş, ihlal; rapor ekranında geçti/geçmedi | T06 | Bilinen dizilerle hesap testleri | Orta | [ ] | [ ] | [ ] | [ ] |
+| T08 | Geriye dönük test (G-18): Worker komutu, bellekte aynı motor, CSV/yapay veri, maliyet dahil, örneklem içi/dışı ayrı rapor | T07 | Yapay veriyle uçtan uca koşu; aynı girdide aynı sonuç | Orta | [ ] | [ ] | [ ] | [ ] |
+| T09 | Performans panosu (sermaye eğrisi, en büyük düşüş, kazanma oranı, kâr faktörü, ortalama kazanç/kayıp) ve CSV dışa aktarma | T06 | Hesap testleri; ekran testi | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T10 | İzleme listesinde son fiyat, günlük değişim, son uyarı; grafikte etiket birleştirme ve formasyon katmanı; koyu tema; AL/SAT ikonla | - | Bileşen testleri; ekran görüntüsü | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T11 | Uyarı filtresi (en düşük puan, yalnız güçlü, dilim) pano ve bildirimde; ayarlar ekranı (filtreler düzenlenir, risk ve analiz parametreleri salt okunur) | - | Filtre testleri; ayar geçmişi yazılır | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T12 | Sağlık uçları (canlı/hazır), saat sapması kontrolü, başlangıç ayar doğrulaması, sürüm numarası | - | Uç testleri; yanlış ayarla açılmama testi | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T13 | Sistem alarmı: seansta analiz gecikirse sistem sahibine e-posta/tarayıcı bildirimi | T12 | Sanal saatle alarm testi; tekrar engeli | Orta | [ ] | [ ] | [ ] | [ ] |
+| T14 | Oturum güvenliği: çerez Development dışında yalnız HTTPS; çıkışta yenileme belirteci iptali (oturum damgası) | - | Çıkıştan sonra eski yenileme belirteci 401 | Orta | [ ] | [ ] | [ ] | [ ] |
+| T15 | Ayrı test veritabanı zorunluluğu; CI iş akışı (derleme, birim, PostgreSQL ile entegrasyon, açık paket taraması, kapsam) | - | Testler canlı adla başlamaz; iş akışı dosyası | Orta | [ ] | [ ] | [ ] | [ ] |
+| T16 | Metrikler (paket süresi, uyarı, emir/ret, kuyruk yaşı) | - | Metrik testleri | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T17 | Konteyner ile yerel kurulum (`docker compose`: PostgreSQL, API, Worker, Web) | T15 | Bu ortamda `docker compose up` ve sağlık ucu | Orta | [ ] | [ ] | [ ] | [ ] |
+| T18 | Kurtarma rehberi: RPO/RTO hedefleri, WAL arşivleme, aylık geri yükleme tatbikatı | - | Rehber; WAL ayarı bu ortamda denenir | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T19 | Analiz dokümanı düzeltmeleri D1–D7 ve K-031–K-034 | - | Doküman güncel; strateji dosyalarında kararlar | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T20 | API sözleşme testi (v1 JSON alan adları sabit) | - | Sözleşme değişince test kırılır | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T21 | Kapanış: inceleme, makbuz, pano | T01–T20 | Testler geçer; makbuz | Düşük | [ ] | [ ] | [ ] | [ ] |
+
+## Doğrulama Kapısı
+- Her task: `dotnet build` uyarısız, `dotnet test` geçer, validator ve kb-audit temiz, pre-commit geçer.
+- Risk davranışını değiştiren task (T04, T05) için kural başına geçer/reddeder testi ve mutasyon kontrolü.
+- Her görevden sonra pano güncellenir (K-4).
+
+## Riskler ve Açık Sorular
+- Q-001: gerçek veri olmadan başarı kapısı ve geriye dönük test yalnız yazılım olarak doğrulanır; strateji başarısı ölçülemez.
+- Q-006: sistem alarmının ve HTTPS'in nihai kurulumu çalışma yerine bağlı.

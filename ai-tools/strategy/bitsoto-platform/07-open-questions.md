@@ -54,3 +54,7 @@ Kullanıcı kararı bekleyen soruların tek kaynağı bu dosyadır. Yanıtlanan 
 | K-028 | 2026-11-29 | Geliştirme bulut oturumunda sürer; git'e her commit ve GitHub'a her push'tan önce kullanıcıya sorulur | Kullanıcı |
 | K-029 | 2026-11-29 | K-028 güncellendi: kullanıcı PRJ-0003 görevlerinin tamamlanmasını ve her görevin otomatik commit edilip `gelistirme` dalına gönderilmesini istedi; `main`e merge yine yalnız kullanıcı onayıyla | Kullanıcı |
 | K-030 | 2026-11-30 | 5 dakikalık mumlar 24 ay saklanır (`Bakim:BesDakikalikSaklamaAy`); saatlik ve günlük mumlar, uyarılar, işlemler ve risk olayları silinmez (Q-016 kapandı) | Kullanıcı |
+| K-031 | 2026-12-01 | 1. faz başarı ölçütü: en az 200 sonuçlanmış 5 dk uyarı; maliyet sonrası beklenen değer > +0,10 R ve %95 güven aralığının alt sınırı > 0; 20 işlem gününde en büyük düşüş < %8; sınır ihlali 0 (%0,5'e kadar sarkma ihlal sayılmaz) | Kullanıcı |
+| K-032 | 2026-12-01 | Açık risk tavanı: açık pozisyonların ve bekleyen alımların stopa kadar toplam riski yatırım tutarının %3'ünü aşamaz (risk kuralı eklemesi; mevcut kurallar gevşemez) | Kullanıcı |
+| K-033 | 2026-12-01 | Durdurmada kullanıcı seçer: yeni alımı durdur ve pozisyonları koru, ya da hepsini sat ve durdur | Kullanıcı |
+| K-034 | 2026-12-01 | R-04 sonrası bilinçli yeniden başlatma alımı ertesi gün açar; ekranda ve dokümanda açıkça yazılır. Sektör sınırı ve BIST 100 rejim filtresi şimdilik uygulanmaz | Kullanıcı |
