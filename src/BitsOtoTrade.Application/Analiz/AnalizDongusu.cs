@@ -1,5 +1,6 @@
 using BitsOtoTrade.Analysis.Formasyonlar;
 using BitsOtoTrade.Analysis.Uyarilar;
+using BitsOtoTrade.Application.Isletim;
 using BitsOtoTrade.Application.Mumlar;
 using BitsOtoTrade.Application.Veri;
 using BitsOtoTrade.Application.Zaman;
@@ -97,7 +98,9 @@ public sealed class AnalizDongusu(
 
     public async Task<AnalizSonucu> IsleAsync(Mum besDakika, CancellationToken iptal)
     {
+        var baslangic = System.Diagnostics.Stopwatch.GetTimestamp();
         var kabul = _toplayici.Ekle(besDakika);
+        Metrikler.MumIslendi.Add(1, new KeyValuePair<string, object?>("durum", kabul.Durum.ToString()));
         if (kabul.Durum is MumKabulDurumu.Reddedildi or MumKabulDurumu.AyniTekrar)
         {
             if (kabul.Durum == MumKabulDurumu.Reddedildi)
@@ -129,6 +132,8 @@ public sealed class AnalizDongusu(
 
         if (_sonMum is null || besDakika.Baslangic > _sonMum) _sonMum = besDakika.Baslangic;
         await servisDurumu.YazAsync(new ServisDurumu(ServisAdi, _sonMum, saat.SimdiUtc, "çalışıyor"), iptal);
+        Metrikler.MumIslemeSuresi.Record(System.Diagnostics.Stopwatch.GetElapsedTime(baslangic).TotalMilliseconds);
+        Metrikler.MumGecikmesi.Record(Math.Max(0, (saat.SimdiUtc - besDakika.Baslangic.AddMinutes(5)).TotalSeconds));
         return new AnalizSonucu(kabul.Durum, kabul.KapananSaatlikMumlar, tumFormasyonlar, tumUyarilar, gecikmis);
     }
 
@@ -178,6 +183,8 @@ public sealed class AnalizDongusu(
             if (await uyarilar.KaydetAsync(u, gecikmis, saat.SimdiUtc, iptal))
             {
                 yeni.Add(u);
+                Metrikler.UyariUretildi.Add(1, new KeyValuePair<string, object?>("dilim", u.Dilim.ToString()),
+                    new KeyValuePair<string, object?>("guc", u.Guc.ToString()), new KeyValuePair<string, object?>("gecikmis", gecikmis));
                 _log.LogInformation("Uyarı {Sembol} {Dilim} {Yon} puan {Puan} gecikmiş {Gecikmis}", u.Sembol, u.Dilim, u.Yon, u.Puan, gecikmis);
             }
         }

@@ -1,4 +1,5 @@
 using BitsOtoTrade.Analysis.Uyarilar;
+using BitsOtoTrade.Application.Isletim;
 using BitsOtoTrade.Application.Analiz;
 using BitsOtoTrade.Application.Mumlar;
 using BitsOtoTrade.Application.Veri;
@@ -80,6 +81,8 @@ public sealed class DemoServisi(
                 if (!izleniyor && _eldekiler.TryGetValue(demo.HesapId, out var elde) && !elde.Contains(mum.Sembol)) continue;
                 HashSet<Sembol>? yeniEldekiler = null;
                 var kapatmaTamam = false;
+                IReadOnlyList<Gerceklesme> sonDolumlar = [];
+                IReadOnlyList<RiskOlayi> sonOlaylar = [];
                 var oldu = await depo.GuncelleAsync(demo.HesapId, (_, d) =>
                 {
                     yeniEldekiler = Eldekiler(d);
@@ -90,6 +93,7 @@ public sealed class DemoServisi(
                     var r = _motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null));
                     yeniEldekiler = Eldekiler(d);
                     kapatmaTamam = d.KapatmaTamam;
+                    (sonDolumlar, sonOlaylar) = (dolumlar, r.Olaylar);
                     return new IslemKaydi(dolumlar, r.Olaylar, Gunluk: d.GunlukSonuc(Ayarlar));
                 }, iptal);
                 // Önbellek yalnız kayıt başarıyla yazıldıktan sonra güncellenir; geri alınan durum önbelleğe girmez.
@@ -97,6 +101,13 @@ public sealed class DemoServisi(
                 else _eldekiler.Remove(demo.HesapId);
                 // K-033: "hepsini sat ve durdur" tamamlandı: deneme biter, sonuç saklanır.
                 if (oldu && kapatmaTamam) await depo.OturumuBitirAsync(demo.HesapId, "kullanıcı: hepsi satıldı ve durduruldu", an, Ayarlar, iptal);
+                if (oldu)
+                {
+                    // Yalnız yazılan kayıt sayılır (geri alınan işlem ölçüme girmez).
+                    foreach (var g in sonDolumlar) Metrikler.Gerceklesme.Add(1, new KeyValuePair<string, object?>("yon", g.Yon.ToString()));
+                    foreach (var o in sonOlaylar) Metrikler.RiskOlayi.Add(1, new KeyValuePair<string, object?>("tur", o.Tur.ToString()));
+                }
+                Metrikler.DemoIslendi.Add(1);
                 islenen++;
             }
             catch (Exception hata) when (hata is not OperationCanceledException)
@@ -104,6 +115,7 @@ public sealed class DemoServisi(
                 // Bir hesabın hatası diğer hesapların stop ve sınırlarını engellemez; bu hesap bu mumda işlem yapmaz.
                 _eldekiler.Remove(demo.HesapId);
                 _log.LogError(hata, "Demo hesap {Hesap} {Sembol} {Baslangic} mumunda işlenemedi", demo.HesapId, mum.Sembol, mum.Baslangic);
+                Metrikler.DemoHatasi.Add(1);
                 Hatalar++;
             }
         }

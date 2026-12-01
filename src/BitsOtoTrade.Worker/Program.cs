@@ -105,6 +105,7 @@ builder.Services.AddSingleton(sp => new SistemAlarmServisi(sp.GetRequiredService
     new SistemAlarmAyarlari { TekrarAraligi = TimeSpan.FromMinutes(builder.Configuration.GetValue("Alarm:TekrarDakika", 60)) },
     sp.GetRequiredService<ILogger<SistemAlarmServisi>>()));
 builder.Services.AddHostedService<SistemAlarmArkaPlanServisi>();
+builder.Services.AddHostedService<MetrikOzetiServisi>();
 
 builder.Services.AddSingleton<HazirlikDenetimi>();
 var host = builder.Build();

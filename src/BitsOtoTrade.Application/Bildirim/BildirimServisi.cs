@@ -1,4 +1,5 @@
 using System.Globalization;
+using BitsOtoTrade.Application.Isletim;
 using BitsOtoTrade.Application.Zaman;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -88,6 +89,7 @@ public sealed class BildirimServisi(
                     // Kanal sözleşmesi sonuç döndürmektir; yine de beklenmeyen hata o hedefle sınırlı kalır.
                     sonuc = new GonderimSonucu(GonderimDurumu.GeciciHata, hata.GetType().Name);
                 }
+                Metrikler.Bildirim.Add(1, new KeyValuePair<string, object?>("kanal", hedef.Kanal), new KeyValuePair<string, object?>("sonuc", sonuc.Durum.ToString()));
                 if (sonuc.Durum == GonderimDurumu.Gonderildi) basarili = true;
                 else if (sonuc.Durum == GonderimDurumu.KaliciHata && hedef.Kanal == Kanal.Tarayici)
                     await depo.TarayiciAboneliginiSilAsync(kullanici, hedef.Adres, iptal);

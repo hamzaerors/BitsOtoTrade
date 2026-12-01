@@ -14,7 +14,7 @@ namespace BitsOtoTrade.UnitTests.Islem;
 public sealed class DemoServisiTestleri
 {
     /// <summary>Tek hesaplı bellek deposu; <see cref="KayitHatasi"/> açıkken işlem sonucu yazılmaz (veritabanı işlemi geri alınmış gibi).</summary>
-    private sealed class BellekIslemDeposu(HesapDurumu durum, IReadOnlyDictionary<Sembol, decimal?> oranlar) : IIslemDeposu
+    internal sealed class BellekIslemDeposu(HesapDurumu durum, IReadOnlyDictionary<Sembol, decimal?> oranlar) : IIslemDeposu
     {
         public HesapDurumu Durum { get; private set; } = durum;
         public bool KayitHatasi { get; set; }

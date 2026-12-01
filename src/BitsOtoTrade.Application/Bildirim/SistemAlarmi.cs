@@ -76,7 +76,11 @@ public sealed class SistemAlarmServisi(
             if (!_kanallar.TryGetValue(h.Kanal, out var kanal) || !kanal.Hazir) continue;
             try
             {
-                if ((await kanal.GonderAsync(h, mesaj, iptal)).Durum == GonderimDurumu.Gonderildi) gonderilen++;
+                if ((await kanal.GonderAsync(h, mesaj, iptal)).Durum == GonderimDurumu.Gonderildi)
+                {
+                    gonderilen++;
+                    Isletim.Metrikler.SistemAlarmi.Add(1);
+                }
             }
             catch (Exception e) when (e is not OperationCanceledException || !iptal.IsCancellationRequested)
             {
