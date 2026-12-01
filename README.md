@@ -137,6 +137,9 @@ dotnet run --project src\BitsOtoTrade.Worker -- geri-test --paylar THYAO,GARAN -
   3. Geri yüklemeyi deneyin (canlı veritabanına yazmaz; ayrı deneme veritabanı açar, sayar, siler):
      `pwsh -File ops\yedek\geri-yukleme-dene.ps1 -Yedek "C:\BitsOtoTrade\yedek\<dosya>.dump" -PgBin "C:\Program Files\PostgreSQL\17\bin"`
   Başka bir sunucuya geri yüklerken önce `src/BitsOtoTrade.Infrastructure/Veri/Kurulum/roller.sql` ile roller kurulur.
+- **Zamana dönüş ve kurtarma:** WAL arşivi + haftalık temel yedekle en çok 5 dakikalık veri kaybı; adımlar, RPO/RTO hedefleri,
+  aylık kurtarma tatbikatı ve senaryolar `ops/yedek/KURTARMA.md` içindedir. Data Protection anahtar klasörünü de yedekleyin
+  (2FA anahtarları onunla şifrelidir).
 
 ## Projeler
 
