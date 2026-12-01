@@ -24,11 +24,14 @@ staleness_policy: update-when-source-path-changes
 | Durdurma seçimle yapılır: alımı durdur (pozisyon korunur), hepsini sat ve durdur, denemeyi bitir; bitince sonuç saklanır | Demo | G-10, K-033 |
 | Bilinçli yeniden başlatma yalnız toplam kayıp sınırından sonra görünür; alım ertesi işlem günü açılır | Demo | R-04, K-034 |
 | Her alım kararı ve ret gerekçesiyle listelenir | Demo | N-08 |
+| Yön yalnız renkle değil ok simgesiyle de gösterilir (AL yukarı, SAT aşağı) | Pano, Hisse | Erişilebilirlik, P3-1 |
+| Günlük değişim önceki İstanbul işlem gününün son 5 dk kapanışına göredir; okunan aralıkta yoksa boş gösterilir (tahmin edilmez) | Pano | P3-1 |
 | Dışa aktarılan CSV'de formül gibi başlayan hücreye (=, +, -, @) ' eklenir; yalnız kendi hesabının verisi indirilir (başkasınınki 404) | Demo | Güvenlik, PRJ-0004 T09 |
 | Bildirim kanalları varsayılan kapalı; SMS sağlayıcı seçilene kadar açılamaz | Bildirim ayarları | G-07, Q-012 |
 | Hatalı girişte hangi bilginin yanlış olduğu söylenmez | Giriş | G-17 |
 
 ## Bilinen notlar
 
-- Hisse grafiğinde aynı mumdaki birden çok formasyon etiketi üst üste binebilir (okunurluk; iyileştirme önerildi, karar bekliyor).
+- Hisse grafiğinde aynı mumdaki etiketler tek işarette birleşir (`Servisler/GrafikIsaretleri.cs`); komşu mumlardaki etiketler sıkışık
+  dönemde yine yakın durabilir, bu durumda "Formasyonlar" anahtarı kapatılır (uyarılar her zaman görünür). PRJ-0004 T10.
 - İzleme listesi değişince yeni payın canlı uyarıları sayfa yenilenene kadar gelmez (canlı grup bağlantıda kurulur).

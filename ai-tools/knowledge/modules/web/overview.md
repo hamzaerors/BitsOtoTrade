@@ -33,6 +33,8 @@ flowchart LR
 ## Üst menü (her ekranda) · `AnaYerlesim.razor`
 
 - Sol üstte BitsOtoTrade yazısı panoya döner. Çıkışta bu tarayıcının bildirim aboneliği sunucudan silinir (paylaşılan cihazda başkasının uyarısı gelmez).
+- Tema düğmesi (`Servisler/TemaDurumu.cs`): sistem → açık → koyu; seçim tarayıcıda saklanır (`bitsoto.tema`), sistem modunda
+  cihazın ayarı canlı izlenir; depolama kapalıysa sistem varsayılır. Grafik de temaya uyar.
 - Sağda Uyarı başarısı, Demo, Bildirim ayarları düğmeleri; birden çok hesap varsa hesap seçimi; kullanıcı adı; çıkış.
 - Oturum yoksa her adres giriş ekranını gösterir.
 
@@ -48,6 +50,8 @@ flowchart LR
 - **Yapay veri bandı**: veri kaynağı yapaysa her zaman görünür (kırmızı çizgi 7).
 - **Demo hesabı açma**: hesap yoksa ad ve sanal tutarla (en az 1.000 ₺) Demo hesabı açılır. Gerçek hesap ekrandan açılamaz (2. faz).
 - **İzleme listesi**: pay kodu ve isteğe bağlı alım oranı (%) ile ekleme; listeden çıkarma; pay adına tıklayınca hisse sayfası.
+  Her satırda son fiyat, önceki işlem gününe göre değişim (yeşil/kırmızı, işaretli) ve son uyarı (yön oku, puan, saat;
+  `GET .../izleme`, hesap `Application/Analiz/FiyatOzeti.cs`).
   "Demo · sanal para" etiketi.
 - **Son uyarılar** (`Bilesenler/UyariListesi.razor`): izlenen payların uyarıları: AL/SAT, pay, dilim, saat, puan ve güç, giriş,
   stop, ilk hedef, gerekçe; gecikmiş uyarı etiketli. Yeni uyarı anlık gelir (SignalR, `Servisler/CanliUyariServisi.cs`); ilk bağlantı kurulamazsa 10 sn arayla yeniden denenir; yenile düğmesi.
@@ -57,7 +61,9 @@ flowchart LR
 - 5 dk / 1 saat / günlük dilim seçimi.
 - **Özet satırı**: trend, son fiyat, EMA 50/100/200, RSI ve bölgesi, MACD'nin sinyale göre konumu, hacmin ortalamaya oranı.
 - **Grafik** (`wwwroot/grafik.js`): mumlar, hacim, EMA 50/100/200, RSI ve MACD panelleri; formasyon işaretleri (gün içi dilimde
-  son 10 gün, günlükte 365 gün); AL/SAT uyarı işaretleri puanlarıyla; yakınlaştırma ve kaydırma.
+  son 10 gün, günlükte 365 gün, Türkçe adlarla); AL/SAT uyarı işaretleri puanlarıyla; yakınlaştırma ve kaydırma. İşaretler
+  `Servisler/GrafikIsaretleri.cs` ile hazırlanır: aynı mum ve taraftaki etiketler "Boğa bayrağı · AL 72" gibi birleşir.
+  "Formasyonlar" anahtarı formasyon katmanını kapatır; uyarılar kalır.
 - Altında o payın seçili dilimdeki uyarı listesi. Veri yoksa açıklayıcı mesaj.
 
 ## 4. Demo · `Sayfalar/Demo.razor`, `Bilesenler/DemoOzeti.razor` (G-09–G-12, R-01–R-15, N-08)
