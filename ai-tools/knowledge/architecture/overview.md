@@ -124,6 +124,18 @@ Rapor kullanıcının izlediği paylarla sınırlıdır (`GET /api/v1/rapor/uyar
 - **Worker başlangıcı**: veritabanına ulaşamazsa ya da uygulanmamış migration varsa başlamaz (hizmet yöneticisi yeniden dener); saat
   sapması işlemi durdurmaz, loga uyarı/hata yazılır.
 
+## Test ve sürekli entegrasyon (PRJ-0004 T15)
+
+- Birim testleri (`tests/BitsOtoTrade.UnitTests`, bUnit dahil) veritabanısız; entegrasyon testleri (`tests/BitsOtoTrade.IntegrationTests`)
+  gerçek PostgreSQL ve uygulama kullanıcısıyla (RLS etkin) çalışır. Entegrasyon testleri yalnız adında `test` geçen veritabanını
+  kabul eder (`VeriTabaniOrtami.TestVeritabaniOlmali`); canlı `bitsoto` verilirse testler başlamadan durur.
+- Test veritabanı sıfırdan: `ops/ci/test-veritabani-kur.sh` (Linux/CI) ya da `ops/ci/test-veritabani-kur.ps1` (Windows); roller,
+  veritabanı, şema yetkileri ve migration'lar. Sıfırdan kurulum, varsayılan yetkiye dayanan migration kalmadığını da kanıtlar.
+- CI (`.github/workflows/ci.yml`, `gelistirme` ve `main` gönderimleri ile PR'lar): kırmızı çizgi taraması, ai-tools ve bilgi tabanı
+  denetimi, uyarısız Release derlemesi, zafiyetli paket taraması (bulgu varsa durur), PostgreSQL 16 servis kapsayıcısında sıfırdan test
+  veritabanı, testler (kalan ya da atlanan test varsa durur, `ops/ci/test-ozeti.py`), kapsam özeti (`ops/ci/kapsam-ozeti.py`;
+  `kapsam.runsettings` migration ve üretilmiş kodu hariç tutar). Sır gerekmez: veritabanı kapsayıcısı geçicidir.
+
 ## Güvenlik sınırları
 
 - Gerçek hesap (2. faz) varsayılan kapalı; açılması kullanıcı onayı ister.
