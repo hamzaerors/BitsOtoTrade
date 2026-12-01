@@ -97,6 +97,18 @@ public sealed class AyarApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         Assert.Equal(70m, (await new KullaniciAyarDeposu(ortam.Fabrika).OkuAsync<UyariFiltresi>(ben.Id, UyariFiltresi.Anahtar, default))!.EnDusukPuan);
     }
 
+    [VeriTabaniFact]
+    public async Task Sistem_sahipleri_tetikleyiciyle_kesif_tablosuna_yazilir()
+    {
+        using var sahip = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync(sistemSahibi: true));
+        using var kullanici = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync(sistemSahibi: false));
+        var s = (await sahip.GetFromJsonAsync<KullaniciYaniti>("/api/v1/kullanici/ben"))!.Id;
+        var k = (await kullanici.GetFromJsonAsync<KullaniciYaniti>("/api/v1/kullanici/ben"))!.Id;
+        var sahipler = await new BildirimDeposu(ortam.Fabrika).SistemSahipleriAsync(default);
+        Assert.Contains(s, sahipler);
+        Assert.DoesNotContain(k, sahipler);
+    }
+
     /// <summary>Genel koruma: hesap_id ya da kullanici_id taşıyan her tabloda RLS açık ve zorunlu (kırmızı çizgi 4).</summary>
     [VeriTabaniFact]
     public async Task Hesap_ve_kullanici_tablolarinin_hepsinde_rls_zorunlu()
@@ -110,7 +122,7 @@ public sealed class AyarApiTestleri(VeriTabaniOrtami ortam) : IDisposable
             """).ToListAsync();
         // Bilinçli istisnalar (migration notları): arka plan servislerinin keşif tabloları; yalnız kimlik taşır, tetikleyiciyle
         // kaynak satırın kapsamında güncellenir, uygulama rolü yalnız okur (aşağıda doğrulanır).
-        string[] kesifTablolari = ["aktif_demolar", "bildirim_abonelikleri"];
+        string[] kesifTablolari = ["aktif_demolar", "bildirim_abonelikleri", "sistem_sahipleri"];
         Assert.Equal(kesifTablolari, eksik.Order());
         foreach (var t in kesifTablolari)
             Assert.Equal(["SELECT"], await db.Database.SqlQuery<string>(

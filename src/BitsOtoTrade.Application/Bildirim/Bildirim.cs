@@ -56,6 +56,9 @@ public interface IBildirimDeposu
     Task<IReadOnlyList<Guid>> PayiIzleyenlerAsync(string sembol, CancellationToken iptal);
     Task<IReadOnlyList<BildirimHedefi>> HedeflerAsync(Guid kullanici, CancellationToken iptal);
 
+    /// <summary>Sistem sahibi kullanıcıların kimlikleri (sistem alarmı alıcıları; yalnız kimlik).</summary>
+    Task<IReadOnlyList<Guid>> SistemSahipleriAsync(CancellationToken iptal);
+
     /// <summary>Kullanıcının uyarı filtresi; kayıt yoksa <see cref="UyariFiltresi.Varsayilan"/> (hepsi).</summary>
     Task<UyariFiltresi> UyariFiltresiAsync(Guid kullanici, CancellationToken iptal);
 

@@ -8,7 +8,7 @@ public sealed class BildirimServisiTestleri
     private static readonly DateTimeOffset An = new(2026, 11, 30, 8, 0, 0, TimeSpan.Zero);
     private static readonly Guid Ali = Guid.NewGuid(), Ayse = Guid.NewGuid();
 
-    private sealed class SahteKanal(string ad, Func<BildirimHedefi, GonderimSonucu>? sonuc = null, bool hazir = true) : IBildirimKanali
+    internal sealed class SahteKanal(string ad, Func<BildirimHedefi, GonderimSonucu>? sonuc = null, bool hazir = true) : IBildirimKanali
     {
         public List<(BildirimHedefi Hedef, BildirimMesaji Mesaj)> Gonderilen { get; } = [];
         public string Ad => ad;
@@ -20,7 +20,7 @@ public sealed class BildirimServisiTestleri
         }
     }
 
-    private sealed class SahteDepo : IBildirimDeposu
+    internal sealed class SahteDepo : IBildirimDeposu
     {
         public List<BildirilecekUyari> Uyarilar { get; } = [];
         public Dictionary<string, List<Guid>> Izleyenler { get; } = [];
@@ -31,6 +31,8 @@ public sealed class BildirimServisiTestleri
             Task.FromResult<IReadOnlyList<BildirilecekUyari>>([.. Uyarilar.Where(u => u.MumBaslangici > sonra)]);
         public Task<IReadOnlyList<Guid>> PayiIzleyenlerAsync(string sembol, CancellationToken iptal) =>
             Task.FromResult<IReadOnlyList<Guid>>(Izleyenler.TryGetValue(sembol, out var l) ? l : []);
+        public List<Guid> Sahipler { get; } = [];
+        public Task<IReadOnlyList<Guid>> SistemSahipleriAsync(CancellationToken iptal) => Task.FromResult<IReadOnlyList<Guid>>(Sahipler);
         public Dictionary<Guid, UyariFiltresi> Filtreler { get; } = [];
         public int FiltreOkuma { get; private set; }
         public Task<UyariFiltresi> UyariFiltresiAsync(Guid k, CancellationToken iptal)

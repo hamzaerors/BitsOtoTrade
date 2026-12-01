@@ -282,11 +282,10 @@ public static class Uclar
     private static async Task<IResult> ServisAsync(IServisDurumuDeposu d, SeansTakvimi takvim, ISaat saat, CancellationToken c)
     {
         var s = await d.OkuAsync(AnalizDongusu.ServisAdi, c);
-        if (s is null) return Results.Ok(new ServisDurumuYaniti(AnalizDongusu.ServisAdi, null, DateTimeOffset.MinValue, "hiç çalışmadı", true));
-        var (tarih, an) = IstanbulSaati.TarihVeSaat(saat.SimdiUtc);
-        var seansta = takvim.Saatler(tarih)?.SurekliIslemde(an) == true;
-        // Sürekli işlemde son işlenen mumdan bu yana 2 mumdan (10 dk) fazla geçtiyse gecikme.
-        var gecikmede = seansta && (s.SonMum is not { } sm || saat.SimdiUtc - sm.AddMinutes(5) > TimeSpan.FromMinutes(10));
+        if (s is null) return Results.Ok(new ServisDurumuYaniti(AnalizDongusu.ServisAdi, null, DateTimeOffset.MinValue, "hiç çalışmadı",
+            AnalizGecikmesi.GecikmedeMi(null, takvim, saat.SimdiUtc)));
+        // Sistem alarmıyla aynı kural (seans başı dikkate alınır).
+        var gecikmede = AnalizGecikmesi.GecikmedeMi(s, takvim, saat.SimdiUtc);
         return Results.Ok(new ServisDurumuYaniti(s.Ad, s.SonMum, s.SonCalisma, s.Durum, gecikmede));
     }
 

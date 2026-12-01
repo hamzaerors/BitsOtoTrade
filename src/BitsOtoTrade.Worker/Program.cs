@@ -100,6 +100,11 @@ builder.Services.AddSingleton<IBildirimKanali, SmsKanali>();
 builder.Services.AddSingleton(sp => new BildirimServisi(sp.GetRequiredService<IBildirimDeposu>(), sp.GetServices<IBildirimKanali>(),
     sp.GetRequiredService<ISaat>(), log: sp.GetRequiredService<ILogger<BildirimServisi>>()));
 builder.Services.AddHostedService<BildirimArkaPlanServisi>();
+builder.Services.AddSingleton(sp => new SistemAlarmServisi(sp.GetRequiredService<IServisDurumuDeposu>(), sp.GetRequiredService<IBildirimDeposu>(),
+    sp.GetServices<IBildirimKanali>(), sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<ISaat>(),
+    new SistemAlarmAyarlari { TekrarAraligi = TimeSpan.FromMinutes(builder.Configuration.GetValue("Alarm:TekrarDakika", 60)) },
+    sp.GetRequiredService<ILogger<SistemAlarmServisi>>()));
+builder.Services.AddHostedService<SistemAlarmArkaPlanServisi>();
 
 builder.Services.AddSingleton<HazirlikDenetimi>();
 var host = builder.Build();

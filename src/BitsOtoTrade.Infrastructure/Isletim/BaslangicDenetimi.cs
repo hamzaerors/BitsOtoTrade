@@ -57,6 +57,7 @@ public static class BaslangicDenetimi
         else
         {
             Aralik(ayar, "Bakim:BesDakikalikSaklamaAy", 1, 120, h);
+            Aralik(ayar, "Alarm:TekrarDakika", 5, 1440, h);
             if (ayar["Bakim:Saat"] is { } saat && !TimeOnly.TryParse(saat, out _)) h.Add("Bakim:Saat SS:dd biçiminde olmalı.");
             if (!string.IsNullOrEmpty(ayar["Smtp:Sunucu"]))
             {

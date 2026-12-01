@@ -23,6 +23,13 @@ public sealed class BildirimDeposu(VeriTabaniFabrikasi fabrika) : IBildirimDepos
         return await db.Database.SqlQuery<Guid>($"SELECT kullanici_id AS \"Value\" FROM bildirim_abonelikleri WHERE sembol = {sembol}").ToListAsync(iptal);
     }
 
+    /// <summary>Kullanıcılar tablosu RLS'li olduğu için sahiplerin kimlikleri tetikleyicinin yazdığı keşif tablosundan okunur.</summary>
+    public async Task<IReadOnlyList<Guid>> SistemSahipleriAsync(CancellationToken iptal)
+    {
+        await using var db = fabrika.AcPiyasa();
+        return await db.Database.SqlQuery<Guid>($"SELECT kullanici_id AS \"Value\" FROM sistem_sahipleri ORDER BY kullanici_id").ToListAsync(iptal);
+    }
+
     public async Task<UyariFiltresi> UyariFiltresiAsync(Guid kullanici, CancellationToken iptal) =>
         await new KullaniciAyarDeposu(fabrika).OkuAsync<UyariFiltresi>(kullanici, UyariFiltresi.Anahtar, iptal) ?? UyariFiltresi.Varsayilan;
 
