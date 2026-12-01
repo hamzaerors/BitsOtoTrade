@@ -110,6 +110,16 @@ public sealed class ApiIstemcisi(HttpClient http)
     public async Task<IReadOnlyList<GunlukSonucYaniti>> DemoGunlukAsync(Guid hesap, long? oturum = null, CancellationToken iptal = default) =>
         await Al<List<GunlukSonucYaniti>>($"api/v1/hesaplar/{hesap}/demo/gunluk{(oturum is { } o ? $"?oturum={o}" : "")}", iptal) ?? [];
 
+    public Task<PerformansYaniti?> DemoPerformansAsync(Guid hesap, long? oturum = null, CancellationToken iptal = default) =>
+        Al<PerformansYaniti>($"api/v1/hesaplar/{hesap}/demo/performans{(oturum is { } o ? $"?oturum={o}" : "")}", iptal);
+
+    /// <summary>Dışa aktarma dosyasının baytları (tür: "islemler" ya da "olaylar"); istemci kendi yolu ile kaydeder (web: indirme, mobil: paylaş).</summary>
+    public async Task<byte[]> DemoDisaAktarAsync(Guid hesap, string tur, CancellationToken iptal = default)
+    {
+        using var yanit = await Gonder(HttpMethod.Get, $"api/v1/hesaplar/{hesap}/demo/disa-aktar/{tur}.csv", null, iptal);
+        return await yanit.Content.ReadAsByteArrayAsync(iptal);
+    }
+
     public async Task<IReadOnlyList<RiskOlayiYaniti>> DemoOlaylariAsync(Guid hesap, long? oturum = null, int adet = 200, CancellationToken iptal = default) =>
         await Al<List<RiskOlayiYaniti>>($"api/v1/hesaplar/{hesap}/demo/olaylar?adet={adet}{(oturum is { } o ? $"&oturum={o}" : "")}", iptal) ?? [];
 

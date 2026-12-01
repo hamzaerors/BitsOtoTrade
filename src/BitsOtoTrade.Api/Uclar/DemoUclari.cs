@@ -86,6 +86,35 @@ public static class DemoUclari
             return Results.Ok((await d.GunlukSonuclarAsync(hesapId, id.Value, c)).Select(x =>
                 new GunlukSonucYaniti(x.Gun, x.GunBasi, x.Son, x.EnYuksek, x.EnDusuk, x.Zirve)));
         });
+        g.MapGet("/performans", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
+        {
+            if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
+            if (await OturumAsync(hesapId, oturum, d, c) is not { } o) return Results.NotFound();
+            var gunler = (await d.GunlukSonuclarAsync(hesapId, o.Id, c)).Select(x => new GunlukSonuc(x.Gun, x.GunBasi, x.Son, x.EnYuksek, x.EnDusuk, x.Zirve)).ToList();
+            var gerceklesmeler = (await d.IslemlerAsync(hesapId, o.Id, c)).Select(Gerceklesme).ToList();
+            var s = Application.Rapor.Performans.Hesapla(o.BaslangicTutari, gunler, gerceklesmeler);
+            return Results.Ok(new PerformansYaniti(s.BaslangicTutari, s.SonTutar, s.ToplamGetiri, s.EnBuyukDusus, s.IslemSayisi, s.KazanmaOrani, s.KarFaktoru,
+                s.OrtalamaKazanc, s.OrtalamaKayip, s.ToplamKomisyon, s.GunSayisi));
+        });
+        // Dışa aktarma (P3-2): Excel'in Türkçe açabileceği CSV (';' ayırıcı, Türkçe ondalık, UTF-8 BOM).
+        g.MapGet("/disa-aktar/islemler.csv", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
+        {
+            if (await DemoHesabiAsync(p, hesapId, h, c) is null || await OturumAsync(hesapId, oturum, d, c) is not { } o) return Results.NotFound();
+            var sb = new System.Text.StringBuilder("zaman;sembol;yon;adet;fiyat;komisyon;tutar;neden;uyari\n");
+            foreach (var i in await d.IslemlerAsync(hesapId, o.Id, c))
+                sb.Append($"{Domain.Seans.IstanbulSaati.YereleCevir(i.Zaman):yyyy-MM-dd HH:mm};{i.Sembol};{(i.Yon == 0 ? "al" : "sat")};{i.Adet};")
+                  .Append(Tr(i.Fiyat)).Append(';').Append(Tr(i.Komisyon)).Append(';').Append(Tr(i.Adet * i.Fiyat)).Append(';').Append(Csv(i.Neden)).Append(';').Append(i.UyariId).Append('\n');
+            return CsvSonucu(sb.ToString(), $"demo-{o.Id}-islemler.csv");
+        });
+        g.MapGet("/disa-aktar/olaylar.csv", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
+        {
+            if (await DemoHesabiAsync(p, hesapId, h, c) is null || await OturumAsync(hesapId, oturum, d, c) is not { } o) return Results.NotFound();
+            var sb = new System.Text.StringBuilder("zaman;tur;sembol;aciklama;tutar;sinir\n");
+            foreach (var x in (await d.OlaylarAsync(hesapId, o.Id, 100_000, c)).OrderBy(x => x.Zaman).ThenBy(x => x.Id))
+                sb.Append($"{Domain.Seans.IstanbulSaati.YereleCevir(x.Zaman):yyyy-MM-dd HH:mm};{(RiskOlayiTuru)x.Tur};{x.Sembol};{Csv(x.Aciklama)};")
+                  .Append(x.Tutar is { } t ? Tr(t) : "").Append(';').Append(x.Sinir is { } s ? Tr(s) : "").Append('\n');
+            return CsvSonucu(sb.ToString(), $"demo-{o.Id}-olaylar.csv");
+        });
         g.MapGet("/olaylar", async (Guid hesapId, long? oturum, int? adet, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
@@ -144,6 +173,24 @@ public static class DemoUclari
         }
         catch (InvalidOperationException e) { return Results.BadRequest(new HataYaniti(e.Message)); }
     }
+
+    private static async Task<DemoOturumuKaydi?> OturumAsync(Guid hesapId, long? oturum, IslemDeposu d, CancellationToken c) =>
+        oturum is { } id ? (await d.OturumlarAsync(hesapId, c)).SingleOrDefault(o => o.Id == id) : (await d.SonDurumAsync(hesapId, c))?.Oturum;
+
+    private static Gerceklesme Gerceklesme(IslemGecmisiKaydi i) =>
+        new(i.EmirKimligi, new Domain.Piyasa.Sembol(i.Sembol), (IslemYonu)i.Yon, i.Adet, i.Fiyat, i.Komisyon, i.Zaman, i.Neden, i.UyariId);
+
+    private static readonly System.Globalization.CultureInfo TrKultur = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+    private static string Tr(decimal d) => d.ToString("0.00", TrKultur);
+    /// <summary>CSV hücresi: formül gibi başlayan metne ' eklenir (Excel formül enjeksiyonu), ayırıcı/tırnak/satır sonu tırnaklanır.</summary>
+    internal static string Csv(string? metin)
+    {
+        if (string.IsNullOrEmpty(metin)) return "";
+        if (metin[0] is '=' or '+' or '-' or '@' or '\t' or '\r') metin = "'" + metin;
+        return metin.IndexOfAny([';', '"', '\n', '\r']) >= 0 ? $"\"{metin.Replace("\"", "\"\"")}\"" : metin;
+    }
+    private static IResult CsvSonucu(string metin, string ad) =>
+        Results.File([.. System.Text.Encoding.UTF8.GetPreamble(), .. System.Text.Encoding.UTF8.GetBytes(metin)], "text/csv; charset=utf-8", ad);
 
     private static DemoOturumuYaniti Oturum(DemoOturumuKaydi o) =>
         new(o.Id, o.BaslangicTutari, o.Baslangic, o.BitisSiniri, o.Bitis, o.BitisNedeni, o.SonucTutari);

@@ -10,4 +10,7 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
   </ItemGroup>
 
-  </Project>
+    <ItemGroup>
+    <InternalsVisibleTo Include="BitsOtoTrade.IntegrationTests" />
+  </ItemGroup>
+</Project>

@@ -131,3 +131,8 @@ public sealed record UyariBasariRaporuYaniti(DateTimeOffset Baslangic, int Sonuc
 public sealed record KapiKriteriYaniti(string Kod, string Ad, string Deger, string Esik, string Durum);
 
 public sealed record BasariKapisiYaniti(string Genel, IReadOnlyList<KapiKriteriYaniti> Kriterler, int DemoGunSayisi, bool YapayVeri);
+
+// ---- Demo performansı (P3-1) ----
+
+public sealed record PerformansYaniti(decimal BaslangicTutari, decimal SonTutar, decimal ToplamGetiri, decimal EnBuyukDusus, int IslemSayisi,
+    decimal? KazanmaOrani, decimal? KarFaktoru, decimal OrtalamaKazanc, decimal OrtalamaKayip, decimal ToplamKomisyon, int GunSayisi);

@@ -3,6 +3,7 @@
 @inject ApiIstemcisi Api
 @inject OturumDurumu Oturum
 @inject ISnackbar Bildirim
+@inject IJSRuntime Js
 
 <div class="d-flex align-center flex-wrap gap-2 mb-2">
     <MudText Typo="Typo.h5">Demo</MudText>
@@ -83,6 +84,28 @@ else
                 }
             </MudPaper>
         }
+
+        <MudPaper Class="pa-3 mt-3" data-test="performans">
+            <div class="d-flex align-center flex-wrap gap-2">
+                <MudText Typo="Typo.h6">Performans</MudText>
+                <MudSpacer />
+                <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Download" OnClick="@(() => DisaAktarAsync("islemler"))" data-test="indir-islemler">İşlemler (CSV)</MudButton>
+                <MudButton Size="Size.Small" Variant="Variant.Text" StartIcon="@Icons.Material.Filled.Download" OnClick="@(() => DisaAktarAsync("olaylar"))" data-test="indir-olaylar">Olaylar (CSV)</MudButton>
+            </div>
+            <SermayeEgrisi Gunler="_gunluk" />
+            @if (_performans is { } pf)
+            {
+                <MudGrid Spacing="1" Class="mt-1">
+                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Toplam getiri</MudText><MudText Color="@(pf.ToplamGetiri >= 0 ? Color.Success : Color.Error)" data-test="pf-getiri">@Bicim.Yuzde(pf.ToplamGetiri)</MudText></MudItem>
+                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">En büyük düşüş</MudText><MudText data-test="pf-dusus">@Bicim.Yuzde(pf.EnBuyukDusus)</MudText></MudItem>
+                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Kapanan işlem · kazanma</MudText><MudText data-test="pf-islem">@pf.IslemSayisi · @Bicim.Yuzde(pf.KazanmaOrani)</MudText></MudItem>
+                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Kâr faktörü</MudText><MudText data-test="pf-faktor">@(pf.KarFaktoru is { } kf ? kf.ToString("0.00", Bicim.Tr) : "—")</MudText></MudItem>
+                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Ort. kazanç / kayıp</MudText><MudText>@Bicim.Fiyat(pf.OrtalamaKazanc) / @Bicim.Fiyat(pf.OrtalamaKayip)</MudText></MudItem>
+                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">Komisyon</MudText><MudText>@Bicim.Fiyat(pf.ToplamKomisyon) ₺</MudText></MudItem>
+                    <MudItem xs="6" sm="3"><MudText Typo="Typo.caption">İşlem günü</MudText><MudText>@pf.GunSayisi</MudText></MudItem>
+                </MudGrid>
+            }
+        </MudPaper>
 
         <MudGrid Class="mt-1">
             <MudItem xs="12" md="7">
@@ -207,6 +230,8 @@ else
     private IReadOnlyList<HisseIslemOzeti> _hisseler = [];
     private IReadOnlyList<RiskOlayiYaniti> _olaylar = [];
     private IReadOnlyList<DemoOturumuYaniti> _oturumlar = [];
+    private IReadOnlyList<GunlukSonucYaniti> _gunluk = [];
+    private PerformansYaniti? _performans;
     private decimal _baslangicTutari = 100_000m;
     private decimal _paraTutari = 10_000m;
     private bool _durdurSecimi;
@@ -240,6 +265,8 @@ else
             _oturumlar = await Api.DemoOturumlariAsync(h.Id);
             _hisseler = _durum is null ? [] : IslemOzeti.Hesapla(await Api.DemoIslemleriAsync(h.Id));
             _olaylar = _durum is null ? [] : await Api.DemoOlaylariAsync(h.Id, adet: 300);
+            _gunluk = _durum is null ? [] : await Api.DemoGunlukAsync(h.Id);
+            _performans = _durum is null ? null : await Api.DemoPerformansAsync(h.Id);
         }
         catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
         StateHasChanged();
@@ -251,6 +278,18 @@ else
         try { await islem(h.Id); Bildirim.Add(tamam, Severity.Success); }
         catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
         await YenileAsync();
+    }
+
+    private async Task DisaAktarAsync(string tur)
+    {
+        if (Oturum.SeciliHesap is not { } h) return;
+        try
+        {
+            var baytlar = await Api.DemoDisaAktarAsync(h.Id, tur);
+            await using var modul = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/BitsOtoTrade.Ui/indir.js");
+            await modul.InvokeVoidAsync("indir", $"demo-{tur}.csv", Convert.ToBase64String(baytlar), "text/csv");
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
     }
 
     private Task BaslatAsync() => CalistirAsync(id => Api.DemoBaslatAsync(id, _baslangicTutari), "Demo başladı.");

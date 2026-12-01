@@ -141,6 +141,33 @@ public sealed class DemoApiTestleri(VeriTabaniOrtami ortam) : IDisposable
     }
 
     [VeriTabaniFact]
+    public async Task Performans_ve_csv_disa_aktarma_doner_baskasinin_hesabi_404()
+    {
+        using var web = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        var hesap = await HesapAsync(web);
+        var api = new ApiIstemcisi(web);
+        Assert.Equal(HttpStatusCode.NotFound, (await web.GetAsync($"/api/v1/hesaplar/{hesap.Id}/demo/performans")).StatusCode);  // oturum yok
+        await api.DemoBaslatAsync(hesap.Id, 50_000m);
+
+        var pf = (await api.DemoPerformansAsync(hesap.Id))!;
+        Assert.Equal(50_000m, pf.BaslangicTutari);
+        Assert.Equal((0, 0), (pf.IslemSayisi, pf.GunSayisi));
+
+        var yanit = await web.GetAsync($"/api/v1/hesaplar/{hesap.Id}/demo/disa-aktar/islemler.csv");
+        Assert.Equal("text/csv", yanit.Content.Headers.ContentType!.MediaType);
+        var baytlar = await yanit.Content.ReadAsByteArrayAsync();
+        Assert.Equal(System.Text.Encoding.UTF8.GetPreamble(), baytlar[..3]);                       // Excel Türkçe karakterler için BOM
+        Assert.Equal("zaman;sembol;yon;adet;fiyat;komisyon;tutar;neden;uyari\n", System.Text.Encoding.UTF8.GetString(baytlar[3..]));
+        var olaylar = System.Text.Encoding.UTF8.GetString(await api.DemoDisaAktarAsync(hesap.Id, "olaylar"));
+        Assert.Contains("zaman;tur;sembol;aciklama;tutar;sinir", olaylar);
+        Assert.Contains(";DemoBasladi;", olaylar);
+
+        using var yabanci = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await yabanci.GetAsync($"/api/v1/hesaplar/{hesap.Id}/demo/performans")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await yabanci.GetAsync($"/api/v1/hesaplar/{hesap.Id}/demo/disa-aktar/olaylar.csv")).StatusCode);
+    }
+
+    [VeriTabaniFact]
     public async Task Baskasinin_hesabinda_demo_uclari_404()
     {
         using var sahip = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());

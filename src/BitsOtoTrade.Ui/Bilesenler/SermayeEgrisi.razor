@@ -1,0 +1,49 @@
+@* Sermaye eğrisi: günlük kapanış tutarları (ilk nokta ilk günün gün başı). JavaScript ve dış kütüphane kullanmaz. *@
+@if (Gunler.Count == 0)
+{
+    <MudText Typo="Typo.body2" data-test="egri-yok">Henüz tamamlanmış gün yok.</MudText>
+}
+else
+{
+    <svg viewBox="0 0 @G @Y" preserveAspectRatio="none" style="width: 100%; height: 160px" role="img" aria-label="Sermaye eğrisi" data-test="sermaye-egrisi">
+        <line x1="0" x2="@G" y1="@Ycizgi(Gunler[0].GunBasi)" y2="@Ycizgi(Gunler[0].GunBasi)" class="egri-baz" />
+        <polyline points="@Noktalar" class="egri" fill="none" />
+    </svg>
+    <div class="d-flex justify-space-between">
+        <MudText Typo="Typo.caption">@Gunler[0].Gun.ToString("dd.MM", Bicim.Tr) · @Bicim.Fiyat(Gunler[0].GunBasi) ₺</MudText>
+        <MudText Typo="Typo.caption">en düşük @Bicim.Fiyat(Gunler.Min(g => g.EnDusuk)) · en yüksek @Bicim.Fiyat(Gunler.Max(g => g.EnYuksek))</MudText>
+        <MudText Typo="Typo.caption">@Gunler[^1].Gun.ToString("dd.MM", Bicim.Tr) · @Bicim.Fiyat(Gunler[^1].Son) ₺</MudText>
+    </div>
+}
+
+<style>
+    .egri { stroke: var(--mud-palette-primary); stroke-width: 2; vector-effect: non-scaling-stroke; }
+    .egri-baz { stroke: var(--mud-palette-lines-default); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+</style>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<GunlukSonucYaniti> Gunler { get; set; } = [];
+
+    private const int G = 1000, Y = 200;
+    private decimal EnAz => Gunler.Count == 0 ? 0 : Math.Min(Gunler.Min(g => g.EnDusuk), Gunler[0].GunBasi);
+    private decimal EnCok => Gunler.Count == 0 ? 1 : Math.Max(Gunler.Max(g => g.EnYuksek), Gunler[0].GunBasi);
+
+    private string Ycizgi(decimal tutar)
+    {
+        var aralik = EnCok - EnAz;
+        var y = aralik == 0 ? Y / 2m : Y - 10 - (tutar - EnAz) / aralik * (Y - 20);
+        return y.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>İlk nokta ilk günün gün başı, sonra her günün kapanışı.</summary>
+    public string Noktalar
+    {
+        get
+        {
+            var degerler = new List<decimal> { Gunler[0].GunBasi };
+            degerler.AddRange(Gunler.Select(g => g.Son));
+            var adim = degerler.Count == 1 ? 0 : (decimal)G / (degerler.Count - 1);
+            return string.Join(' ', degerler.Select((d, i) => $"{(i * adim).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)},{Ycizgi(d)}"));
+        }
+    }
+}

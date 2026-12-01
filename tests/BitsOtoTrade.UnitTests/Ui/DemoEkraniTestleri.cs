@@ -84,6 +84,9 @@ public sealed class DemoEkraniTestleri
                 new RiskOlayiYaniti(8, An.AddMinutes(5), "AlimReddedildi", "KCHOL", "tavana %1 yakın"),
                 new RiskOlayiYaniti(7, An, "KorumaKuruldu", null, "Gün içi kâr %3,2: koruma çizgisi 103.000,00."),
             })
+            .Yanit($"GET {yol}/gunluk", HttpStatusCode.OK, Gunler)
+            .Yanit($"GET {yol}/performans", HttpStatusCode.OK, new PerformansYaniti(100_000m, 103_250m, 0.0325m, 0.012m, 4, 0.75m, 2.5m, 900m, -400m, 31.5m, 3))
+            .Yanit($"GET {yol}/disa-aktar/islemler.csv", HttpStatusCode.OK, "x")
             .Yanit($"POST {yol}", HttpStatusCode.Created)
             .Yanit($"POST {yol}/durdur", HttpStatusCode.NoContent)
             .Yanit($"POST {yol}/para", HttpStatusCode.NoContent);
@@ -111,6 +114,48 @@ public sealed class DemoEkraniTestleri
         Assert.Equal(2, k.FindAll("[data-test=olay]").Count);
         Assert.Single(k.FindAll("[data-test=onceki-oturum]"));
         Assert.Contains("(5%)", k.Find("[data-test=onceki-oturum]").TextContent);
+    }
+
+    private static readonly GunlukSonucYaniti[] Gunler =
+    [
+        new(new DateOnly(2026, 11, 27), 100_000m, 99_000m, 100_200m, 98_800m, 100_200m),
+        new(new DateOnly(2026, 11, 30), 99_000m, 101_000m, 101_500m, 98_900m, 101_500m),
+        new(new DateOnly(2026, 12, 1), 101_000m, 103_250m, 103_400m, 100_900m, 103_400m),
+    ];
+
+    [Fact]
+    public async Task Sermaye_egrisi_gun_basindan_baslayip_her_gun_kapanisina_nokta_koyar()
+    {
+        await using var b = Baglam();
+        var k = b.Render<SermayeEgrisi>(p => p.Add(x => x.Gunler, Gunler));
+        var noktalar = k.Instance.Noktalar.Split(' ');
+        Assert.Equal(4, noktalar.Length);                              // gün başı + 3 kapanış
+        Assert.StartsWith("0,", noktalar[0]);
+        Assert.StartsWith("1000,", noktalar[^1]);
+        // Ölçek en düşük 98.800 → y=190, en yüksek 103.400 → y=10: son kapanış 103.250 → 15,9
+        Assert.Equal("1000,15.9", noktalar[^1]);
+        Assert.Contains("98.800,00", k.Markup);
+        Assert.NotNull(k.Find("[data-test=sermaye-egrisi]"));
+        Assert.NotNull(b.Render<SermayeEgrisi>(p => p.Add(x => x.Gunler, Array.Empty<GunlukSonucYaniti>())).Find("[data-test=egri-yok]"));
+    }
+
+    [Fact]
+    public async Task Performans_kartlari_ve_disa_aktarma_dugmesi_calisir()
+    {
+        var (b, api, hesap) = await SayfaAsync(Durum());
+        await using var _b = b;
+        var modul = b.JSInterop.SetupModule("./_content/BitsOtoTrade.Ui/indir.js");
+        modul.SetupVoid("indir", _ => true);
+        var k = b.Render<Demo>();
+        k.WaitForAssertion(() => Assert.Contains("3,25%", k.Find("[data-test=pf-getiri]").TextContent));
+        Assert.Contains("1,2%", k.Find("[data-test=pf-dusus]").TextContent);
+        Assert.Contains("4 · 75%", k.Find("[data-test=pf-islem]").TextContent);
+        Assert.Contains("2,50", k.Find("[data-test=pf-faktor]").TextContent);
+        Assert.NotNull(k.Find("[data-test=sermaye-egrisi]"));
+
+        k.Find("[data-test=indir-islemler]").Click();
+        k.WaitForAssertion(() => Assert.Single(modul.VerifyInvoke("indir").Arguments.Take(1), a => (string)a! == "demo-islemler.csv"));
+        Assert.Contains(api.Istekler, i => i.RequestUri!.AbsolutePath == $"/api/v1/hesaplar/{hesap.Id}/demo/disa-aktar/islemler.csv");
     }
 
     [Fact]
