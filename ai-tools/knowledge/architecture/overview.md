@@ -8,8 +8,8 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: 5ea846f
-last_verified_at: 2026-11-30
+last_verified_commit: 145932f
+last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
 
@@ -45,6 +45,9 @@ Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
 ## Bir mumun yolculuğu
 
 1. Veri adaptörü mum paketini verir (5 dk; saatlik ve günlük mumlar bunlardan ya da kaynaktan); servis mum kapanınca işler.
+   Akış son işlenen mumdan sonrasını ister (`IPiyasaVerisi.CanliMumlarAsync(…, sonra)`, `AnalizDongusu.AkisBaslangici`): akış yeniden
+   kurulurken ya da servis kapalıyken kaçan mumlar önce gelir; tekrarlar toplayıcıda ayıklanır. Kapanışından 5 dakikadan geç işlenen mum
+   gecikmiş sayılır: analiz edilir ama işlem kararı vermez, Demo o mumla dolum, stop ya da alım yapmaz (N-03).
 2. Göstergeler güncellenir, formasyonlar taranır; her tespit grafik noktalarıyla kaydedilir.
 3. Uyarı kuralı her hisse ve dilim için puan üretir; eşiği geçen, bekleme süresine takılmayan uyarı kaydedilir.
 4. Uyarı panele (ekran) düşer; gerçek hesap uyarısı kullanıcının açtığı kanallara da gönderilir. Demo uyarıları yalnız ekranda.
