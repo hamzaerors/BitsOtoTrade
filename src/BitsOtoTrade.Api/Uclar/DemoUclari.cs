@@ -17,19 +17,19 @@ public static class DemoUclari
     public static void Esle(RouteGroupBuilder k)
     {
         var g = k.MapGroup("/hesaplar/{hesapId:guid}/demo");
-        g.MapGet("", DurumAsync);
-        g.MapPost("", BaslatAsync);
+        g.MapGet("", DurumAsync).Produces<DemoDurumuYaniti>().Produces(StatusCodes.Status404NotFound);
+        g.MapPost("", BaslatAsync).Produces(StatusCodes.Status201Created).Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound).Produces<HataYaniti>(StatusCodes.Status409Conflict);
         g.MapPost("/durdur", async (Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
             await d.OturumuBitirAsync(hesapId, "kullanıcı durdurdu", saat.SimdiUtc, a, c);
             return Results.NoContent();
-        });
+        }).Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound).Produces<HataYaniti>(StatusCodes.Status409Conflict);
         // K-033: durdurma seçenekleri.
         g.MapPost("/alim-durdur", (Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
-            MotorIslemiAsync(hesapId, p, h, d, a, (m, durum) => m.AlimiDurdur(durum, saat.SimdiUtc), c));
+            MotorIslemiAsync(hesapId, p, h, d, a, (m, durum) => m.AlimiDurdur(durum, saat.SimdiUtc), c)).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound).Produces<HataYaniti>(StatusCodes.Status409Conflict);
         g.MapPost("/alim-ac", (Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
-            MotorIslemiAsync(hesapId, p, h, d, a, (m, durum) => m.AlimiAc(durum, saat.SimdiUtc), c));
+            MotorIslemiAsync(hesapId, p, h, d, a, (m, durum) => m.AlimiAc(durum, saat.SimdiUtc), c)).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound).Produces<HataYaniti>(StatusCodes.Status409Conflict);
         g.MapPost("/hepsini-sat", async (Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
         {
             var bos = false;
@@ -42,7 +42,7 @@ public static class DemoUclari
             // Satılacak pozisyon yoksa deneme hemen biter.
             if (bos) await d.OturumuBitirAsync(hesapId, "kullanıcı: hepsi satıldı ve durduruldu", saat.SimdiUtc, a, c);
             return sonuc;
-        });
+        }).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound).Produces<HataYaniti>(StatusCodes.Status409Conflict);
         g.MapPost("/para", async (Guid hesapId, ParaHareketiIstegi istek, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
@@ -55,7 +55,7 @@ public static class DemoUclari
                 return oldu ? Results.NoContent() : Results.Conflict(new HataYaniti("Çalışan Demo oturumu yok."));
             }
             catch (InvalidOperationException e) { return Results.BadRequest(new HataYaniti(e.Message)); }
-        });
+        }).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound).Produces<HataYaniti>(StatusCodes.Status409Conflict);
         g.MapPost("/yeniden-baslat", async (Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
@@ -66,10 +66,10 @@ public static class DemoUclari
                 return oldu ? Results.NoContent() : Results.Conflict(new HataYaniti("Çalışan Demo oturumu yok."));
             }
             catch (InvalidOperationException e) { return Results.BadRequest(new HataYaniti(e.Message)); }
-        });
+        }).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound).Produces<HataYaniti>(StatusCodes.Status409Conflict);
         g.MapGet("/oturumlar", async (Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
             await DemoHesabiAsync(p, hesapId, h, c) is null ? Results.NotFound()
-                : Results.Ok((await d.OturumlarAsync(hesapId, c)).Select(Oturum)));
+                : Results.Ok((await d.OturumlarAsync(hesapId, c)).Select(Oturum))).Produces<DemoOturumuYaniti[]>().Produces(StatusCodes.Status404NotFound);
         g.MapGet("/islemler", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
@@ -77,7 +77,7 @@ public static class DemoUclari
             if (id is null) return Results.Ok(Array.Empty<IslemYaniti>());
             return Results.Ok((await d.IslemlerAsync(hesapId, id.Value, c)).Select(i =>
                 new IslemYaniti(i.Id, i.Sembol, Yon((IslemYonu)i.Yon), i.Adet, i.Fiyat, i.Komisyon, i.Zaman, i.Neden, i.UyariId)));
-        });
+        }).Produces<IslemYaniti[]>().Produces(StatusCodes.Status404NotFound);
         g.MapGet("/gunluk", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
@@ -85,7 +85,7 @@ public static class DemoUclari
             if (id is null) return Results.Ok(Array.Empty<GunlukSonucYaniti>());
             return Results.Ok((await d.GunlukSonuclarAsync(hesapId, id.Value, c)).Select(x =>
                 new GunlukSonucYaniti(x.Gun, x.GunBasi, x.Son, x.EnYuksek, x.EnDusuk, x.Zirve)));
-        });
+        }).Produces<GunlukSonucYaniti[]>().Produces(StatusCodes.Status404NotFound);
         g.MapGet("/performans", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
@@ -95,7 +95,7 @@ public static class DemoUclari
             var s = Application.Rapor.Performans.Hesapla(o.BaslangicTutari, gunler, gerceklesmeler);
             return Results.Ok(new PerformansYaniti(s.BaslangicTutari, s.SonTutar, s.ToplamGetiri, s.EnBuyukDusus, s.IslemSayisi, s.KazanmaOrani, s.KarFaktoru,
                 s.OrtalamaKazanc, s.OrtalamaKayip, s.ToplamKomisyon, s.GunSayisi));
-        });
+        }).Produces<PerformansYaniti>().Produces(StatusCodes.Status404NotFound);
         // Dışa aktarma (P3-2): Excel'in Türkçe açabileceği CSV (';' ayırıcı, Türkçe ondalık, UTF-8 BOM).
         g.MapGet("/disa-aktar/islemler.csv", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
         {
@@ -105,7 +105,7 @@ public static class DemoUclari
                 sb.Append($"{Domain.Seans.IstanbulSaati.YereleCevir(i.Zaman):yyyy-MM-dd HH:mm};{i.Sembol};{(i.Yon == 0 ? "al" : "sat")};{i.Adet};")
                   .Append(Tr(i.Fiyat)).Append(';').Append(Tr(i.Komisyon)).Append(';').Append(Tr(i.Adet * i.Fiyat)).Append(';').Append(Csv(i.Neden)).Append(';').Append(i.UyariId).Append('\n');
             return CsvSonucu(sb.ToString(), $"demo-{o.Id}-islemler.csv");
-        });
+        }).Produces(StatusCodes.Status200OK, contentType: "text/csv").Produces(StatusCodes.Status404NotFound);
         g.MapGet("/disa-aktar/olaylar.csv", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null || await OturumAsync(hesapId, oturum, d, c) is not { } o) return Results.NotFound();
@@ -114,7 +114,7 @@ public static class DemoUclari
                 sb.Append($"{Domain.Seans.IstanbulSaati.YereleCevir(x.Zaman):yyyy-MM-dd HH:mm};{(RiskOlayiTuru)x.Tur};{x.Sembol};{Csv(x.Aciklama)};")
                   .Append(x.Tutar is { } t ? Tr(t) : "").Append(';').Append(x.Sinir is { } s ? Tr(s) : "").Append('\n');
             return CsvSonucu(sb.ToString(), $"demo-{o.Id}-olaylar.csv");
-        });
+        }).Produces(StatusCodes.Status200OK, contentType: "text/csv").Produces(StatusCodes.Status404NotFound);
         g.MapGet("/olaylar", async (Guid hesapId, long? oturum, int? adet, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
@@ -122,7 +122,7 @@ public static class DemoUclari
             if (id is null) return Results.Ok(Array.Empty<RiskOlayiYaniti>());
             return Results.Ok((await d.OlaylarAsync(hesapId, id.Value, Math.Clamp(adet ?? 200, 1, 2000), c)).Select(o =>
                 new RiskOlayiYaniti(o.Id, o.Zaman, ((RiskOlayiTuru)o.Tur).ToString(), o.Sembol, o.Aciklama, o.Tutar, o.Sinir)));
-        });
+        }).Produces<RiskOlayiYaniti[]>().Produces(StatusCodes.Status404NotFound);
     }
 
     private static async Task<IResult> BaslatAsync(Guid hesapId, DemoBaslatIstegi istek, ClaimsPrincipal p, HesapDeposu h, KimlikDeposu k,

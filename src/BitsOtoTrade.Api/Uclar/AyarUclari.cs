@@ -26,7 +26,7 @@ public static class AyarUclari
             if (!f.GecerliMi(out var hata)) return Results.BadRequest(new HataYaniti(hata!));
             await d.YazAsync(p.KullaniciId(), UyariFiltresi.Anahtar, f, saat.SimdiUtc, c);
             return Results.Ok(Yanit(f));
-        });
+        }).Produces<UyariFiltresiYaniti>().Produces<HataYaniti>(StatusCodes.Status400BadRequest);
         k.MapGet("/profil/uyari-filtresi/gecmis", async (ClaimsPrincipal p, KullaniciAyarDeposu d, CancellationToken c) =>
             (await d.GecmisAsync(p.KullaniciId(), UyariFiltresi.Anahtar, 20, c)).Select(g =>
                 new AyarDegisikligiYaniti(g.Zaman, g.EskiDeger is null ? null : Ozet(g.EskiDeger), Ozet(g.YeniDeger))));

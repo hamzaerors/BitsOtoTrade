@@ -39,14 +39,14 @@ public static class Uclar
             var yanit = new HazirlikYaniti(durum, UygulamaSurumu.Metin,
                 [.. k.Select(x => new KontrolYaniti(x.Ad, x.Durum.ToString().ToLowerInvariant(), x.Aciklama))]);
             return durum == "hazir-degil" ? Results.Json(yanit, statusCode: StatusCodes.Status503ServiceUnavailable) : Results.Ok(yanit);
-        }).AllowAnonymous();
+        }).Produces<HazirlikYaniti>().Produces<HazirlikYaniti>(StatusCodes.Status503ServiceUnavailable).AllowAnonymous();
 
         // ---- Kurulum ve oturum (hız sınırlı) ----
         var acik = v1.MapGroup("").AllowAnonymous().RequireRateLimiting(GirisSiniri);
-        acik.MapPost("/kurulum/kullanici", KurulumAsync);
-        acik.MapPost("/kurulum/totp-onay", TotpOnayAsync);
-        acik.MapPost("/oturum/giris", GirisAsync);
-        acik.MapPost("/oturum/yenile", YenileAsync);
+        acik.MapPost("/kurulum/kullanici", KurulumAsync).Produces<KurulumYaniti>().Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound).Produces<HataYaniti>(StatusCodes.Status409Conflict);
+        acik.MapPost("/kurulum/totp-onay", TotpOnayAsync).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status401Unauthorized);
+        acik.MapPost("/oturum/giris", GirisAsync).Produces<Microsoft.AspNetCore.Authentication.BearerToken.AccessTokenResponse>().Produces<HataYaniti>(StatusCodes.Status401Unauthorized);
+        acik.MapPost("/oturum/yenile", YenileAsync).Produces<Microsoft.AspNetCore.Authentication.BearerToken.AccessTokenResponse>().Produces(StatusCodes.Status401Unauthorized);
 
         // ---- Oturum gerektirenler ----
         var k = v1.MapGroup("").RequireAuthorization();
@@ -57,15 +57,15 @@ public static class Uclar
             denetim.Dusur(iptaller);
             if (h.User.Identity?.AuthenticationType == CerezSemasi) await h.SignOutAsync(CerezSemasi);
             return Results.NoContent();
-        });
+        }).Produces(StatusCodes.Status204NoContent);
         k.MapGet("/kullanici/ben", async (ClaimsPrincipal p, KimlikDeposu d, CancellationToken c) =>
-            await d.KullaniciAsync(p.KullaniciId(), c) is { } u ? Results.Ok(new KullaniciYaniti(u.Id, u.Ad, u.EPosta)) : Results.NotFound());
+            await d.KullaniciAsync(p.KullaniciId(), c) is { } u ? Results.Ok(new KullaniciYaniti(u.Id, u.Ad, u.EPosta)) : Results.NotFound()).Produces<KullaniciYaniti>().Produces(StatusCodes.Status404NotFound);
 
         k.MapGet("/hesaplar", async (ClaimsPrincipal p, HesapDeposu d, CancellationToken c) =>
             (await d.KullanicininHesaplariAsync(p.KullaniciId(), c)).Select(Donusum.Hesap));
-        k.MapPost("/hesaplar", HesapAcAsync);
-        k.MapGet("/hesaplar/{hesapId:guid}/izleme", IzlemeAsync);
-        k.MapPut("/hesaplar/{hesapId:guid}/izleme/{sembol}", IzlemeyeEkleAsync);
+        k.MapPost("/hesaplar", HesapAcAsync).Produces<HesapYaniti>(StatusCodes.Status201Created).Produces<HataYaniti>(StatusCodes.Status400BadRequest);
+        k.MapGet("/hesaplar/{hesapId:guid}/izleme", IzlemeAsync).Produces<IzlemeYaniti[]>().Produces(StatusCodes.Status404NotFound);
+        k.MapPut("/hesaplar/{hesapId:guid}/izleme/{sembol}", IzlemeyeEkleAsync).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
         k.MapDelete("/hesaplar/{hesapId:guid}/izleme/{sembol}", async (Guid hesapId, string sembol, ClaimsPrincipal p, HesapDeposu d, IslemDeposu islem, CancellationToken c) =>
         {
             if (!await SahipMi(p, hesapId, d, c) || !SembolMu(sembol, out var s)) return Results.NotFound();
@@ -76,19 +76,19 @@ public static class Uclar
                 return Results.Conflict(new HataYaniti($"{s} Demo'da elde ya da emirde; pozisyon kapanmadan izleme listesinden çıkarılamaz."));
             await d.IzlemedenCikarAsync(hesapId, s, c);
             return Results.NoContent();
-        });
+        }).Produces(StatusCodes.Status204NoContent).Produces(StatusCodes.Status404NotFound).Produces<HataYaniti>(StatusCodes.Status409Conflict);
 
         DemoUclari.Esle(k);
         AyarUclari.Esle(k);
 
-        k.MapGet("/paylar/{sembol}/mumlar", MumlarAsync);
-        k.MapGet("/paylar/{sembol}/formasyonlar", FormasyonlarAsync);
-        k.MapGet("/paylar/{sembol}/ozet", OzetAsync);
-        k.MapGet("/paylar/{sembol}/gostergeler", GostergelerAsync);
-        k.MapGet("/uyarilar", UyarilarAsync);
-        k.MapGet("/servis", ServisAsync);
-        k.MapGet("/rapor/uyari-basarisi", UyariBasarisiAsync);
-        k.MapGet("/rapor/basari-kapisi", BasariKapisiAsync);
+        k.MapGet("/paylar/{sembol}/mumlar", MumlarAsync).Produces<MumYaniti[]>().Produces<HataYaniti>(StatusCodes.Status400BadRequest);
+        k.MapGet("/paylar/{sembol}/formasyonlar", FormasyonlarAsync).Produces<FormasyonYaniti[]>().Produces<HataYaniti>(StatusCodes.Status400BadRequest);
+        k.MapGet("/paylar/{sembol}/ozet", OzetAsync).Produces<GenelDurumYaniti>().Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
+        k.MapGet("/paylar/{sembol}/gostergeler", GostergelerAsync).Produces<GostergeYaniti>().Produces<HataYaniti>(StatusCodes.Status400BadRequest);
+        k.MapGet("/uyarilar", UyarilarAsync).Produces<UyariYaniti[]>();
+        k.MapGet("/servis", ServisAsync).Produces<ServisDurumuYaniti>();
+        k.MapGet("/rapor/uyari-basarisi", UyariBasarisiAsync).Produces<UyariBasariRaporuYaniti>();
+        k.MapGet("/rapor/basari-kapisi", BasariKapisiAsync).Produces<BasariKapisiYaniti>().Produces(StatusCodes.Status404NotFound);
 
         // ---- Bildirim tercihleri (G-07): varsayılan kapalı; kullanıcı profilden açar ----
         k.MapGet("/profil/bildirim", async (ClaimsPrincipal p, BildirimDeposu d, IConfiguration ayar, CancellationToken c) =>
@@ -99,7 +99,7 @@ public static class Uclar
             if (kanal == Application.Bildirim.Kanal.Sms && istek.Acik) return Results.BadRequest(new HataYaniti("SMS sağlayıcısı henüz seçilmedi."));
             await d.TercihYazAsync(p.KullaniciId(), kanal, istek.Acik, c);
             return Results.NoContent();
-        });
+        }).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound);
         k.MapPost("/profil/tarayici-aboneligi", async (TarayiciAboneligiIstegi istek, ClaimsPrincipal p, BildirimDeposu d, ISaat saat, CancellationToken c) =>
         {
             if (!Uri.TryCreate(istek.Adres, UriKind.Absolute, out var adres) || adres.Scheme != Uri.UriSchemeHttps || istek.Adres.Length > 1000)
@@ -108,12 +108,12 @@ public static class Uclar
                 return Results.BadRequest(new HataYaniti($"Geçersiz tarayıcı aboneliği: {anahtarHatasi}"));
             await d.TarayiciAboneligiEkleAsync(p.KullaniciId(), istek.Adres, istek.P256dh, istek.Auth, saat.SimdiUtc, c);
             return Results.NoContent();
-        });
+        }).Produces(StatusCodes.Status204NoContent).Produces<HataYaniti>(StatusCodes.Status400BadRequest);
         k.MapDelete("/profil/tarayici-aboneligi", async (string adres, ClaimsPrincipal p, BildirimDeposu d, CancellationToken c) =>
         {
             await d.TarayiciAboneliginiSilAsync(p.KullaniciId(), adres, c);
             return Results.NoContent();
-        });
+        }).Produces(StatusCodes.Status204NoContent);
         k.MapGet("/ortam", (IConfiguration ayar) =>
         {
             var kaynak = ayar["Veri:Kaynak"] ?? "yapay";
