@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: 0eef139
+last_verified_commit: 173998a
 last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
@@ -31,12 +31,22 @@ flowchart LR
     D -->|pay adı, tetikleyen uyarı| H
 ```
 
+## Görsel dil · `Servisler/BitsTema.cs`, `wwwroot/bitsoto.css`
+
+- Tema: sade palet (birincil #1F5AE0; artış yeşil #089981, düşüş kırmızı #E1353F; açık/koyu zemin #F4F5F7/#0E1014), Inter yazı,
+  13 px taban, 6 px köşe, gölge yok; kenarlıklı üst çubuk ve sol menü. CSS `index.html` içinde `_content/BitsOtoTrade.Ui/bitsoto.css` ile yüklenir.
+- Ortak bileşenler (`Bilesenler/`): `Panel` (başlık, açıklama, sağda eylemler, isteğe bağlı dolgusuz gövde), `Etiket` (notr, bilgi, basari,
+  hata, uyari, al, sat), `Gosterge` (anahtar rakam: ad, değer, alt satır, renk, `Test` ile data-test).
+- Sınıflar: `veri-tablo` (sıkı tablo, sağa yaslı sayılar `sag`, uzun metin `kisalt`), `tablo-kaydir`, `bo-gostergeler` (rakam şeridi),
+  `bo-sekmeler` (segment seçici: rapor grupları, grafik dilimi), `bo-serit` (bilgi/uyari/hata bandı), `bo-olay` (Demo risk olayları akışı),
+  `bo-ayar-satiri`, `bo-form-satir`. Sayılar `tabular-nums` ile hizalanır.
+
 ## Üst menü (her ekranda) · `AnaYerlesim.razor`
 
+- Üst çubukta marka, hesap seçimi, tema, kullanıcı adı ve çıkış; sol menü Piyasa (Pano, Uyarı başarısı), İşlem (Demo), Hesap (Ayarlar, Profil ve bildirimler) bölümlerinde; telefonda menü düğmesiyle açılır.
 - Sol üstte BitsOtoTrade yazısı panoya döner. Çıkışta bu tarayıcının bildirim aboneliği sunucudan silinir (paylaşılan cihazda başkasının uyarısı gelmez).
 - Tema düğmesi (`Servisler/TemaDurumu.cs`): sistem → açık → koyu; seçim tarayıcıda saklanır (`bitsoto.tema`), sistem modunda
   cihazın ayarı canlı izlenir; depolama kapalıysa sistem varsayılır. Grafik de temaya uyar.
-- Sağda Uyarı başarısı, Demo, Bildirim ayarları düğmeleri; birden çok hesap varsa hesap seçimi; kullanıcı adı; çıkış.
 - Oturum yoksa her adres giriş ekranını gösterir.
 
 ## 1. Giriş · `Sayfalar/Giris.razor` (G-17)
