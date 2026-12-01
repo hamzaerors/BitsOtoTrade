@@ -7,6 +7,7 @@
 - 2026-12-01: Plan yazıldı. Kaynak: ikinci kod incelemesi ve `ai-tools/.temp/analysis/profesyonellik-onerileri.md` (analiz dokümanı incelemesi).
 - 2026-12-01 (kullanıcı): "Önerileri uygula." Kararlar K-031–K-034 (aşağıda). Sektör sınırı ve BIST 100 rejim filtresi seçilmedi.
 - 2026-12-01 (kullanıcı, PRJ-0004 sürerken): Bu iş bitince (1) mobil ve web tarafının paralel ilerleyip ilerlemediği gösterilecek; (2) veri sağlayıcı olarak aracı kurum Matriks MQTT market dokümanına (analistdocs.matriksdata.com/mqtt/market) göre ayarlanacak, ileride farklı aracı kurumlar eklenebilecek, mobil ve web altyapısı buna göre kurulacak; API anahtarları sonra verilecek. Ayrı proje (PRJ-0005) olarak planlanacak.
+- 2026-12-01 (kullanıcı, PRJ-0004 kapanışından sonra): Matriks bağlantısı yalnız bir API dokümanı örneğidir; adresi esas alınmayacak. İleride API altyapısı o dokümandaki yapıya göre kurulacak. Şimdilik bu iş (PRJ-0005 veri sağlayıcı) yapılmayacak; kullanıcı başlatınca planlanır.
 
 ## Hedef
 Uygulamayı gerçek paraya hazırlık düzeyine taşımak: açık inceleme bulgularını kapatmak, 1. faz başarısını sayıyla ölçmek, gerçek veri gelince
