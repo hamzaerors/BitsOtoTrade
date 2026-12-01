@@ -130,6 +130,18 @@ Rapor kullanıcının izlediği paylarla sınırlıdır (`GET /api/v1/rapor/uyar
 - **Worker başlangıcı**: veritabanına ulaşamazsa ya da uygulanmamış migration varsa başlamaz (hizmet yöneticisi yeniden dener); saat
   sapması işlemi durdurmaz, loga uyarı/hata yazılır.
 
+## Docker ile dağıtım (PRJ-0004 T17)
+
+`ops/docker/`: tek `Dockerfile` (SDK aşaması yayımlar; son aşamalar `api`, `worker`, `goc` = EF Core migration paketi, `web` = nginx +
+Blazor WASM) ve `compose.yaml`. Açılış sırası: `veritabani` (PostgreSQL 16; ilk açılışta `vt-baslat.sh` rolleri ve veritabanını
+`roller.sql` ile aynı biçimde kurar) sağlıklı → `goc` migration'ları sahip kullanıcısıyla uygular ve çıkar → `api` ve `worker`
+uygulama kullanıcısıyla başlar → `web` (yalnız `127.0.0.1:8080`) paneli sunar, `/api` ve `/hub` isteklerini aynı kökenden API'ye
+aktarır (çerez SameSite=Strict, CORS gerekmez). Parolalar `ops/docker/.env` içindedir (repoda yalnız `.env.ornek`); veritabanı dışarı
+açılmaz. API ters vekil arkasında gerçek istemci IP'sini yalnız `Guvenlik:GuvenilenVekiller` ağlarından gelen `X-Forwarded-For`
+başlığının en sağ girdisinden alır; böylece giriş hız sınırı istemci başınadır (compose ağı 172.30.70.0/24). Kalıcı veri birimleri:
+`vt-veri`, `api-anahtarlar` (Data Protection anahtarları; Linux'ta DPAPI yok, birim düzeyinde korunur), `loglar`. CI her gönderimde
+imajları derler ve compose dosyasını doğrular.
+
 ## Test ve sürekli entegrasyon (PRJ-0004 T15)
 
 - Birim testleri (`tests/BitsOtoTrade.UnitTests`, bUnit dahil) veritabanısız; entegrasyon testleri (`tests/BitsOtoTrade.IntegrationTests`)
