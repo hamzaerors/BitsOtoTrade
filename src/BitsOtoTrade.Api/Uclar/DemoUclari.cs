@@ -25,6 +25,24 @@ public static class DemoUclari
             await d.OturumuBitirAsync(hesapId, "kullanıcı durdurdu", saat.SimdiUtc, a, c);
             return Results.NoContent();
         });
+        // K-033: durdurma seçenekleri.
+        g.MapPost("/alim-durdur", (Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
+            MotorIslemiAsync(hesapId, p, h, d, a, (m, durum) => m.AlimiDurdur(durum, saat.SimdiUtc), c));
+        g.MapPost("/alim-ac", (Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
+            MotorIslemiAsync(hesapId, p, h, d, a, (m, durum) => m.AlimiAc(durum, saat.SimdiUtc), c));
+        g.MapPost("/hepsini-sat", async (Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
+        {
+            var bos = false;
+            var sonuc = await MotorIslemiAsync(hesapId, p, h, d, a, (m, durum) =>
+            {
+                var olay = m.HepsiniSatVeDurdur(durum, saat.SimdiUtc);
+                bos = durum.KapatmaTamam;
+                return olay;
+            }, c);
+            // Satılacak pozisyon yoksa deneme hemen biter.
+            if (bos) await d.OturumuBitirAsync(hesapId, "kullanıcı: hepsi satıldı ve durduruldu", saat.SimdiUtc, a, c);
+            return sonuc;
+        });
         g.MapPost("/para", async (Guid hesapId, ParaHareketiIstegi istek, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, ISaat saat, CancellationToken c) =>
         {
             if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
@@ -102,7 +120,21 @@ public static class DemoUclari
             Math.Round(durum.Zirve, 2), Math.Round(gunBasi, 2), durum.Gun is null ? 0 : Math.Round(durum.GunKari(a), 6), durum.KorumaCizgisi,
             Math.Round(gunBasi * (1 - a.GunlukKayipSiniri), 2), Math.Round(durum.Zirve * (1 - a.ToplamKayipSiniri), 2),
             durum.GunKapandi, durum.GunKapanisNedeni, durum.Durduruldu, durum.BugunAlim, pozisyonlar, bekleyenler,
-            (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
+            (ayar["Veri:Kaynak"] ?? "yapay") == "yapay", durum.AlimDurduruldu, durum.Kapatiliyor));
+    }
+
+    /// <summary>Durumu kilitli okuyup motor işlemini uygular; çalışan oturum yoksa 409, işlem kuralı reddederse 400.</summary>
+    private static async Task<IResult> MotorIslemiAsync(Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a,
+        Func<IslemMotoru, HesapDurumu, RiskOlayi> islem, CancellationToken c)
+    {
+        if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
+        var motor = new IslemMotoru(a);
+        try
+        {
+            var oldu = await d.GuncelleAsync(hesapId, (_, durum) => new Application.Islem.IslemKaydi([], [islem(motor, durum)]), c);
+            return oldu ? Results.NoContent() : Results.Conflict(new HataYaniti("Çalışan Demo oturumu yok."));
+        }
+        catch (InvalidOperationException e) { return Results.BadRequest(new HataYaniti(e.Message)); }
     }
 
     private static DemoOturumuYaniti Oturum(DemoOturumuKaydi o) =>

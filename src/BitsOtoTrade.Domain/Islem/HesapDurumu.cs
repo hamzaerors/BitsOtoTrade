@@ -32,6 +32,15 @@ public sealed class HesapDurumu
     /// <summary>R-04 tetiklendiyse bot durur; kullanıcı bilinçli olarak yeniden başlatana kadar alım yapılmaz.</summary>
     public bool Durduruldu { get; set; }
     public int BugunAlim { get; set; }
+
+    /// <summary>K-033: kullanıcı yeni alımı durdurdu; stop, sat uyarısı ve gün sonu çalışmaya devam eder.</summary>
+    public bool AlimDurduruldu { get; set; }
+
+    /// <summary>K-033: kullanıcı "hepsini sat ve durdur" dedi; her mumda kalan pozisyonlar satılır, bitince deneme biter.</summary>
+    public bool Kapatiliyor { get; set; }
+
+    /// <summary>Kapatma tamamlandı mı: pozisyon ve bekleyen emir kalmadı.</summary>
+    public bool KapatmaTamam => Kapatiliyor && Pozisyonlar.Count == 0 && Bekleyenler.Count == 0;
     public HashSet<Sembol> BugunStopOlanlar { get; init; } = [];
 
     /// <summary>

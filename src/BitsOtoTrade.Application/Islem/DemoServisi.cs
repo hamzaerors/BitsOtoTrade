@@ -79,6 +79,7 @@ public sealed class DemoServisi(
                 var izleniyor = oranlar.TryGetValue(mum.Sembol, out var oran);
                 if (!izleniyor && _eldekiler.TryGetValue(demo.HesapId, out var elde) && !elde.Contains(mum.Sembol)) continue;
                 HashSet<Sembol>? yeniEldekiler = null;
+                var kapatmaTamam = false;
                 var oldu = await depo.GuncelleAsync(demo.HesapId, (_, d) =>
                 {
                     yeniEldekiler = Eldekiler(d);
@@ -88,11 +89,14 @@ public sealed class DemoServisi(
                     foreach (var g in dolumlar) _motor.Gerceklesti(d, g);
                     var r = _motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null));
                     yeniEldekiler = Eldekiler(d);
+                    kapatmaTamam = d.KapatmaTamam;
                     return new IslemKaydi(dolumlar, r.Olaylar);
                 }, iptal);
                 // Önbellek yalnız kayıt başarıyla yazıldıktan sonra güncellenir; geri alınan durum önbelleğe girmez.
                 if (oldu && yeniEldekiler is not null) _eldekiler[demo.HesapId] = yeniEldekiler;
                 else _eldekiler.Remove(demo.HesapId);
+                // K-033: "hepsini sat ve durdur" tamamlandı: deneme biter, sonuç saklanır.
+                if (oldu && kapatmaTamam) await depo.OturumuBitirAsync(demo.HesapId, "kullanıcı: hepsi satıldı ve durduruldu", an, Ayarlar, iptal);
                 islenen++;
             }
             catch (Exception hata) when (hata is not OperationCanceledException)

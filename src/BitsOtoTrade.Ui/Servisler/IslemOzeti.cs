@@ -71,6 +71,9 @@ public static class IslemOzeti
         "YenidenBaslatildi" => "Yeniden başlatıldı",
         "DemoBasladi" => "Demo başladı",
         "DemoBitti" => "Demo bitti",
+        "AlimDurduruldu" => "Alım durduruldu",
+        "AlimAcildi" => "Alım açıldı",
+        "KapatmaIstendi" => "Hepsini sat ve durdur",
         _ => tur,
     };
 

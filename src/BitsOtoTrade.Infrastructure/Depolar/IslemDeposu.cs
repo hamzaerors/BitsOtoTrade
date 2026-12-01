@@ -150,7 +150,7 @@ internal static class DurumBelgesi
     private sealed record Belge(
         decimal Nakit, decimal YatirimTutari, decimal Zirve, DateOnly? Gun, decimal GunBasiTutari, decimal GunIciZirveKar, decimal? KorumaCizgisi,
         bool KismiSatisYapildi, bool GunKapandi, string? GunKapanisNedeni, bool Durduruldu, int BugunAlim, List<string> BugunStopOlanlar,
-        List<PozisyonB> Pozisyonlar, List<EmirB> Bekleyenler);
+        List<PozisyonB> Pozisyonlar, List<EmirB> Bekleyenler, bool AlimDurduruldu = false, bool Kapatiliyor = false);
 
     private static readonly JsonSerializerOptions Secenek = new(JsonSerializerDefaults.Web);
 
@@ -158,7 +158,8 @@ internal static class DurumBelgesi
         d.Nakit, d.YatirimTutari, d.Zirve, d.Gun, d.GunBasiTutari, d.GunIciZirveKar, d.KorumaCizgisi, d.KismiSatisYapildi, d.GunKapandi,
         d.GunKapanisNedeni, d.Durduruldu, d.BugunAlim, [.. d.BugunStopOlanlar.Select(s => s.Kod)],
         [.. d.Pozisyonlar.Values.Select(p => new PozisyonB(p.Sembol.Kod, p.Adet, p.OrtalamaMaliyet, p.Stop, p.IlkStop, p.SonFiyat, p.GirisZamani, p.UyariId))],
-        [.. d.Bekleyenler.Select(e => new EmirB(e.IstemciEmirKimligi, e.Sembol.Kod, e.Yon, e.Adet, e.LimitFiyat, e.Stop, e.Verilis, e.GecenMum, e.Neden, e.UyariId))]), Secenek);
+        [.. d.Bekleyenler.Select(e => new EmirB(e.IstemciEmirKimligi, e.Sembol.Kod, e.Yon, e.Adet, e.LimitFiyat, e.Stop, e.Verilis, e.GecenMum, e.Neden, e.UyariId))],
+        d.AlimDurduruldu, d.Kapatiliyor), Secenek);
 
     public static HesapDurumu Coz(string json, Guid hesapId)
     {
@@ -168,6 +169,7 @@ internal static class DurumBelgesi
             HesapId = hesapId, Nakit = b.Nakit, YatirimTutari = b.YatirimTutari, Zirve = b.Zirve, Gun = b.Gun, GunBasiTutari = b.GunBasiTutari,
             GunIciZirveKar = b.GunIciZirveKar, KorumaCizgisi = b.KorumaCizgisi, KismiSatisYapildi = b.KismiSatisYapildi, GunKapandi = b.GunKapandi,
             GunKapanisNedeni = b.GunKapanisNedeni, Durduruldu = b.Durduruldu, BugunAlim = b.BugunAlim,
+            AlimDurduruldu = b.AlimDurduruldu, Kapatiliyor = b.Kapatiliyor,
             BugunStopOlanlar = [.. (b.BugunStopOlanlar ?? []).Select(k => new Sembol(k))],
             Bekleyenler = [.. (b.Bekleyenler ?? []).Select(e => new BekleyenEmir
             {

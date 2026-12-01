@@ -105,7 +105,9 @@ public sealed record DemoDurumuYaniti(
     int BugunAlim,
     IReadOnlyList<PozisyonYaniti> Pozisyonlar,
     IReadOnlyList<BekleyenEmirYaniti> Bekleyenler,
-    bool YapayVeri);
+    bool YapayVeri,
+    bool AlimDurduruldu = false,
+    bool Kapatiliyor = false);
 
 public sealed record IslemYaniti(long Id, string Sembol, string Yon, long Adet, decimal Fiyat, decimal Komisyon, DateTimeOffset Zaman, string Neden, long? UyariId);
 

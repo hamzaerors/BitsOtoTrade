@@ -152,11 +152,15 @@ public sealed class RiskKurallariTestleri
         s.Mum(10, 15, 94m, IslemYonu.Al);
         Assert.Contains("durduruldu", s.Ret);
 
-        s.Motor.YenidenBaslat(s.Durum, IstanbulSaati.Utc(s.Gun, new TimeOnly(10, 21)));
+        var olay = s.Motor.YenidenBaslat(s.Durum, IstanbulSaati.Utc(s.Gun, new TimeOnly(10, 21)));
         Assert.False(s.Durum.Durduruldu);
         Assert.Equal(s.Durum.Deger(s.Ayar), s.Durum.Zirve);
-        s.Durum.GunKapandi = false; // kullanıcı gün içinde yeniden başlattı
-        s.Mum(10, 25, 94m, IslemYonu.Al);
+        Assert.Contains("ertesi işlem günü", olay.Aciklama);
+        s.Mum(10, 25, 94m, IslemYonu.Al);                        // K-034: aynı gün alım yok
+        Assert.Contains("gün kapandı", s.Ret);
+        Assert.DoesNotContain(s.Emirler, e => e.Yon == IslemYonu.Al);
+        s.Gun = Gun1.AddDays(2);                                  // ertesi işlem günü açılır
+        s.Mum(10, 15, 94m, IslemYonu.Al);
         Assert.Single(s.Emirler, e => e.Yon == IslemYonu.Al);
     }
 
@@ -369,6 +373,44 @@ public sealed class RiskKurallariTestleri
         s.Mum(10, 15, 100m, IslemYonu.Al, stop: 98m);
         var e = Assert.Single(s.Emirler);                          // yer açıldı
         Assert.Equal(2_000m + e.Adet * (e.LimitFiyat!.Value - e.Stop), IslemMotoru.AcikRisk(s.Durum)); // bekleyen alım da sayılır
+    }
+
+    // ---- K-033 durdurma seçenekleri ----
+
+    [Fact]
+    public void K033_alimi_durdur_pozisyon_korunur_stop_ve_gun_sonu_calisir_alim_acilinca_devam()
+    {
+        var s = new IslemSenaryosu();
+        s.PozisyonKur(Thy, 100, 100m, stop: 98m);
+        s.Mum(10, 10, 100m, IslemYonu.Al, sembol: Garan);         // bekleyen alım
+        Assert.Single(s.Durum.Bekleyenler);
+        s.Motor.AlimiDurdur(s.Durum, DateTimeOffset.UtcNow);
+        Assert.Empty(s.Durum.Bekleyenler);                         // bekleyen alım iptal
+        s.Mum(10, 20, 100m, IslemYonu.Al, sembol: new Sembol("ASELS"));
+        Assert.Contains("kullanıcı yeni alımı durdurdu", s.Ret);
+        s.Mum(10, 25, 97.9m);                                      // stop çalışır
+        Assert.NotNull(s.Son(RiskOlayiTuru.StopTetiklendi));
+        s.Motor.AlimiAc(s.Durum, DateTimeOffset.UtcNow);
+        s.Mum(10, 30, 100m, IslemYonu.Al, sembol: new Sembol("ASELS"));
+        Assert.Contains(s.Emirler, e => e.Yon == IslemYonu.Al && e.Sembol == new Sembol("ASELS"));
+        Assert.Throws<InvalidOperationException>(() => s.Motor.AlimiAc(s.Durum, DateTimeOffset.UtcNow));
+    }
+
+    [Fact]
+    public void K033_hepsini_sat_ve_durdur_sonraki_mumda_satar_alim_yok_bitince_tamam()
+    {
+        var s = new IslemSenaryosu();
+        s.PozisyonKur(Thy, 100, 100m, stop: 90m);
+        s.PozisyonKur(Garan, 50, 50m, stop: 45m);
+        s.Motor.HepsiniSatVeDurdur(s.Durum, DateTimeOffset.UtcNow);
+        Assert.False(s.Durum.KapatmaTamam);
+        s.Mum(10, 15, 101m, IslemYonu.Al);                        // THYAO mumu: satış emri, alım yok
+        Assert.Contains("pozisyonlar satılıyor", s.Ret);
+        Assert.Equal(2, s.Emirler.Count(e => e.Yon == IslemYonu.Sat));
+        s.Mum(10, 20, 101m, acilis: 101m);                         // THYAO satışı dolar
+        s.Mum(10, 20, 51m, sembol: Garan, acilis: 51m);            // GARAN satışı dolar
+        Assert.True(s.Durum.KapatmaTamam);
+        Assert.Equal(2, s.Emirler.Count(e => e.Yon == IslemYonu.Sat)); // satış tekrar verilmedi
     }
 
     // ---- R-12 / R-13 ----

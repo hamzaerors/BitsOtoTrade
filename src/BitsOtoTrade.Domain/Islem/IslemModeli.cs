@@ -63,6 +63,9 @@ public enum RiskOlayiTuru
     YenidenBaslatildi,
     DemoBasladi,
     DemoBitti,
+    AlimDurduruldu,
+    AlimAcildi,
+    KapatmaIstendi,
 }
 
 /// <summary>Her karar gerekçesiyle kaydedilir (N-08): zaman, hesap, pay, tür, açıklama.</summary>

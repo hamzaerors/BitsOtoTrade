@@ -66,6 +66,13 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
             return new(emirler, olaylar);
         }
 
+        // 0. K-033: kullanıcı "hepsini sat ve durdur" dedi: alım yok, kalan her pozisyon için satış (bekleyen satış varsa tekrar verilmez).
+        if (d.Kapatiliyor)
+        {
+            HepsiniSat(d, olaylar, an, "kullanıcı: hepsini sat ve durdur", emirler);
+            return Bitir("kullanıcı durdurdu: pozisyonlar satılıyor (K-033)");
+        }
+
         // 1. R-04 toplam kayıp sınırı (zirveye göre).
         if (!d.Durduruldu && deger <= d.Zirve * (1 - _a.ToplamKayipSiniri))
         {
@@ -182,6 +189,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         var fiyat = g.Mum.Kapanis;
         var bilgi = g.PayBilgisi;
         if (d.Durduruldu) return (null, "bot durduruldu (toplam kayıp sınırı, R-04)");
+        if (d.AlimDurduruldu) return (null, "kullanıcı yeni alımı durdurdu (K-033)");
         if (d.GunKapandi) return (null, $"gün kapandı ({d.GunKapanisNedeni})");
         if (!g.Seans.YeniAlimSerbest(saat)) return (null, M($"alım saati dışında ({g.Seans.IlkOtomatikAlim:HH\\:mm}–{g.Seans.SonOtomatikAlim:HH\\:mm})"));
         if (!bilgi.Sira.YeniAlimaAcik()) return (null, $"sıra durumu {bilgi.Sira}: devre kesici/durdurma ya da bilinmiyor");
@@ -289,13 +297,43 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         return new RiskOlayi(an, RiskOlayiTuru.ParaHareketi, null, M($"{(tutar >= 0 ? "Eklendi" : "Çekildi")} {Math.Abs(tutar):N2} ₺; zirve {d.Zirve:N2}."));
     }
 
-    /// <summary>R-04 sonrası kullanıcının bilinçli yeniden başlatması: zirve o anki tutara eşitlenir.</summary>
+    /// <summary>
+    /// R-04 sonrası kullanıcının bilinçli yeniden başlatması: zirve o anki tutara eşitlenir. Gün kapalı kalır; alım ertesi işlem
+    /// günü açılır (K-034).
+    /// </summary>
     public RiskOlayi YenidenBaslat(HesapDurumu d, DateTimeOffset an)
     {
         if (!d.Durduruldu) throw new InvalidOperationException("Bot durdurulmamış.");
         d.Durduruldu = false;
         d.Zirve = d.Deger(_a);
-        return new RiskOlayi(an, RiskOlayiTuru.YenidenBaslatildi, null, M($"Kullanıcı yeniden başlattı; zirve {d.Zirve:N2}."));
+        return new RiskOlayi(an, RiskOlayiTuru.YenidenBaslatildi, null,
+            M($"Kullanıcı yeniden başlattı; zirve {d.Zirve:N2}, toplam sınır {d.Zirve * (1 - _a.ToplamKayipSiniri):N2}. Alım ertesi işlem günü açılır (K-034)."));
+    }
+
+    /// <summary>K-033: yeni alımı durdurur; pozisyonlar korunur (stop, sat uyarısı ve gün sonu çalışır).</summary>
+    public RiskOlayi AlimiDurdur(HesapDurumu d, DateTimeOffset an)
+    {
+        d.AlimDurduruldu = true;
+        var iptal = d.Bekleyenler.RemoveAll(e => e.Yon == IslemYonu.Al);
+        return new RiskOlayi(an, RiskOlayiTuru.AlimDurduruldu, null,
+            $"Kullanıcı yeni alımı durdurdu; pozisyonlar korunuyor (stop ve gün sonu çalışır){(iptal > 0 ? $", {iptal} bekleyen alım iptal" : "")}.");
+    }
+
+    public RiskOlayi AlimiAc(HesapDurumu d, DateTimeOffset an)
+    {
+        if (!d.AlimDurduruldu) throw new InvalidOperationException("Alım zaten açık.");
+        d.AlimDurduruldu = false;
+        return new RiskOlayi(an, RiskOlayiTuru.AlimAcildi, null, "Kullanıcı yeni alımı yeniden açtı.");
+    }
+
+    /// <summary>K-033: hepsini sat ve durdur. Bekleyen alımlar iptal; sonraki mumlarda kalan pozisyonlar satılır, bitince deneme biter.</summary>
+    public RiskOlayi HepsiniSatVeDurdur(HesapDurumu d, DateTimeOffset an)
+    {
+        d.Kapatiliyor = true;
+        d.AlimDurduruldu = true;
+        d.Bekleyenler.RemoveAll(e => e.Yon == IslemYonu.Al);
+        return new RiskOlayi(an, RiskOlayiTuru.KapatmaIstendi, null,
+            $"Kullanıcı hepsini sat ve durdur dedi: {d.Pozisyonlar.Count} pozisyon sonraki mumlarda satılacak, sonra deneme biter.");
     }
 
     private void GunuBaslat(HesapDurumu d, DateOnly tarih, DateTimeOffset an, List<RiskOlayi> olaylar)

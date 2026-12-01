@@ -47,9 +47,13 @@
     {
         <MudChip T="string" Size="Size.Small" data-test="durum-bitti">Bitti: @Durum.Oturum.BitisNedeni</MudChip>
     }
+    else if (Durum.Kapatiliyor)
+    {
+        <MudChip T="string" Size="Size.Small" Color="Color.Error" data-test="durum-kapatiliyor">Pozisyonlar satılıyor; bitince deneme biter</MudChip>
+    }
     else if (Durum.Durduruldu)
     {
-        <MudChip T="string" Size="Size.Small" Color="Color.Error" data-test="durum-durduruldu">Bot durdu (toplam kayıp sınırı)</MudChip>
+        <MudChip T="string" Size="Size.Small" Color="Color.Error" data-test="durum-durduruldu">Bot durdu (toplam kayıp sınırı); yeniden başlatınca alım ertesi gün açılır</MudChip>
     }
     else if (Durum.GunKapandi)
     {
@@ -58,6 +62,10 @@
     else
     {
         <MudChip T="string" Size="Size.Small" Color="Color.Success" data-test="durum-calisiyor">Çalışıyor</MudChip>
+    }
+    @if (Durum.Calisiyor && Durum.AlimDurduruldu && !Durum.Kapatiliyor)
+    {
+        <MudChip T="string" Size="Size.Small" Color="Color.Warning" data-test="durum-alim-durdu">Yeni alım durduruldu; pozisyonlar korunuyor</MudChip>
     }
     @if (Durum.Oturum.BitisSiniri is { } b && Durum.Calisiyor)
     {

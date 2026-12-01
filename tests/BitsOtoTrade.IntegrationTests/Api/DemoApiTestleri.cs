@@ -100,6 +100,32 @@ public sealed class DemoApiTestleri(VeriTabaniOrtami ortam) : IDisposable
     }
 
     [VeriTabaniFact]
+    public async Task Durdurma_secenekleri_alim_durdur_ac_ve_hepsini_sat()
+    {
+        using var web = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        var hesap = await HesapAsync(web);
+        var api = new ApiIstemcisi(web);
+        await api.DemoBaslatAsync(hesap.Id, 50_000m);
+
+        await api.DemoAlimDurdurAsync(hesap.Id);
+        var d = (await api.DemoDurumuAsync(hesap.Id))!;
+        Assert.True(d.AlimDurduruldu);                              // kayda yazıldı ve geri okundu
+        Assert.True(d.Calisiyor);
+        await api.DemoAlimAcAsync(hesap.Id);
+        Assert.False((await api.DemoDurumuAsync(hesap.Id))!.AlimDurduruldu);
+        Assert.Equal(HttpStatusCode.BadRequest, (await web.PostAsync($"/api/v1/hesaplar/{hesap.Id}/demo/alim-ac", null)).StatusCode);
+
+        await api.DemoHepsiniSatAsync(hesap.Id);                   // pozisyon yok: deneme hemen biter
+        d = (await api.DemoDurumuAsync(hesap.Id))!;
+        Assert.False(d.Calisiyor);
+        Assert.Equal("kullanıcı: hepsi satıldı ve durduruldu", d.Oturum.BitisNedeni);
+        var olaylar = await api.DemoOlaylariAsync(hesap.Id);
+        Assert.Contains(olaylar, o => o.Tur == "AlimDurduruldu");
+        Assert.Contains(olaylar, o => o.Tur == "AlimAcildi");
+        Assert.Contains(olaylar, o => o.Tur == "KapatmaIstendi");
+    }
+
+    [VeriTabaniFact]
     public async Task Baskasinin_hesabinda_demo_uclari_404()
     {
         using var sahip = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());

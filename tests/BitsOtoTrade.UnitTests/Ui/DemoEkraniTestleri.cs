@@ -122,7 +122,9 @@ public sealed class DemoEkraniTestleri
         k.WaitForAssertion(() => Assert.NotNull(k.Find("[data-test=durdur]")));
         k.Find("[data-test=durdur]").Click();
         Assert.DoesNotContain(api.Istekler, i => i.RequestUri!.AbsolutePath.EndsWith("/durdur"));
-        k.Find("[data-test=durdur-evet]").Click();
+        Assert.NotNull(k.Find("[data-test=durdur-koru]"));                // K-033: kullanıcı seçer
+        Assert.NotNull(k.Find("[data-test=durdur-sat]"));
+        k.Find("[data-test=durdur-bitir]").Click();
         k.WaitForAssertion(() => Assert.Contains(api.Istekler, i => i.Method == HttpMethod.Post && i.RequestUri!.AbsolutePath == $"/api/v1/hesaplar/{hesap.Id}/demo/durdur"));
 
         var (b2, api2, _) = await SayfaAsync(null);

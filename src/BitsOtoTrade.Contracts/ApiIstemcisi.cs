@@ -86,6 +86,15 @@ public sealed class ApiIstemcisi(HttpClient http)
     public async Task DemoParaHareketiAsync(Guid hesap, decimal tutar, CancellationToken iptal = default) =>
         await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo/para", new ParaHareketiIstegi(tutar), iptal);
 
+    public async Task DemoAlimDurdurAsync(Guid hesap, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo/alim-durdur", null, iptal);
+
+    public async Task DemoAlimAcAsync(Guid hesap, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo/alim-ac", null, iptal);
+
+    public async Task DemoHepsiniSatAsync(Guid hesap, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo/hepsini-sat", null, iptal);
+
     public async Task DemoYenidenBaslatAsync(Guid hesap, CancellationToken iptal = default) =>
         await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo/yeniden-baslat", null, iptal);
 

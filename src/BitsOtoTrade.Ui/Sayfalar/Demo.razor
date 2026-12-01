@@ -49,19 +49,37 @@ else
                 <MudSpacer />
                 @if (d.Durduruldu)
                 {
-                    <MudButton Variant="Variant.Filled" Color="Color.Warning" OnClick="YenidenBaslatAsync" data-test="yeniden-baslat">
-                        Bilinçli yeniden başlat (zirve sıfırlanır)
-                    </MudButton>
+                    <div class="d-flex flex-column align-end">
+                        <MudButton Variant="Variant.Filled" Color="Color.Warning" OnClick="YenidenBaslatAsync" data-test="yeniden-baslat">
+                            Bilinçli yeniden başlat (zirve sıfırlanır)
+                        </MudButton>
+                        <MudText Typo="Typo.caption" data-test="yeniden-baslat-notu">Alım ertesi işlem günü açılır (K-034).</MudText>
+                    </div>
                 }
-                @if (_durdurOnayi)
+                @if (d.AlimDurduruldu && !d.Kapatiliyor)
                 {
-                    <MudText Typo="Typo.body2">Deneme bitirilsin mi?</MudText>
-                    <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="DurdurAsync" data-test="durdur-evet">Evet, bitir</MudButton>
-                    <MudButton Variant="Variant.Text" OnClick="() => _durdurOnayi = false">Vazgeç</MudButton>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="AlimAcAsync" data-test="alim-ac">Alımı yeniden aç</MudButton>
                 }
-                else
+                @if (!d.Kapatiliyor)
                 {
-                    <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => _durdurOnayi = true" data-test="durdur">Durdur</MudButton>
+                    @if (_durdurSecimi)
+                    {
+                        <div class="d-flex flex-wrap gap-2 align-center" data-test="durdur-secenekleri">
+                            @if (!d.AlimDurduruldu)
+                            {
+                                <MudButton Variant="Variant.Outlined" Color="Color.Warning" OnClick="AlimDurdurAsync" data-test="durdur-koru">
+                                    Yeni alımı durdur, pozisyonları koru
+                                </MudButton>
+                            }
+                            <MudButton Variant="Variant.Filled" Color="Color.Error" OnClick="HepsiniSatAsync" data-test="durdur-sat">Hepsini sat ve durdur</MudButton>
+                            <MudButton Variant="Variant.Text" Color="Color.Error" OnClick="DurdurAsync" data-test="durdur-bitir">Denemeyi şimdi bitir (son fiyattan)</MudButton>
+                            <MudButton Variant="Variant.Text" OnClick="() => _durdurSecimi = false">Vazgeç</MudButton>
+                        </div>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Error" OnClick="() => _durdurSecimi = true" data-test="durdur">Durdur</MudButton>
+                    }
                 }
             </MudPaper>
         }
@@ -191,7 +209,7 @@ else
     private IReadOnlyList<DemoOturumuYaniti> _oturumlar = [];
     private decimal _baslangicTutari = 100_000m;
     private decimal _paraTutari = 10_000m;
-    private bool _durdurOnayi;
+    private bool _durdurSecimi;
     private bool _retleriGoster;
     private PeriodicTimer? _zamanlayici;
     private Task? _dongu;
@@ -241,8 +259,22 @@ else
 
     private async Task DurdurAsync()
     {
-        _durdurOnayi = false;
+        _durdurSecimi = false;
         await CalistirAsync(id => Api.DemoDurdurAsync(id), "Deneme bitirildi; sonuç saklandı.");
+    }
+
+    private async Task AlimDurdurAsync()
+    {
+        _durdurSecimi = false;
+        await CalistirAsync(id => Api.DemoAlimDurdurAsync(id), "Yeni alım durduruldu; pozisyonlar korunuyor.");
+    }
+
+    private Task AlimAcAsync() => CalistirAsync(id => Api.DemoAlimAcAsync(id), "Yeni alım açıldı.");
+
+    private async Task HepsiniSatAsync()
+    {
+        _durdurSecimi = false;
+        await CalistirAsync(id => Api.DemoHepsiniSatAsync(id), "Pozisyonlar satılıyor; bitince deneme biter.");
     }
 
     public async ValueTask DisposeAsync()

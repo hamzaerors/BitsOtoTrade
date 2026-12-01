@@ -23,7 +23,12 @@ public sealed class DemoServisiTestleri
         public Task<IReadOnlyList<AktifDemo>> AktifDemolarAsync(CancellationToken iptal) =>
             Task.FromResult<IReadOnlyList<AktifDemo>>([new AktifDemo(Durum.HesapId, 1, null)]);
         public Task<long> OturumBaslatAsync(Guid h, decimal t, DateTimeOffset a, DateTimeOffset? b, CancellationToken i) => throw new NotSupportedException();
-        public Task OturumuBitirAsync(Guid h, string n, DateTimeOffset a, RiskAyarlari r, CancellationToken i) => Task.CompletedTask;
+        public List<string> Bitenler { get; } = [];
+        public Task OturumuBitirAsync(Guid h, string n, DateTimeOffset a, RiskAyarlari r, CancellationToken i)
+        {
+            Bitenler.Add(n);
+            return Task.CompletedTask;
+        }
         public Task<IReadOnlyDictionary<Sembol, decimal?>> AlimOranlariAsync(Guid h, CancellationToken i) => Task.FromResult(oranlar);
 
         public Task<bool> GuncelleAsync(Guid hesapId, Func<long, HesapDurumu, IslemKaydi?> islem, CancellationToken iptal)
@@ -41,6 +46,7 @@ public sealed class DemoServisiTestleri
             var k = new HesapDurumu
             {
                 HesapId = d.HesapId, Nakit = d.Nakit, YatirimTutari = d.YatirimTutari, Zirve = d.Zirve, Gun = d.Gun, GunBasiTutari = d.GunBasiTutari,
+                AlimDurduruldu = d.AlimDurduruldu, Kapatiliyor = d.Kapatiliyor,
                 Bekleyenler = [.. d.Bekleyenler.Select(e => new BekleyenEmir { IstemciEmirKimligi = e.IstemciEmirKimligi, Sembol = e.Sembol, Yon = e.Yon,
                     Adet = e.Adet, LimitFiyat = e.LimitFiyat, Stop = e.Stop, Verilis = e.Verilis, GecenMum = e.GecenMum, Neden = e.Neden })],
             };
@@ -98,5 +104,27 @@ public sealed class DemoServisiTestleri
         Assert.Equal(0, await demo.MumKapandiAsync(mum, new AnalizSonucu(MumKabulDurumu.Yeni, [], [], [], Gecikmis: true), default));
         Assert.Equal(0, depo.Okuma);                            // eski fiyatla stop ya da dolum yok (N-03)
         Assert.Equal(1, await demo.MumKapandiAsync(mum, new AnalizSonucu(MumKabulDurumu.Yeni, [], [], [], false), default));
+    }
+
+    [Fact]
+    public async Task Hepsini_sat_tamamlaninca_deneme_biter()
+    {
+        var gun = new DateOnly(2026, 12, 1);
+        var takvim = new SeansTakvimi([], []);
+        var saat = new SanalSaat(IstanbulSaati.Utc(gun, new TimeOnly(11, 0)));
+        var thy = new Sembol("THYAO");
+        var durum = HesapDurumu.Yeni(Guid.NewGuid(), 100_000m);
+        durum.Nakit -= 10_000m;
+        durum.Pozisyonlar[thy] = new Pozisyon { Sembol = thy, Adet = 100, OrtalamaMaliyet = 100m, SonFiyat = 100m, Stop = 90m, IlkStop = 90m };
+        new IslemMotoru().HepsiniSatVeDurdur(durum, saat.SimdiUtc);
+        var depo = new BellekIslemDeposu(durum, new Dictionary<Sembol, decimal?> { [thy] = 0.2m });
+        var demo = new DemoServisi(depo, new SanalAraciKurum(), new YapayPiyasaVerisi(takvim, saat), new BellekMumDeposu(), new BellekUyariDeposu(), takvim);
+        Mum M(int dk) => new(thy, ZamanDilimi.BesDakika, IstanbulSaati.Utc(gun, new TimeOnly(11, dk)), 100m, 100m, 100m, 100m, 1000);
+        var sonuc = new AnalizSonucu(MumKabulDurumu.Yeni, [], [], [], false);
+        await demo.MumKapandiAsync(M(0), sonuc, default);          // satış emri
+        Assert.Empty(depo.Bitenler);
+        await demo.MumKapandiAsync(M(5), sonuc, default);          // dolar, kapatma tamam
+        Assert.Equal(["kullanıcı: hepsi satıldı ve durduruldu"], depo.Bitenler);
+        Assert.Empty(depo.Durum.Pozisyonlar);
     }
 }
