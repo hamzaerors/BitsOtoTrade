@@ -8,7 +8,7 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: aacfb02
+last_verified_commit: 733efc6
 last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
@@ -82,6 +82,9 @@ hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden b
 - Stop, alım limit fiyatından en çok %3 uzakta olacak biçimde sıkıştırılır (R-10, `RiskAyarlari.StopEnCok`).
 - Açık risk tavanı (K-032): açık pozisyonların adet × (maliyet − stop) ve bekleyen alımların adet × (limit − stop) toplamı yatırım
   tutarının %3'ünü aşamaz (`IslemMotoru.AcikRisk`, `RiskAyarlari.AcikRiskTavani`); sığmayan alım küçülür ya da gerekçeyle reddedilir.
+- Durdurma (K-033): "yeni alımı durdur, pozisyonları koru" (`HesapDurumu.AlimDurduruldu`; stop, sat uyarısı ve gün sonu çalışır) ya da
+  "hepsini sat ve durdur" (`Kapatiliyor`; her mumda kalan pozisyon satılır, bitince Demo servisi denemeyi bitirir); "denemeyi bitir" son
+  fiyattan dondurur. R-04 sonrası bilinçli yeniden başlatma alımı ertesi işlem günü açar (K-034).
 - Süre: son kullanıcıda 7 takvim günü, sistem sahibinde sınırsız (`kullanicilar.sistem_sahibi`, kurulumda verilir).
 
 ## Uyarı başarısı (T17, G-19)

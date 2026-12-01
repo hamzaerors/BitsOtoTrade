@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: aacfb02
+last_verified_commit: 733efc6
 last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
@@ -68,8 +68,9 @@ flowchart LR
 - **Özet kartları**: tutar ve başlangıç; gün kârı ve gün başı; koruma çizgisi (%3 kârda kurulur); günlük sınır (%5); toplam sınır
   (%15) ve zirve; nakit ve bugünkü alım sayısı.
 - **Durum**: Çalışıyor / Gün kapandı (neden) / Bot durdu (toplam kayıp sınırı) / Bitti (neden); bitiş tarihi.
-- **İşlemler**: para ekle ve çek (R-15, kâr/zarar sayılmaz); Durdur (onay ister: "Evet, bitir" / "Vazgeç"); toplam kayıp sınırından
-  sonra bilinçli yeniden başlatma (zirve sıfırlanır).
+- **İşlemler**: para ekle ve çek (R-15, kâr/zarar sayılmaz); Durdur üç seçenek sunar (K-033): "yeni alımı durdur, pozisyonları koru"
+  (sonra "Alımı yeniden aç"), "hepsini sat ve durdur" (pozisyonlar satılınca deneme biter), "denemeyi şimdi bitir (son fiyattan)";
+  toplam kayıp sınırından sonra bilinçli yeniden başlatma (zirve sıfırlanır, alım ertesi işlem günü açılır, K-034).
 - **Açık pozisyonlar**: pay, adet, maliyet, son fiyat, stop, kâr/zarar; altında bekleyen emirler (yön, adet, limit/piyasa, neden).
 - **Hisse bazında işlemler** (`Servisler/IslemOzeti.cs`): her pay için alış/satış adedi ve komisyon dahil gerçekleşen kâr/zarar
   (ortalama maliyet yöntemi); açılınca her işlemin saati, fiyatı, komisyonu, nedeni ve tetikleyen uyarı bağlantısı.

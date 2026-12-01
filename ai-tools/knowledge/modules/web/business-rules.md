@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: aacfb02
+last_verified_commit: 733efc6
 last_verified_at: 2026-12-01
 staleness_policy: update-when-source-path-changes
 ---
@@ -21,8 +21,8 @@ staleness_policy: update-when-source-path-changes
 | Demo'da elde ya da emirde olan pay izleme listesinden çıkarılamaz (gerekçeli hata) | Pano | R-10, inceleme bulgusu 1 |
 | Sanal tutar 1.000 ₺ – 100 milyon ₺; çalışan deneme varken yenisi başlatılamaz | Demo | G-09, G-10 |
 | Para çekme nakitten fazla olamaz ve yatırım tutarını 1.000 ₺ altına indiremez | Demo | R-15 |
-| Deneme bitirme onay ister; bitince sonuç saklanır | Demo | G-10 |
-| Bilinçli yeniden başlatma yalnız toplam kayıp sınırından sonra görünür | Demo | R-04 |
+| Durdurma seçimle yapılır: alımı durdur (pozisyon korunur), hepsini sat ve durdur, denemeyi bitir; bitince sonuç saklanır | Demo | G-10, K-033 |
+| Bilinçli yeniden başlatma yalnız toplam kayıp sınırından sonra görünür; alım ertesi işlem günü açılır | Demo | R-04, K-034 |
 | Her alım kararı ve ret gerekçesiyle listelenir | Demo | N-08 |
 | Bildirim kanalları varsayılan kapalı; SMS sağlayıcı seçilene kadar açılamaz | Bildirim ayarları | G-07, Q-012 |
 | Hatalı girişte hangi bilginin yanlış olduğu söylenmez | Giriş | G-17 |
@@ -31,4 +31,3 @@ staleness_policy: update-when-source-path-changes
 
 - Hisse grafiğinde aynı mumdaki birden çok formasyon etiketi üst üste binebilir (okunurluk; iyileştirme önerildi, karar bekliyor).
 - İzleme listesi değişince yeni payın canlı uyarıları sayfa yenilenene kadar gelmez (canlı grup bağlantıda kurulur).
-- Toplam kayıp sınırından sonra yeniden başlatma alımları ertesi gün açar; ekranda bu belirtilmiyor.
