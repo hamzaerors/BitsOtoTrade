@@ -115,6 +115,12 @@ Rapor kullanıcının izlediği paylarla sınırlıdır (`GET /api/v1/rapor/uyar
   tek listede, değer yazılmadan söylenir. Denetlenenler: bağlantı dizesi (Worker'da ve üretimde API'de zorunlu; `bitsoto_sahip` ya da
   `postgres` kullanıcısıyla bağlantı reddedilir), bilinen veri kaynağı, tatil tarihleri `yyyy-MM-dd`, sayısal aralıklar, CORS kökenleri,
   kurulum anahtarının uzunluğu, SMTP portu ve gönderen adresi, VAPID iletişim biçimi.
+- **Sistem alarmı** (`Application/Bildirim/SistemAlarmi.cs`, Worker'da dakikada bir): seansta analiz gecikirse sistem sahiplerine açtıkları
+  kanallardan (e-posta, tarayıcı) "ALARM" gider; gecikme sürerse `Alarm:TekrarDakika` (60) aralığında hatırlatılır, düzelince "Düzeldi".
+  Seans kapanınca alarm sessizce kapanır. Gecikme kuralı ekran bandıyla ortaktır (`Application/Analiz/AnalizGecikmesi.cs`): beklenen an,
+  son mumun kapanışı ile bugünkü sürekli işlem başlangıcının geç olanıdır; 10 dakikayı aşarsa gecikme. Alarm durumu bellektedir
+  (Worker yeniden başlarsa süren gecikme bir kez daha bildirilir). Worker tamamen durursa alarm gidemez; bunu ekrandaki gecikme
+  bandı ve Windows hizmet kurtarma ayarı karşılar.
 - **Worker başlangıcı**: veritabanına ulaşamazsa ya da uygulanmamış migration varsa başlamaz (hizmet yöneticisi yeniden dener); saat
   sapması işlemi durdurmaz, loga uyarı/hata yazılır.
 

@@ -306,6 +306,7 @@ erDiagram
 | `izlenen_paylar` (`sembol`, `sayi`) | `izleme_sayaci` (izleme_listesi ekle/sil/güncelle) | Arka plan servisi: hangi paylar analiz edilecek |
 | `bildirim_abonelikleri` (`sembol`, `kullanici_id`, `sayi`) | `bildirim_aboneligi_sayaci` (izleme_listesi) | Bildirim servisi: uyarıyı kimlere gönderecek |
 | `aktif_demolar` (`hesap_id`, `oturum_id`, `bitis_siniri`) | `aktif_demo_izle` (demo_oturumlari) | Arka plan servisi: hangi Demo hesapları işlenecek |
+| `sistem_sahipleri` (`kullanici_id`) | `sistem_sahibi_izle` (kullanicilar ekle/güncelle) | Sistem alarmı: kime haber verilecek (PRJ-0004 T13). Mevcut sahipler ilk girişlerinde kaydolur (girişte 2FA adımı satırı günceller) |
 
 Ayrıca `uyarilar` ekleme tetikleyicisi `uyari_bildir`, `pg_notify('yeni_uyari', id)` ile API'nin canlı yayınını uyandırır.
 
@@ -326,7 +327,7 @@ Her bağlantı açılışında kapsam oturum ayarı olarak yazılır (`Veri/Kaps
 Roller (`Veri/Kurulum/roller.sql`): `bitsoto_sahip` tabloların sahibi, migration uygular; `bitsoto_uygulama` API, Worker ve testlerin
 bağlandığı kısıtlı kullanıcı. İkisi de süper kullanıcı değil, ikisinde de BYPASSRLS yok. Tablolara varsayılan yetki verilmez; her
 migration kendi tablosuna yetkiyi açıkça verir (en az yetki, `UygulamaYetkileriDaralt`): keşif ve sayaç tabloları (`izlenen_paylar`,
-`bildirim_abonelikleri`, `aktif_demolar`) uygulamaya yalnız okunur, yalnız `SECURITY DEFINER` tetikleyiciler yazar; ayar geçmişleri
+`bildirim_abonelikleri`, `aktif_demolar`, `sistem_sahipleri`) uygulamaya yalnız okunur, yalnız `SECURITY DEFINER` tetikleyiciler yazar; ayar geçmişleri
 (`ayar_gecmisi`, `kullanici_ayar_gecmisi`) yalnız eklenir ve okunur (değiştirilemez, silinemez). Migration geçmişi (`__ef_gecmisi`)
 uygulamaya yalnız okunur: hazırlık denetimi bekleyen migration'ı görür (`SemaSurumuOkuma`); migration'ı yalnız sahip uygular. Tam yedek RLS'yi aşan `postgres` yöneticisiyle
 uygulama dışında alınır (`ops/yedek/`).

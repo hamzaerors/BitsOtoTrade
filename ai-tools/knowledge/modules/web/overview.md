@@ -47,7 +47,7 @@ flowchart LR
 
 ## 2. Pano · `Sayfalar/Pano.razor` (G-06, G-07, N-04)
 
-- **Servis bandı** (`Bilesenler/ServisBandi.razor`): sürekli işlemde son mumdan bu yana 10 dakikadan fazla geçtiyse "analiz gecikmede" uyarısı.
+- **Servis bandı** (`Bilesenler/ServisBandi.razor`): sürekli işlemde beklenen son mumdan (seans başı ya da son mum kapanışı) bu yana 10 dakikadan fazla geçtiyse "analiz gecikmede" uyarısı; sistem alarmıyla aynı kural (`AnalizGecikmesi`).
 - **Yapay veri bandı**: veri kaynağı yapaysa her zaman görünür (kırmızı çizgi 7).
 - **Demo hesabı açma**: hesap yoksa ad ve sanal tutarla (en az 1.000 ₺) Demo hesabı açılır. Gerçek hesap ekrandan açılamaz (2. faz).
 - **İzleme listesi**: pay kodu ve isteğe bağlı alım oranı (%) ile ekleme; listeden çıkarma; pay adına tıklayınca hisse sayfası.
