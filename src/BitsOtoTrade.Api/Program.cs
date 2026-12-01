@@ -118,7 +118,7 @@ if (!string.IsNullOrEmpty(baglanti)) builder.Services.AddHostedService<UyariDinl
 var app = builder.Build();
 app.Logger.LogInformation("BitsOtoTrade API {Surum} başladı ({Ortam})", BitsOtoTrade.Infrastructure.Isletim.UygulamaSurumu.Metin, app.Environment.EnvironmentName);
 if (!app.Services.GetRequiredService<KimlikServisi>().IkiAdimZorunlu)
-    app.Logger.LogWarning("İki adımlı doğrulama KAPALI (yalnız geliştirme, K-035). Üretimde açık olmalıdır.");
+    app.Logger.LogWarning("İki adımlı doğrulama herkes için zorunlu değil (yalnız geliştirme, K-035); kullanıcılar Profil'den açar. Üretimde zorunludur.");
 
 if (vekiller.Length > 0) app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();

@@ -20,7 +20,7 @@ public sealed class GelistirmeTestKullanicisi(IServiceProvider servisler, IConfi
         {
             if (await servisler.GetRequiredService<KimlikDeposu>().GirisIcinAsync(ePosta, iptal) is not null) return;
             await kimlik.KullaniciKurAsync(new KurulumIstegi("Test Kullanıcı", ePosta, girisBilgisi, SistemSahibi: true), iptal);
-            log.LogWarning("Geliştirme test kullanıcısı oluşturuldu: {EPosta} (yalnız geliştirme; iki adımlı doğrulama kapalı)", ePosta);
+            log.LogWarning("Geliştirme test kullanıcısı oluşturuldu: {EPosta} (yalnız geliştirme; 2FA zorunlu değil)", ePosta);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
