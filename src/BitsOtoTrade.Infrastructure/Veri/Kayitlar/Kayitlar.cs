@@ -135,6 +135,20 @@ public sealed class AyarGecmisiKaydi
     public DateTimeOffset Zaman { get; set; }
 }
 
+/// <summary>
+/// Oturum (PRJ-0004 T14): her girişte bir satır; erişim ve yenileme belirteci ile çerez bu kimliği taşır. Çıkışta iptal edilir;
+/// iptal edilmiş oturumun belirteci ya da çerezi kabul edilmez.
+/// </summary>
+public sealed class OturumKaydi
+{
+    public Guid Id { get; set; }
+    public Guid KullaniciId { get; set; }
+    public required string Istemci { get; set; }
+    public DateTimeOffset Olusturma { get; set; }
+    public DateTimeOffset SonYenileme { get; set; }
+    public DateTimeOffset? Iptal { get; set; }
+}
+
 /// <summary>Kullanıcıya ait ayar (ör. uyarı filtresi): hesaptan bağımsız, kullanıcı kapsamında (RLS).</summary>
 public sealed class KullaniciAyarKaydi
 {

@@ -19,6 +19,7 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
     public DbSet<AyarKaydi> Ayarlar => Set<AyarKaydi>();
     public DbSet<AyarGecmisiKaydi> AyarGecmisi => Set<AyarGecmisiKaydi>();
     public DbSet<KullaniciAyarKaydi> KullaniciAyarlari => Set<KullaniciAyarKaydi>();
+    public DbSet<OturumKaydi> Oturumlar => Set<OturumKaydi>();
     public DbSet<KullaniciAyarGecmisiKaydi> KullaniciAyarGecmisi => Set<KullaniciAyarGecmisiKaydi>();
     public DbSet<ServisDurumuKaydi> ServisDurumu => Set<ServisDurumuKaydi>();
     public DbSet<BildirimTercihiKaydi> BildirimTercihleri => Set<BildirimTercihiKaydi>();
@@ -115,6 +116,14 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.Property(x => x.EskiDeger).HasColumnType("jsonb");
             e.Property(x => x.YeniDeger).HasColumnType("jsonb");
             e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<OturumKaydi>(e =>
+        {
+            e.ToTable("oturumlar");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Istemci).HasMaxLength(10);
+            e.HasIndex(x => new { x.KullaniciId, x.Olusturma });
+            e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
         });
         m.Entity<KullaniciAyarKaydi>(e =>
         {

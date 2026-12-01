@@ -20,7 +20,9 @@ public sealed class ApiIstemcisi(HttpClient http)
     public async Task GirisAsync(string ePosta, string parola, string kod, CancellationToken iptal = default) =>
         await Gonder(HttpMethod.Post, "api/v1/oturum/giris", new GirisIstegi(ePosta, parola, kod, "web"), iptal);
 
-    public async Task CikisAsync(CancellationToken iptal = default) => await Gonder(HttpMethod.Post, "api/v1/oturum/cikis", null, iptal);
+    /// <summary>Bu oturumu kapatır; <paramref name="tumu"/> true ise kullanıcının bütün cihazlardaki oturumlarını.</summary>
+    public async Task CikisAsync(bool tumu = false, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, tumu ? "api/v1/oturum/cikis?tumu=true" : "api/v1/oturum/cikis", null, iptal);
 
     public Task<KullaniciYaniti?> BenAsync(CancellationToken iptal = default) => Al<KullaniciYaniti>("api/v1/kullanici/ben", iptal);
 

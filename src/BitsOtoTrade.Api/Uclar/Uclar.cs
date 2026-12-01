@@ -50,7 +50,14 @@ public static class Uclar
 
         // ---- Oturum gerektirenler ----
         var k = v1.MapGroup("").RequireAuthorization();
-        k.MapPost("/oturum/cikis", async (HttpContext h) => { await h.SignOutAsync(CerezSemasi); return Results.NoContent(); });
+        // Çıkış bu oturumu (tumu=true ise kullanıcının bütün oturumlarını) iptal eder: eski çerez, erişim ve yenileme belirteci geçersizleşir.
+        k.MapPost("/oturum/cikis", async (bool? tumu, HttpContext h, OturumDeposu oturumlar, OturumDenetimi denetim, ISaat saat, CancellationToken c) =>
+        {
+            var iptaller = await oturumlar.IptalAsync(h.User.KullaniciId(), tumu == true ? null : h.User.OturumId(), saat.SimdiUtc, c);
+            denetim.Dusur(iptaller);
+            if (h.User.Identity?.AuthenticationType == CerezSemasi) await h.SignOutAsync(CerezSemasi);
+            return Results.NoContent();
+        });
         k.MapGet("/kullanici/ben", async (ClaimsPrincipal p, KimlikDeposu d, CancellationToken c) =>
             await d.KullaniciAsync(p.KullaniciId(), c) is { } u ? Results.Ok(new KullaniciYaniti(u.Id, u.Ad, u.EPosta)) : Results.NotFound());
 
@@ -128,23 +135,28 @@ public static class Uclar
         catch (KimlikHatasi e) { return Results.Json(new HataYaniti(e.Message), statusCode: StatusCodes.Status401Unauthorized); }
     }
 
-    private static async Task<IResult> GirisAsync(GirisIstegi istek, KimlikServisi kimlik, CancellationToken c)
+    private static async Task<IResult> GirisAsync(GirisIstegi istek, KimlikServisi kimlik, OturumDeposu oturumlar, ISaat saat, CancellationToken c)
     {
         var k = await kimlik.DogrulaAsync(istek.EPosta, istek.Parola, istek.Kod, onayGerekli: true, c);
         if (k is null) return Results.Json(new HataYaniti("E-posta, parola ya da kod hatalı."), statusCode: StatusCodes.Status401Unauthorized);
-        var sema = istek.Istemci == "mobil" ? BelirtecSemasi : CerezSemasi;
-        return Results.SignIn(KimlikServisi.Kimlik(k, sema), authenticationScheme: sema);
+        var mobil = istek.Istemci == "mobil";
+        var oturum = await oturumlar.AcAsync(k.Id, mobil ? "mobil" : "web", saat.SimdiUtc, c);
+        var sema = mobil ? BelirtecSemasi : CerezSemasi;
+        return Results.SignIn(KimlikServisi.Kimlik(k, sema, oturum), authenticationScheme: sema);
     }
 
     /// <summary>Mobil yenileme belirteci: geçerliyse ve kullanıcı hâlâ etkinse yeni erişim belirteci verilir.</summary>
-    private static async Task<IResult> YenileAsync(YenilemeIstegi istek, IOptionsMonitor<BearerTokenOptions> secenek, KimlikDeposu d, ISaat saat, CancellationToken c)
+    private static async Task<IResult> YenileAsync(YenilemeIstegi istek, IOptionsMonitor<BearerTokenOptions> secenek, KimlikDeposu d, OturumDeposu oturumlar, ISaat saat, CancellationToken c)
     {
         var bilet = secenek.Get(BelirtecSemasi).RefreshTokenProtector.Unprotect(istek.YenilemeBelirteci);
         if (bilet?.Properties.ExpiresUtc is not { } bitis || bitis < saat.SimdiUtc || bilet.Principal.Identity?.IsAuthenticated != true)
             return Results.Challenge(authenticationSchemes: [BelirtecSemasi]);
         var kullanici = await d.KullaniciAsync(bilet.Principal.KullaniciId(), c);
         if (kullanici is null || !kullanici.TotpOnayli) return Results.Challenge(authenticationSchemes: [BelirtecSemasi]);
-        return Results.SignIn(KimlikServisi.Kimlik(kullanici, BelirtecSemasi), authenticationScheme: BelirtecSemasi);
+        // Çıkışta iptal edilen oturumun yenileme belirteci yeni belirteç alamaz (PRJ-0004 T14).
+        if (bilet.Principal.OturumId() is not { } oturum || !await oturumlar.YenileAsync(kullanici.Id, oturum, saat.SimdiUtc, c))
+            return Results.Challenge(authenticationSchemes: [BelirtecSemasi]);
+        return Results.SignIn(KimlikServisi.Kimlik(kullanici, BelirtecSemasi, oturum), authenticationScheme: BelirtecSemasi);
     }
 
     private static async Task<IResult> HesapAcAsync(HesapIstegi istek, ClaimsPrincipal p, HesapDeposu d, ISaat saat, CancellationToken c)

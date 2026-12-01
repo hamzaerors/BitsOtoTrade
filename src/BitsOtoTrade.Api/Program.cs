@@ -41,6 +41,9 @@ builder.Services.AddSingleton<IslemDeposu>();
 builder.Services.AddSingleton<UyariSonucDeposu>();
 builder.Services.AddSingleton(BitsOtoTrade.Domain.Islem.RiskAyarlari.Varsayilan);
 builder.Services.AddSingleton<BitsOtoTrade.Infrastructure.Isletim.HazirlikDenetimi>();
+builder.Services.AddSingleton<OturumDeposu>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<OturumDenetimi>();
 
 // ---- Güvenlik ----
 // Data Protection anahtarları veritabanı dışında, ayrı klasörde; Windows'ta DPAPI ile korunur (security-rules).
@@ -61,7 +64,8 @@ builder.Services.AddAuthentication(o =>
         o.Cookie.Name = "bitsoto";
         o.Cookie.HttpOnly = true;
         o.Cookie.SameSite = SameSiteMode.Strict;
-        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        // Development dışında çerez yalnız HTTPS ile gönderilir (PRJ-0004 T14); tarayıcılar localhost'u güvenli sayar.
+        o.Cookie.SecurePolicy = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
         o.SlidingExpiration = true;
         // API'de yönlendirme yok: oturum yoksa 401, yetki yoksa 403.
@@ -103,6 +107,7 @@ if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
+app.Use(OturumDenetimi.AraKatman);
 app.UseAuthorization();
 
 app.MapOpenApi("/openapi/{documentName}.json");

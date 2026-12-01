@@ -2,6 +2,8 @@
 @inject ApiIstemcisi Api
 @inject IJSRuntime Js
 @inject ISnackbar Bildirim
+@inject OturumDurumu Oturum
+@inject NavigationManager Yonlendirici
 
 <MudText Typo="Typo.h5" Class="mt-2">Bildirimler</MudText>
 <MudText Typo="Typo.body2" Class="mb-3">Uyarılar her zaman ekranda görünür. Aşağıdaki kanalları isterseniz açabilirsiniz; Demo hesabın alım-satım olayları yalnız ekranda gösterilir.</MudText>
@@ -23,7 +25,28 @@
     </MudPaper>
 }
 
+<MudText Typo="Typo.h5" Class="mt-6">Oturumlar</MudText>
+<MudPaper Class="pa-4 mt-2">
+    <MudText Typo="Typo.body2" Class="mb-2">
+        Çıkış yalnız bu cihazın oturumunu kapatır. Telefonunuzu kaybettiyseniz ya da şüpheli bir giriş varsa bütün cihazlardaki
+        oturumları kapatın; her cihazda yeniden giriş (parola ve doğrulayıcı kodu) gerekir.
+    </MudText>
+    <MudButton Variant="Variant.Outlined" Color="Color.Error" StartIcon="@Icons.Material.Filled.Logout" OnClick="TumCihazlardanCikAsync" data-test="tum-cihazlardan-cik">
+        Tüm cihazlardan çıkış
+    </MudButton>
+</MudPaper>
+
 @code {
+    private async Task TumCihazlardanCikAsync()
+    {
+        try
+        {
+            await Oturum.CikisAsync(tumCihazlar: true);
+            Yonlendirici.NavigateTo("giris");
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
     private const string Kanal_Tarayici = "tarayici", Kanal_EPosta = "eposta";
     private BildirimTercihleriYaniti? _tercihler;
     private IJSObjectReference? _modul;

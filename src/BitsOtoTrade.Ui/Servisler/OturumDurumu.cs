@@ -37,7 +37,7 @@ public sealed class OturumDurumu(ApiIstemcisi api, IJSRuntime? js = null)
         await YukleAsync();
     }
 
-    public async Task CikisAsync()
+    public async Task CikisAsync(bool tumCihazlar = false)
     {
         // Paylaşılan cihazda bu kullanıcının uyarıları çıkıştan sonra bu tarayıcıya gelmesin: sunucudaki abonelik silinir.
         // Tarayıcıdaki abonelik kalır (aynı tarayıcıyı kullanan başka kullanıcının aboneliği de aynı adrese bağlı olabilir).
@@ -53,7 +53,7 @@ public sealed class OturumDurumu(ApiIstemcisi api, IJSRuntime? js = null)
         {
             // Bildirim desteği yoksa ya da silinemezse çıkış yine yapılır.
         }
-        await api.CikisAsync();
+        await api.CikisAsync(tumCihazlar);
         Kullanici = null;
         Hesaplar = [];
         SeciliHesap = null;

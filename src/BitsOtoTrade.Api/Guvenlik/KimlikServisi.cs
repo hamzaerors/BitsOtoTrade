@@ -67,8 +67,8 @@ public sealed class KimlikServisi(
         return Totp.EslesenAdim(anahtar, kod, saat.SimdiUtc) is { } adim && await kimlik.TotpAdiminiKullanAsync(k.Id, adim, iptal) ? k : null;
     }
 
-    public static ClaimsPrincipal Kimlik(KullaniciKaydi k, string sema) => new(new ClaimsIdentity(
-        [new Claim(ClaimTypes.NameIdentifier, k.Id.ToString()), new Claim(ClaimTypes.Name, k.Ad)], sema));
+    public static ClaimsPrincipal Kimlik(KullaniciKaydi k, string sema, Guid oturum) => new(new ClaimsIdentity(
+        [new Claim(ClaimTypes.NameIdentifier, k.Id.ToString()), new Claim(ClaimTypes.Name, k.Ad), new Claim(OturumDenetimi.Iddia, oturum.ToString())], sema));
 
     private static readonly string SahteOzet = new PasswordHasher<KullaniciKaydi>().HashPassword(new KullaniciKaydi { Ad = "", EPosta = "" }, "sahte-parola-zamanlama");
 }
@@ -79,4 +79,6 @@ public static class KimlikUzantilari
 {
     public static Guid KullaniciId(this ClaimsPrincipal p) =>
         Guid.TryParse(p.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : throw new UnauthorizedAccessException();
+
+    public static Guid? OturumId(this ClaimsPrincipal p) => Guid.TryParse(p.FindFirstValue(OturumDenetimi.Iddia), out var id) ? id : null;
 }

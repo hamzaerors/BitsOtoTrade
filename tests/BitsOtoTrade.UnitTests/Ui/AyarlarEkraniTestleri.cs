@@ -71,6 +71,24 @@ public sealed class AyarlarEkraniTestleri
     }
 
     [Fact]
+    public async Task Tum_cihazlardan_cikis_tumu_parametresiyle_istenir()
+    {
+        var api = new SahteApi()
+            .Yanit("GET api/v1/kullanici/ben", HttpStatusCode.OK, new KullaniciYaniti(Guid.NewGuid(), "Hamza", "ben@ornek.invalid"))
+            .Yanit("GET api/v1/hesaplar", HttpStatusCode.OK, Array.Empty<HesapYaniti>())
+            .Yanit("GET api/v1/profil/bildirim", HttpStatusCode.OK, new BildirimTercihleriYaniti(new Dictionary<string, bool>(), null, false))
+            .Yanit("POST api/v1/oturum/cikis", HttpStatusCode.NoContent);
+        await using var b = Baglam(api);
+        b.Services.AddSingleton<OturumDurumu>();
+        await b.Services.GetRequiredService<OturumDurumu>().YukleAsync();
+        var k = b.Render<Profil>();
+        k.WaitForAssertion(() => Assert.NotNull(k.Find("[data-test=tum-cihazlardan-cik]")));
+        k.Find("[data-test=tum-cihazlardan-cik]").Click();
+        k.WaitForAssertion(() => Assert.Contains(api.Istekler, i => i.Method == HttpMethod.Post && i.RequestUri!.PathAndQuery == "/api/v1/oturum/cikis?tumu=true"));
+        Assert.Null(b.Services.GetRequiredService<OturumDurumu>().Kullanici);
+    }
+
+    [Fact]
     public void Canli_uyariya_da_ayni_filtre_uygulanir()
     {
         var f = new UyariFiltresiYaniti(70m, true, ["5dk"], 60m, 75m);
