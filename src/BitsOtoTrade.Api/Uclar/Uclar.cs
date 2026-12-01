@@ -70,6 +70,7 @@ public static class Uclar
         k.MapGet("/uyarilar", UyarilarAsync);
         k.MapGet("/servis", ServisAsync);
         k.MapGet("/rapor/uyari-basarisi", UyariBasarisiAsync);
+        k.MapGet("/rapor/basari-kapisi", BasariKapisiAsync);
 
         // ---- Bildirim tercihleri (G-07): varsayılan kapalı; kullanıcı profilden açar ----
         k.MapGet("/profil/bildirim", async (ClaimsPrincipal p, BildirimDeposu d, IConfiguration ayar, CancellationToken c) =>
@@ -220,6 +221,30 @@ public static class Uclar
             new UyariBasariSatiriYaniti(x.Grup, x.Grup == "dilim" ? Donusum.Dilim(Enum.Parse<ZamanDilimi>(x.Deger)) : x.Deger, x.Adet, x.Hedef, x.Stop,
                 x.SureDoldu, x.Isabet, x.OrtalamaGetiri, x.BeklenenDegerR)).ToList();
         return Results.Ok(new UyariBasariRaporuYaniti(bas, sonuclanan.Count, acik, satirlar, (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
+    }
+
+    /// <summary>K-031: uyarılar izlenen paylardan (son <paramref name="gun"/> gün), düşüş ve ihlal verilen Demo hesabın son denemesinden.</summary>
+    private static async Task<IResult> BasariKapisiAsync(Guid? hesap, int? gun, ClaimsPrincipal p, HesapDeposu h, UyariSonucDeposu d, IslemDeposu islem,
+        Domain.Islem.RiskAyarlari risk, ISaat saat, IConfiguration ayar, CancellationToken c)
+    {
+        var hesaplar = await h.KullanicininHesaplariAsync(p.KullaniciId(), c);
+        if (hesap is { } hid && hesaplar.All(x => x.Id != hid)) return Results.NotFound();
+        var semboller = new HashSet<string>();
+        foreach (var x in hesaplar) foreach (var i in await h.IzlemeListesiAsync(x.Id, c)) semboller.Add(i.Sembol);
+        var (sonuclanan, _) = await d.RaporVerisiAsync(semboller, saat.SimdiUtc.AddDays(-Math.Clamp(gun ?? 90, 1, 365)), c);
+        var gunler = new List<Domain.Islem.GunlukSonuc>();
+        if (hesap is { } secili && await islem.SonDurumAsync(secili, c) is { } son)
+            gunler.AddRange((await islem.GunlukSonuclarAsync(secili, son.Oturum.Id, c))
+                .Select(g => new Domain.Islem.GunlukSonuc(g.Gun, g.GunBasi, g.Son, g.EnYuksek, g.EnDusuk, g.Zirve)));
+        var s = Application.Rapor.BasariKapisi.Hesapla(sonuclanan, gunler, risk);
+        static string Durum(Application.Rapor.KriterDurumu k) => k switch
+        {
+            Application.Rapor.KriterDurumu.Gecti => "gecti",
+            Application.Rapor.KriterDurumu.Kaldi => "kaldi",
+            _ => "veri-yetersiz",
+        };
+        return Results.Ok(new BasariKapisiYaniti(Durum(s.Genel), [.. s.Kriterler.Select(x => new KapiKriteriYaniti(x.Kod, x.Ad, x.Deger, x.Esik, Durum(x.Durum)))],
+            gunler.Count, (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
     }
 
     private static async Task<IResult> ServisAsync(IServisDurumuDeposu d, SeansTakvimi takvim, ISaat saat, CancellationToken c)

@@ -152,9 +152,17 @@ public sealed class RaporEkraniTestleri
             new("hisse", "GARAN", 2, 0, 1, 1, 0m, -0.0025m, -0.25m),
             new("dilim", "5dk", 4, 1, 2, 1, 0.3333m, 0.00375m, 0.125m),
         ], true));
+        api.Yanit("GET api/v1/rapor/basari-kapisi", HttpStatusCode.OK, new BasariKapisiYaniti("veri-yetersiz",
+        [
+            new("uyari-sayisi", "Sonuçlanmış 5 dk uyarı", "4", "≥ 200", "veri-yetersiz"),
+            new("dusus", "Son 20 işlem günü en büyük düşüş", "%1,2", "< %8", "gecti"),
+        ], 3, true));
         b.Services.AddSingleton(api.Istemci());
+        b.Services.AddSingleton<OturumDurumu>();
         var k = b.Render<Rapor>();
         k.WaitForAssertion(() => Assert.Equal(3, k.FindAll("[data-test=rapor-satir]").Count)); // genel + 2 hisse
+        Assert.Equal(2, k.FindAll("[data-test=kapi-kriter]").Count);
+        Assert.Contains("Veri yetersiz", k.Find("[data-test=kapi-genel]").TextContent);
         Assert.Contains("4 sonuçlanmış, 2 açık", k.Find("[data-test=rapor-ozet]").TextContent);
         Assert.NotNull(k.Find("[data-test=yapay-etiketi]"));
         var satirlar = k.FindAll("[data-test=rapor-satir]");

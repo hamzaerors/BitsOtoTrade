@@ -109,7 +109,8 @@ public sealed class UyariSonucDeposu(VeriTabaniFabrikasi fabrika) : IUyariSonucD
         var k = await db.Uyarilar.AsNoTracking().Where(u => semboller.Contains(u.Sembol) && u.MumBaslangici >= sonra).ToListAsync(iptal);
         var sonuclanan = k.Where(u => u.SonucTur != null).Select(u => new SonuclanmisUyari(u.Sembol, (ZamanDilimi)u.Dilim, (Yon)u.Yon, u.Puan,
             JsonSerializer.Deserialize<List<string>>(u.Tetikler) ?? [],
-            new UyariSonucu((UyariSonucTuru)u.SonucTur!.Value, u.SonucZamani!.Value, u.SonucGetiri ?? 0, u.SonucR ?? 0))).ToList();
+            new UyariSonucu((UyariSonucTuru)u.SonucTur!.Value, u.SonucZamani!.Value, u.SonucGetiri ?? 0, u.SonucR ?? 0),
+            u.Giris > 0 ? Math.Abs(u.Giris - u.Stop) / u.Giris : 0)).ToList();
         return (sonuclanan, k.Count(u => u.SonucTur == null));
     }
 }

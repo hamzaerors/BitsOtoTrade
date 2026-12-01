@@ -124,3 +124,10 @@ public sealed record UyariBasariSatiriYaniti(string Grup, string Deger, int Adet
     decimal OrtalamaGetiri, decimal BeklenenDegerR);
 
 public sealed record UyariBasariRaporuYaniti(DateTimeOffset Baslangic, int Sonuclanan, int Acik, IReadOnlyList<UyariBasariSatiriYaniti> Satirlar, bool YapayVeri);
+
+// ---- 1. faz başarı kapısı (K-031) ----
+
+/// <summary>Durum: "gecti", "kaldi", "veri-yetersiz".</summary>
+public sealed record KapiKriteriYaniti(string Kod, string Ad, string Deger, string Esik, string Durum);
+
+public sealed record BasariKapisiYaniti(string Genel, IReadOnlyList<KapiKriteriYaniti> Kriterler, int DemoGunSayisi, bool YapayVeri);

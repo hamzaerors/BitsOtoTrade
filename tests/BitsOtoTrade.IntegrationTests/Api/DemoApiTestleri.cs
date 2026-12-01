@@ -126,6 +126,21 @@ public sealed class DemoApiTestleri(VeriTabaniOrtami ortam) : IDisposable
     }
 
     [VeriTabaniFact]
+    public async Task Basari_kapisi_dort_olcutu_doner_baskasinin_hesabi_404()
+    {
+        using var web = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        var hesap = await HesapAsync(web);
+        var api = new ApiIstemcisi(web);
+        await api.DemoBaslatAsync(hesap.Id, 50_000m);
+        var kapi = (await api.BasariKapisiAsync(hesap.Id))!;
+        Assert.Equal(["uyari-sayisi", "beklenen-deger", "dusus", "ihlal"], kapi.Kriterler.Select(k => k.Kod));
+        Assert.Equal("veri-yetersiz", kapi.Genel);                  // yeni deneme: veri yok
+        Assert.True(kapi.YapayVeri);
+        using var yabanci = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await yabanci.GetAsync($"/api/v1/rapor/basari-kapisi?hesap={hesap.Id}")).StatusCode);
+    }
+
+    [VeriTabaniFact]
     public async Task Baskasinin_hesabinda_demo_uclari_404()
     {
         using var sahip = await _api.WebIstemcisiAsync(await _api.KullaniciKurAsync());

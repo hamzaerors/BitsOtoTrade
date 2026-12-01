@@ -75,7 +75,8 @@ public static class UyariSonuclandirici
 }
 
 /// <summary>Raporlanacak bir uyarı ve sonucu.</summary>
-public sealed record SonuclanmisUyari(string Sembol, ZamanDilimi Dilim, Yon Yon, decimal Puan, IReadOnlyList<string> Tetikler, UyariSonucu Sonuc);
+/// <param name="RiskOrani">|giriş − stop| ÷ giriş; maliyetin R'ye çevrilmesi için (0 ise bilinmiyor).</param>
+public sealed record SonuclanmisUyari(string Sembol, ZamanDilimi Dilim, Yon Yon, decimal Puan, IReadOnlyList<string> Tetikler, UyariSonucu Sonuc, decimal RiskOrani = 0);
 
 /// <summary>Bir grubun ölçüleri: isabet = hedef / (hedef + stop); beklenen değer = ortalama R; ortalama getiri yüzde.</summary>
 public sealed record UyariBasariSatiri(string Grup, string Deger, int Adet, int Hedef, int Stop, int SureDoldu, decimal? Isabet, decimal OrtalamaGetiri, decimal BeklenenDegerR);

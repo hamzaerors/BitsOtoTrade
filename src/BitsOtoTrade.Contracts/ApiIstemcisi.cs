@@ -70,6 +70,9 @@ public sealed class ApiIstemcisi(HttpClient http)
 
     public Task<ServisDurumuYaniti?> ServisAsync(CancellationToken iptal = default) => Al<ServisDurumuYaniti>("api/v1/servis", iptal);
 
+    public Task<BasariKapisiYaniti?> BasariKapisiAsync(Guid? hesap, CancellationToken iptal = default) =>
+        Al<BasariKapisiYaniti>($"api/v1/rapor/basari-kapisi{(hesap is { } h ? $"?hesap={h}" : "")}", iptal);
+
     public Task<UyariBasariRaporuYaniti?> UyariBasarisiAsync(int gun = 30, CancellationToken iptal = default) =>
         Al<UyariBasariRaporuYaniti>($"api/v1/rapor/uyari-basarisi?gun={gun}", iptal);
 
