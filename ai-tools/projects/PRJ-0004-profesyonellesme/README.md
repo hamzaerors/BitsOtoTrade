@@ -3,7 +3,7 @@
 ## Proje Hafızası
 - ID: `PRJ-0004` | Ana Task: `DEV-0002` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `development`
 - Created / Updated: `2026-12-01` / `2026-12-01`. Owner: `project-planner`
-- İlerleme: `Tasks: 20/21`
+- İlerleme: `Tasks: 21/21`
 - 2026-12-01: Plan yazıldı. Kaynak: ikinci kod incelemesi ve `ai-tools/.temp/analysis/profesyonellik-onerileri.md` (analiz dokümanı incelemesi).
 - 2026-12-01 (kullanıcı): "Önerileri uygula." Kararlar K-031–K-034 (aşağıda). Sektör sınırı ve BIST 100 rejim filtresi seçilmedi.
 - 2026-12-01 (kullanıcı, PRJ-0004 sürerken): Bu iş bitince (1) mobil ve web tarafının paralel ilerleyip ilerlemediği gösterilecek; (2) veri sağlayıcı olarak aracı kurum Matriks MQTT market dokümanına (analistdocs.matriksdata.com/mqtt/market) göre ayarlanacak, ileride farklı aracı kurumlar eklenebilecek, mobil ve web altyapısı buna göre kurulacak; API anahtarları sonra verilecek. Ayrı proje (PRJ-0005) olarak planlanacak.
@@ -63,7 +63,7 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 | T18 | Kurtarma rehberi: RPO/RTO hedefleri, WAL arşivleme, aylık geri yükleme tatbikatı | - | Rehber; WAL ayarı bu ortamda denenir | Düşük | [x] | [ ] | [x] | [x] |
 | T19 | Analiz dokümanı düzeltmeleri D1–D7 ve K-031–K-034 | - | Doküman güncel; strateji dosyalarında kararlar | Düşük | [x] | [ ] | [x] | [x] |
 | T20 | API sözleşme testi (v1 JSON alan adları sabit) | - | Sözleşme değişince test kırılır | Düşük | [x] | [ ] | [x] | [x] |
-| T21 | Kapanış: inceleme, makbuz, pano | T01–T20 | Testler geçer; makbuz | Düşük | [ ] | [ ] | [ ] | [ ] |
+| T21 | Kapanış: inceleme, makbuz, pano | T01–T20 | Testler geçer; makbuz | Düşük | [x] | [ ] | [x] | [x] |
 
 ## Doğrulama Kapısı
 - Her task: `dotnet build` uyarısız, `dotnet test` geçer, validator ve kb-audit temiz, pre-commit geçer.
@@ -93,3 +93,4 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 - 2026-12-01: T18 tamam: Kurtarma rehberi (ops/yedek/KURTARMA.md): RPO 5 dk (WAL arşivi) / 24 saat (yalnız gece yedeği), RTO hedefi 1 saat, yedeklenecekler (veritabanı, Data Protection anahtarları, sırlar), 4 senaryo. Betikler: wal-arsivi-ac.ps1, temel-yedek-al.ps1 (doğrulama + saklama + eski WAL temizliği), kurtarma-tatbikati.ps1 (geçici sunucuda PITR, sayım + RLS + hedef sonrası kayıt yok denetimi, süre), görev kaydına haftalık temel yedek. Ayrı bir kümede uçtan uca tatbikat: hedef ana dönüşte 5/8 uyarı (2,1 sn), arşiv sonuna 8/8 (2,7 sn), canlı küme ve arşiv etkilenmedi. Açık bulgu: başka makinede DPAPI anahtarları çözülmez, 2FA yeniden kurma aracı yok (karar/ayrı iş). Windows görev kaydı burada çalıştırılamadı (yalnız sözdizimi denetlendi). Kullanıcıda doğrulama bekliyor.
 - 2026-12-01: T20 tamam: API sözleşme testi: (1) OpenAPI özetinin (uç, yöntem, parametre, gövde, yanıt kodu ve türü; şema alanları, türleri, zorunluluk) repodaki anlık görüntüyle (Sozlesme/api-v1.sozlesme.txt) aynı olması, fark eklenen/çıkan satırlarla gösterilir, bilinçli değişiklik BITSOTO_SOZLESME_GUNCELLE=1; (2) ApiIstemcisi'nin her metodunun gönderdiği yöntem+yolun sunucuda tanımlı olması (yansımayla çağrılır). Bütün uçlara yanıt türü ve hata kodları bildirildi (.Produces). Mutasyonla doğrulandı (yanlış istemci yolu, şema alan adı). Birim 363, entegrasyon 101 geçti. Kullanıcıda doğrulama bekliyor.
 - 2026-12-01: T19 tamam: Analiz dokümanı (Claude Docs, rev 173) güncellendi: D1 atıfları zaten düzeltilmişti (G-14, G-15, R-08); D2 mimari ve kütüphane satırları Blazor WebAssembly PWA + MAUI Blazor Hybrid (K-025/K-026), kapsam dışı satırı zaten günceldi; D3 R-05 gün içi kâr zirvesinin 1 puan altı (örnekli); D4 R-06 günde bir kez; D5 acil durdurma kullanıcı seçimi (K-033); D6 R-04 alım ertesi işlem günü (K-034); D7 N-03 kesintide kaçan mum analiz edilir, işlem yapılmaz. R-12'ye açık risk tavanı (K-032); kararlar tablosuna K-030–K-034 satırları. Kararlar strateji dosyasında (07-open-questions.md) zaten kayıtlı. Kullanıcıda doğrulama bekliyor.
+- 2026-12-01: T21 tamam: Kapanış: Release 0 uyarı, birim 363 + entegrasyon 101 geçti, CI yeşil, denetimler temiz; makbuz-T21.md. main'e birleştirme yapılmadı (onay bekler). Kullanıcıda doğrulama bekliyor.
