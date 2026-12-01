@@ -93,6 +93,20 @@ builder.Services.AddRateLimiter(o =>
         _ => new FixedWindowRateLimiterOptions { PermitLimit = ayar.GetValue("Guvenlik:GirisSiniri", 5), Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 });
 
+// Ters vekil (nginx) arkasında gerçek istemci IP'si ve şeması (PRJ-0004 T17): yalnız güvenilen vekil ağlarından gelen
+// X-Forwarded-* başlıkları kabul edilir; en sağdaki girdi alınır (istemcinin eklediği sahte değer kullanılmaz). Yoksa
+// giriş hız sınırı herkes için tek IP'ye (vekile) düşer.
+var vekiller = ayar.GetSection("Guvenlik:GuvenilenVekiller").Get<string[]>() ?? [];
+if (vekiller.Length > 0)
+    builder.Services.Configure<Microsoft.AspNetCore.Builder.ForwardedHeadersOptions>(o =>
+    {
+        o.ForwardedHeaders = Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedFor | Microsoft.AspNetCore.HttpOverrides.ForwardedHeaders.XForwardedProto;
+        o.ForwardLimit = 1;
+        o.KnownIPNetworks.Clear();
+        o.KnownProxies.Clear();
+        foreach (var v in vekiller) o.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(v.Contains('/') ? v : v + (v.Contains(':') ? "/128" : "/32")));
+    });
+
 var izinliKaynaklar = ayar.GetSection("Guvenlik:IzinliKaynaklar").Get<string[]>() ?? [];
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(izinliKaynaklar).AllowAnyHeader().AllowAnyMethod().AllowCredentials()));
 
@@ -103,6 +117,7 @@ if (!string.IsNullOrEmpty(baglanti)) builder.Services.AddHostedService<UyariDinl
 var app = builder.Build();
 app.Logger.LogInformation("BitsOtoTrade API {Surum} başladı ({Ortam})", BitsOtoTrade.Infrastructure.Isletim.UygulamaSurumu.Metin, app.Environment.EnvironmentName);
 
+if (vekiller.Length > 0) app.UseForwardedHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseCors();
 app.UseRateLimiter();

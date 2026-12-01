@@ -84,3 +84,16 @@ jobs:
           name: test-sonuclari
           path: sonuclar
           retention-days: 14
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compose dosyası geçerli mi (örnek ortamla)
+        run: docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env.ornek config --quiet
+      - name: İmajlar derlenir (göndermeden)
+        run: |
+          for hedef in goc api worker web; do
+            docker build -f ops/docker/Dockerfile --target "$hedef" --build-arg KAYNAK_SURUMU="${GITHUB_SHA::7}" -t "bitsoto-$hedef:ci" .
+          done

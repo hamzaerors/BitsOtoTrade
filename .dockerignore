@@ -1,0 +1,10 @@
+**/bin
+**/obj
+**/TestResults
+.git
+.github
+.vs
+.env
+**/*.user
+ai-tools/.temp
+ops/docker/.env

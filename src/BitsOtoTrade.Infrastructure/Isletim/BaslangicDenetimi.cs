@@ -50,6 +50,9 @@ public static class BaslangicDenetimi
             Aralik(ayar, "Guvenlik:GirisSiniri", 1, 1000, h);
             if (ayar["Kurulum:Anahtar"] is { Length: > 0 and < 16 })
                 h.Add("Kurulum:Anahtar en az 16 karakter olmalı (rastgele üretin; işiniz bitince silin).");
+            foreach (var v in ayar.GetSection("Guvenlik:GuvenilenVekiller").Get<string[]>() ?? [])
+                if (!System.Net.IPNetwork.TryParse(v.Contains('/') ? v : v + (v.Contains(':') ? "/128" : "/32"), out _))
+                    h.Add($"Guvenlik:GuvenilenVekiller '{v}' geçerli bir IP ya da ağ değil (ör. 172.30.70.0/24).");
             foreach (var k in ayar.GetSection("Guvenlik:IzinliKaynaklar").Get<string[]>() ?? [])
                 if (!Uri.TryCreate(k, UriKind.Absolute, out var u) || u.Scheme is not ("http" or "https") || u.AbsolutePath != "/")
                     h.Add($"Guvenlik:IzinliKaynaklar '{k}' geçerli bir köken değil (ör. https://ornek.com, yol olmadan).");

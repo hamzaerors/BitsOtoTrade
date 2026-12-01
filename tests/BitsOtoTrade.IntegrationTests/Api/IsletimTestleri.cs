@@ -41,6 +41,7 @@ public sealed class BaslangicDenetimiTestleri
     [InlineData("Guvenlik:GirisSiniri", "beş", "Guvenlik:GirisSiniri")]
     [InlineData("Kurulum:Anahtar", "kisa", "en az 16 karakter")]
     [InlineData("Guvenlik:IzinliKaynaklar:0", "localhost:5090/panel", "geçerli bir köken değil")]
+    [InlineData("Guvenlik:GuvenilenVekiller:0", "nginx", "geçerli bir IP ya da ağ değil")]
     public void Hatali_api_ayari_tek_tek_soylenir(string anahtar, string deger, string beklenen)
     {
         var ayar = anahtar.StartsWith("ConnectionStrings", StringComparison.Ordinal)

@@ -59,6 +59,24 @@ dotnet run --project src\BitsOtoTrade.Api
 doğrulayıcı uygulamasına (Google Authenticator vb.) eklenir ve ilk kodla `POST /api/v1/kurulum/totp-onay` yapılır.
 Sonra kurulum anahtarını user-secrets'tan silin. API belgesi: `/openapi/v1.json`.
 
+## Docker ile çalıştırma (alternatif)
+
+Tek makinede PostgreSQL, migration, API, Worker ve panel (`ops/docker/`). Docker Desktop yeterli; .NET SDK gerekmez.
+
+```powershell
+Copy-Item ops\docker\.env.ornek ops\docker\.env     # parolaları ve ilk kurulum anahtarını doldurun (.env repoya girmez)
+$env:KAYNAK_SURUMU = git rev-parse --short HEAD       # sürümde commit görünsün (isteğe bağlı)
+docker compose -f ops\docker\compose.yaml --env-file ops\docker\.env up -d --build
+```
+
+- Panel: `http://localhost:8080` (yalnız bu bilgisayardan; başka cihaz için HTTPS sunan bir ters vekil gerekir, çünkü çerez
+  Development dışında yalnız HTTPS ile gider). Sağlık: `http://localhost:8080/api/v1/saglik/hazir`.
+- İlk kullanıcı: `KURULUM_ANAHTARI` doluyken `POST /api/v1/kurulum/kullanici` (README "Servisleri çalıştırma"); sonra anahtarı
+  boşaltıp `docker compose ... up -d` ile yeniden başlatın.
+- Veritabanı dışarı açılmaz; veri `bitsoto_vt-veri` biriminde. Yedek: `docker compose ... exec veritabani pg_dump -U postgres bitsoto`.
+- Kapatma: `docker compose ... down` (veri kalır); `down -v` veriyi de siler.
+- TLS denetleyen kurumsal ağda derleme: `docker build --secret id=ek_ca,src=kurum-ca.crt ...` (Dockerfile'daki not).
+
 ## Bildirimler (isteğe bağlı)
 
 Uyarılar her zaman ekranda görünür. Tarayıcı bildirimi ve e-posta profil sayfasından açılır; önce sunucu tarafını ayarlayın:

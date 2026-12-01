@@ -1,0 +1,87 @@
+# BitsOtoTrade tek makinede (PRJ-0004 T17): PostgreSQL, migration, API, Worker, panel (nginx).
+#   cp ops/docker/.env.ornek ops/docker/.env     # parolaları doldurun; .env repoya girmez
+#   docker compose -f ops/docker/compose.yaml --env-file ops/docker/.env up -d --build
+#   Panel: http://localhost:8080 (başka cihazdan erişim HTTPS ister: çerez Development dışında yalnız HTTPS'te gider)
+# Veri yapay (Veri:Kaynak=yapay); Demo sanal parayla çalışır, gerçek emir gönderilmez.
+name: bitsoto
+
+services:
+  veritabani:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_YONETICI_PAROLASI:?ops/docker/.env içinde POSTGRES_YONETICI_PAROLASI gerekli}
+      BITSOTO_SAHIP_PAROLASI: ${BITSOTO_SAHIP_PAROLASI:?BITSOTO_SAHIP_PAROLASI gerekli}
+      BITSOTO_UYGULAMA_PAROLASI: ${BITSOTO_UYGULAMA_PAROLASI:?BITSOTO_UYGULAMA_PAROLASI gerekli}
+      TZ: Europe/Istanbul
+    volumes:
+      - vt-veri:/var/lib/postgresql/data
+      - ./vt-baslat.sh:/docker-entrypoint-initdb.d/10-bitsoto.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bitsoto"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    # Dışarı açılmaz; yedek için: docker compose exec veritabani pg_dump ...
+
+  goc:
+    build: { context: ../.., dockerfile: ops/docker/Dockerfile, target: goc, args: { KAYNAK_SURUMU: "${KAYNAK_SURUMU:-}" } }
+    image: bitsoto-goc:yerel
+    environment:
+      GOC_BAGLANTISI: Host=veritabani;Database=bitsoto;Username=bitsoto_sahip;Password=${BITSOTO_SAHIP_PAROLASI};GSS Encryption Mode=Disable
+    depends_on:
+      veritabani: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: { context: ../.., dockerfile: ops/docker/Dockerfile, target: api, args: { KAYNAK_SURUMU: "${KAYNAK_SURUMU:-}" } }
+    image: bitsoto-api:yerel
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__BitsOto: Host=veritabani;Database=bitsoto;Username=bitsoto_uygulama;Password=${BITSOTO_UYGULAMA_PAROLASI};GSS Encryption Mode=Disable
+      Kurulum__Anahtar: ${KURULUM_ANAHTARI:-}
+      # nginx bu ağdan gelir: gerçek istemci IP'si X-Forwarded-For'dan alınır (giriş hız sınırı istemci başına).
+      Guvenlik__GuvenilenVekiller__0: 172.30.70.0/24
+      Bildirim__VapidAcik: ${VAPID_ACIK:-}
+      TZ: Europe/Istanbul
+    volumes:
+      - api-anahtarlar:/veri/anahtarlar
+      - loglar:/veri/loglar
+    depends_on:
+      goc: { condition: service_completed_successfully }
+
+  worker:
+    build: { context: ../.., dockerfile: ops/docker/Dockerfile, target: worker, args: { KAYNAK_SURUMU: "${KAYNAK_SURUMU:-}" } }
+    image: bitsoto-worker:yerel
+    restart: unless-stopped
+    environment:
+      ConnectionStrings__BitsOto: Host=veritabani;Database=bitsoto;Username=bitsoto_uygulama;Password=${BITSOTO_UYGULAMA_PAROLASI};GSS Encryption Mode=Disable
+      Bildirim__VapidOzel: ${VAPID_OZEL:-}
+      Smtp__Sunucu: ${SMTP_SUNUCU:-}
+      Smtp__Kullanici: ${SMTP_KULLANICI:-}
+      Smtp__Parola: ${SMTP_PAROLASI:-}
+      Smtp__Gonderen: ${SMTP_GONDEREN:-bitsoto@localhost}
+      TZ: Europe/Istanbul
+    volumes:
+      - loglar:/veri/loglar
+    depends_on:
+      goc: { condition: service_completed_successfully }
+
+  web:
+    build: { context: ../.., dockerfile: ops/docker/Dockerfile, target: web, args: { KAYNAK_SURUMU: "${KAYNAK_SURUMU:-}" } }
+    image: bitsoto-web:yerel
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${PANEL_PORTU:-8080}:8080"
+    depends_on: [api]
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.70.0/24
+
+volumes:
+  vt-veri:
+  api-anahtarlar:
+  loglar:
