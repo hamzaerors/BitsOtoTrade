@@ -1,0 +1,199 @@
+erDiagram
+    kullanicilar ||--o{ hesaplar : "sahibi"
+    kullanicilar ||--o{ bildirim_tercihleri : "kanal tercihi"
+    kullanicilar ||--o{ tarayici_abonelikleri : "push aboneliği"
+    kullanicilar ||--o{ bildirim_kuyrugu : "alıcı"
+    uyarilar ||--o{ bildirim_kuyrugu : "gönderilen uyarı"
+    hesaplar ||--o{ izleme_listesi : "izlenen paylar"
+    hesaplar ||--o{ ayarlar : "ayar"
+    hesaplar ||--o{ ayar_gecmisi : "ayar değişikliği"
+    hesaplar ||--o{ demo_oturumlari : "Demo denemesi"
+    hesaplar ||--o| islem_durumlari : "anlık durum"
+    demo_oturumlari ||--o{ islemler : "gerçekleşme"
+    demo_oturumlari ||--o{ risk_olaylari : "karar ve olay"
+    demo_oturumlari ||--o{ para_hareketleri : "ekleme/çekme"
+    demo_oturumlari ||--o| islem_durumlari : "son durum"
+    uyarilar |o..o{ islemler : "tetikleyen uyarı (FK yok)"
+    izleme_listesi }o..|| izlenen_paylar : "tetikleyici sayar"
+    izleme_listesi }o..|| bildirim_abonelikleri : "tetikleyici sayar"
+    demo_oturumlari }o..o| aktif_demolar : "tetikleyici (çalışan)"
+
+    kullanicilar {
+        uuid id PK
+        varchar ad
+        varchar e_posta UK
+        text parola_ozeti "PBKDF2 özeti"
+        text totp_sifreli "Data Protection ile şifreli"
+        bool totp_onayli
+        bigint son_totp_adimi "kod tekrarı engeli"
+        bool sistem_sahibi "Demo süre sınırı yok"
+        timestamptz olusturma
+    }
+    hesaplar {
+        uuid id PK
+        uuid kullanici_id FK
+        varchar ad
+        smallint tur "1 Demo, 2 Gerçek"
+        numeric yatirim_tutari
+        timestamptz olusturma
+    }
+    izleme_listesi {
+        uuid hesap_id PK,FK
+        varchar sembol PK
+        numeric alim_orani "R-02, 0-1"
+        timestamptz eklenme
+    }
+    ayarlar {
+        uuid hesap_id PK,FK
+        varchar anahtar PK
+        jsonb deger
+        timestamptz guncelleme
+    }
+    ayar_gecmisi {
+        bigint id PK
+        uuid hesap_id FK
+        varchar anahtar
+        jsonb eski_deger
+        jsonb yeni_deger
+        timestamptz zaman
+    }
+    demo_oturumlari {
+        bigint id PK
+        uuid hesap_id FK "çalışan en çok 1"
+        numeric baslangic_tutari
+        timestamptz baslangic
+        timestamptz bitis_siniri "7 gün; sahipte boş"
+        timestamptz bitis "boş = çalışıyor"
+        varchar bitis_nedeni
+        numeric sonuc_tutari
+    }
+    islem_durumlari {
+        uuid hesap_id PK,FK
+        bigint oturum_id FK
+        jsonb durum "nakit, pozisyonlar, emirler, gün başı, zirve, koruma"
+        timestamptz guncelleme
+    }
+    islemler {
+        bigint id PK
+        uuid hesap_id FK
+        bigint oturum_id FK
+        uuid emir_kimligi
+        varchar sembol
+        smallint yon "0 Al, 1 Sat"
+        bigint adet
+        numeric fiyat
+        numeric komisyon
+        timestamptz zaman
+        varchar neden
+        bigint uyari_id
+    }
+    risk_olaylari {
+        bigint id PK
+        uuid hesap_id FK
+        bigint oturum_id FK
+        timestamptz zaman
+        smallint tur
+        varchar sembol
+        varchar aciklama
+    }
+    para_hareketleri {
+        bigint id PK
+        uuid hesap_id FK
+        bigint oturum_id FK
+        numeric tutar "+ ekleme, - çekme"
+        timestamptz zaman
+    }
+    bildirim_tercihleri {
+        uuid kullanici_id PK,FK
+        varchar kanal PK
+        bool acik
+    }
+    tarayici_abonelikleri {
+        bigint id PK
+        uuid kullanici_id FK
+        varchar adres UK
+        varchar p256dh
+        varchar auth
+        timestamptz olusturma
+    }
+    bildirim_kuyrugu {
+        bigint id PK
+        uuid kullanici_id FK
+        bigint uyari_id FK
+        varchar kanal
+        smallint durum "0 bekliyor, 1 gönderildi, 2 başarısız, 3 atlandı"
+        int deneme
+        varchar son_hata
+        timestamptz olusturma
+        timestamptz guncelleme
+    }
+    mumlar {
+        varchar sembol PK
+        smallint dilim PK "0 5dk, 1 1s, 2 1g"
+        timestamptz baslangic PK "ay bazında bölüm"
+        numeric acilis
+        numeric en_yuksek
+        numeric en_dusuk
+        numeric kapanis
+        bigint hacim
+        bool duzeltilmis
+    }
+    paylar {
+        varchar sembol PK
+        smallint pazar
+        int tedbirler "bayrak"
+        timestamptz guncelleme
+    }
+    formasyon_tespitleri {
+        bigint id PK
+        varchar sembol
+        smallint dilim
+        smallint tur
+        timestamptz tamamlanma
+        numeric guven
+        jsonb noktalar
+        numeric hedef
+        numeric gecersizlik
+        numeric kirilan_seviye
+    }
+    uyarilar {
+        bigint id PK
+        varchar sembol
+        smallint dilim
+        smallint yon
+        timestamptz mum_baslangici
+        timestamptz gecerlilik_bitisi
+        numeric puan
+        smallint guc
+        jsonb bilesenler
+        jsonb tetikler
+        numeric giris
+        numeric stop
+        numeric ilk_hedef
+        bool gecikmis
+        timestamptz olusturma
+        smallint sonuc_tur "G-19: 1 hedef, 2 stop, 3 süre"
+        timestamptz sonuc_zamani
+        numeric sonuc_getiri
+        numeric sonuc_r
+    }
+    servis_durumu {
+        varchar ad PK
+        timestamptz son_mum
+        timestamptz son_calisma
+        varchar durum
+    }
+    izlenen_paylar {
+        varchar sembol PK
+        int sayi
+    }
+    bildirim_abonelikleri {
+        varchar sembol PK
+        uuid kullanici_id PK
+        int sayi
+    }
+    aktif_demolar {
+        uuid hesap_id PK
+        bigint oturum_id
+        timestamptz bitis_siniri
+    }

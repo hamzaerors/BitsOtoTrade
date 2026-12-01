@@ -1,0 +1,97 @@
+---
+module: web
+source_paths:
+  - src/BitsOtoTrade.Ui/**
+  - src/BitsOtoTrade.Web/**
+  - src/BitsOtoTrade.Contracts/**
+owner: frontend-specialist
+last_verified_commit: 23abae9
+last_verified_at: 2026-12-01
+staleness_policy: update-when-source-path-changes
+---
+
+# Ekranlar (web)
+
+Ekranlar Blazor WebAssembly ile yazıldı ve telefona kurulabilir web uygulaması (PWA) olarak çalışır (`src/BitsOtoTrade.Web`).
+Sayfa ve bileşenler ortak `src/BitsOtoTrade.Ui` kütüphanesindedir; ileride mobil uygulama (MAUI Blazor Hybrid) aynı bileşenleri
+kullanır (K-025, K-026). Ekranlar veriyi yalnız API'den alır (`src/BitsOtoTrade.Contracts/ApiIstemcisi.cs`); veritabanına ya da
+motora doğrudan erişmez. Bileşen kütüphanesi MudBlazor, grafik TradingView Lightweight Charts (atıf zorunlu, `Bilesenler/Atif.razor`).
+Ekran metinleri Türkçe; sayılar Türkçe biçimde, saatler İstanbul saatiyle (`Servisler/Bicim.cs`).
+
+## Ekran haritası
+
+```mermaid
+flowchart LR
+    G[Giriş /giris] -->|e-posta + parola + 2FA| P[Pano /]
+    P -->|pay adı| H[Hisse /hisse/SEMBOL]
+    P -->|menü| D[Demo /demo]
+    P -->|menü| R[Uyarı başarısı /rapor]
+    P -->|menü| B[Bildirim ayarları /profil]
+    D -->|pay adı, tetikleyen uyarı| H
+```
+
+## Üst menü (her ekranda) · `AnaYerlesim.razor`
+
+- Sol üstte BitsOtoTrade yazısı panoya döner.
+- Sağda Uyarı başarısı, Demo, Bildirim ayarları düğmeleri; birden çok hesap varsa hesap seçimi; kullanıcı adı; çıkış.
+- Oturum yoksa her adres giriş ekranını gösterir.
+
+## 1. Giriş · `Sayfalar/Giris.razor` (G-17)
+
+- E-posta, parola ve doğrulayıcı uygulamasındaki 6 haneli kod; iki adımlı doğrulama zorunlu.
+- Hatalı girişte tek mesaj: hangi bilginin yanlış olduğu söylenmez.
+- Aynı 2FA kodu ikinci kez kabul edilmez; dakikada 5 giriş denemesi sınırı (API tarafında).
+
+## 2. Pano · `Sayfalar/Pano.razor` (G-06, G-07, N-04)
+
+- **Servis bandı** (`Bilesenler/ServisBandi.razor`): sürekli işlemde son mumdan bu yana 10 dakikadan fazla geçtiyse "analiz gecikmede" uyarısı.
+- **Yapay veri bandı**: veri kaynağı yapaysa her zaman görünür (kırmızı çizgi 7).
+- **Demo hesabı açma**: hesap yoksa ad ve sanal tutarla (en az 1.000 ₺) Demo hesabı açılır. Gerçek hesap ekrandan açılamaz (2. faz).
+- **İzleme listesi**: pay kodu ve isteğe bağlı alım oranı (%) ile ekleme; listeden çıkarma; pay adına tıklayınca hisse sayfası.
+  "Demo · sanal para" etiketi.
+- **Son uyarılar** (`Bilesenler/UyariListesi.razor`): izlenen payların uyarıları: AL/SAT, pay, dilim, saat, puan ve güç, giriş,
+  stop, ilk hedef, gerekçe; gecikmiş uyarı etiketli. Yeni uyarı anlık gelir (SignalR, `Servisler/CanliUyariServisi.cs`); yenile düğmesi.
+
+## 3. Hisse · `Sayfalar/Hisse.razor` (G-05, G-08)
+
+- 5 dk / 1 saat / günlük dilim seçimi.
+- **Özet satırı**: trend, son fiyat, EMA 50/100/200, RSI ve bölgesi, MACD'nin sinyale göre konumu, hacmin ortalamaya oranı.
+- **Grafik** (`wwwroot/grafik.js`): mumlar, hacim, EMA 50/100/200, RSI ve MACD panelleri; formasyon işaretleri (gün içi dilimde
+  son 10 gün, günlükte 365 gün); AL/SAT uyarı işaretleri puanlarıyla; yakınlaştırma ve kaydırma.
+- Altında o payın seçili dilimdeki uyarı listesi. Veri yoksa açıklayıcı mesaj.
+
+## 4. Demo · `Sayfalar/Demo.razor`, `Bilesenler/DemoOzeti.razor` (G-11, R-01–R-15, N-08)
+
+- "Demo · sanal para" ve "yapay veri" etiketleri.
+- **Yeni deneme**: sanal tutar (1.000 ₺ – 100 milyon ₺) ve Başlat. Son kullanıcıda 7 gün; sistem sahibinde sınırsız. Çalışan deneme
+  varken form görünmez.
+- **Özet kartları**: tutar ve başlangıç; gün kârı ve gün başı; koruma çizgisi (%3 kârda kurulur); günlük sınır (%5); toplam sınır
+  (%15) ve zirve; nakit ve bugünkü alım sayısı.
+- **Durum**: Çalışıyor / Gün kapandı (neden) / Bot durdu (toplam kayıp sınırı) / Bitti (neden); bitiş tarihi.
+- **İşlemler**: para ekle ve çek (R-15, kâr/zarar sayılmaz); Durdur (onay ister: "Evet, bitir" / "Vazgeç"); toplam kayıp sınırından
+  sonra bilinçli yeniden başlatma (zirve sıfırlanır).
+- **Açık pozisyonlar**: pay, adet, maliyet, son fiyat, stop, kâr/zarar; altında bekleyen emirler (yön, adet, limit/piyasa, neden).
+- **Hisse bazında işlemler** (`Servisler/IslemOzeti.cs`): her pay için alış/satış adedi ve komisyon dahil gerçekleşen kâr/zarar
+  (ortalama maliyet yöntemi); açılınca her işlemin saati, fiyatı, komisyonu, nedeni ve tetikleyen uyarı bağlantısı.
+- **Risk olayları**: gün başı, alım emri, ret (gerekçesiyle), satış emri, stop, başaşa, koruma, sınır, kısmi kâr, gün sonu,
+  para hareketi, Demo başladı/bitti; renkle ayrılmış (kırmızı sınır/stop, turuncu ret/iptal, yeşil koruma/kâr). Retler anahtarla gizlenir.
+- **Önceki denemeler**: tarih aralığı, başlangıç → sonuç, getiri, bitiş nedeni.
+- Ekran 15 saniyede bir tazelenir.
+
+## 5. Uyarı başarısı · `Sayfalar/Rapor.razor` (G-19)
+
+- Dönem: son 7 / 30 / 90 gün. Sonuçlanmış ve açık uyarı sayısı.
+- Gruplar: hisse, zaman dilimi, tetik, puan aralığı (60–69, 70–79, 80–89, 90–100), yön.
+- Sütunlar: uyarı, hedef, stop, süre doldu, isabet (hedef ÷ (hedef + stop)), ortalama getiri, beklenen değer (R); en üstte "Tümü".
+- Ölçüm yöntemi ekranda yazılı; yapay veride "sonuçlar strateji başarısını göstermez" etiketi.
+
+## 6. Bildirim ayarları · `Sayfalar/Profil.razor` (G-07)
+
+- Uyarılar her zaman ekranda; ek kanallar isteğe bağlı ve varsayılan kapalı.
+- Tarayıcı bildirimi: açınca tarayıcı izin ister, abonelik kaydedilir; sunucuda bildirim anahtarı yoksa pasif.
+- E-posta aç/kapat. SMS sağlayıcı seçilene kadar pasif (Q-012).
+- Demo hesabın alım-satım olayları yalnız ekranda gösterilir (G-11).
+
+## Telefon
+
+Bütün ekranlar telefon genişliğinde (iPhone 13) yatay taşmadan çalışır; tablolar kendi içinde kayar. Ana ekrana eklenebilir (PWA).
