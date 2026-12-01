@@ -157,3 +157,66 @@ public sealed class AnalizDongusuTestleri
         Assert.Equal("çalışıyor", d.Durum);
     }
 }
+
+/// <summary>T01 (PRJ-0004): akışın kaldığı yer, geç gelen mum ve çalışırken eklenen pay.</summary>
+public sealed class AnalizDongusuAkisTestleri
+{
+    private static readonly DateOnly Gun = new(2026, 11, 30);
+    private static readonly Sembol Thy = new("THYAO"), Gar = new("GARAN");
+    private static SeansTakvimi Takvim() => new([], []);
+    private static DateTimeOffset T(int saat, int dakika) => IstanbulSaati.Utc(Gun, new TimeOnly(saat, dakika));
+
+    private static async Task<List<Mum>> MumlarAsync(Sembol s) =>
+        [.. await new YapayPiyasaVerisi(Takvim(), new SanalSaat(T(19, 0))).GecmisMumlarAsync(s, ZamanDilimi.BesDakika, IstanbulSaati.Utc(Gun, TimeOnly.MinValue), T(19, 0), default)];
+
+    private static AnalizDongusu Dongu(BellekMumDeposu m, SanalSaat saat) =>
+        new(m, new BellekFormasyonDeposu(), new BellekUyariDeposu(), new BellekServisDurumu(), Takvim(), saat);
+
+    [Fact]
+    public async Task Kapanisindan_5_dakikadan_fazla_sonra_islenen_mum_gecikmis_sayilir()
+    {
+        var saat = new SanalSaat(T(9, 0));
+        var depo = new BellekMumDeposu();
+        await new GecmisYukleyici(new YapayPiyasaVerisi(Takvim(), saat), depo, Takvim(), saat).YukleAsync(Thy, default);
+        var d = Dongu(depo, saat);
+        await d.BaslatAsync([Thy], default);
+        Assert.Equal(IstanbulSaati.Utc(Gun, TimeOnly.MinValue), d.AkisBaslangici());   // bugün henüz mum yok
+        var mumlar = await MumlarAsync(Thy);
+
+        saat.Ayarla(mumlar[0].Baslangic.AddMinutes(6));                                  // canlı: kapanıştan 1 dk sonra
+        Assert.False((await d.IsleAsync(mumlar[0], default)).Gecikmis);
+        saat.Ayarla(mumlar[1].Baslangic.AddMinutes(5 + 10));                            // tamamlama: 10 dk sonra
+        var gec = await d.IsleAsync(mumlar[1], default);
+        Assert.Equal(MumKabulDurumu.Yeni, gec.Durum);
+        Assert.True(gec.Gecikmis);
+        Assert.Equal(mumlar[1].Baslangic.AddMinutes(5), d.AkisBaslangici());             // akış buradan sonrasını ister
+    }
+
+    [Fact]
+    public async Task Calisirken_eklenen_payin_saatlik_mumu_tum_parcalardan_uretilir()
+    {
+        foreach (var ekle in new[] { true, false })
+        {
+            var saat = new SanalSaat(T(9, 0));
+            var depo = new BellekMumDeposu();
+            var veri = new YapayPiyasaVerisi(Takvim(), saat);
+            await new GecmisYukleyici(veri, depo, Takvim(), saat).YukleAsync(Thy, default);
+            var d = Dongu(depo, saat);
+            await d.BaslatAsync([Thy], default);
+
+            saat.Ayarla(T(14, 20));                                                      // GARAN 14:20'de listeye eklenir
+            await new GecmisYukleyici(veri, depo, Takvim(), saat).YukleAsync(Gar, default);
+            if (ekle) await d.PayEkleAsync(Gar, default);
+            var gar = await MumlarAsync(Gar);
+            foreach (var m in gar.Where(m => m.Baslangic >= T(14, 20) && m.Baslangic < T(15, 0)))
+            {
+                saat.Ayarla(m.Baslangic.AddMinutes(5));
+                await d.IsleAsync(m, default);
+            }
+            var saatlik = Assert.Single(depo.Tumu, m => m.Sembol == Gar && m.Dilim == ZamanDilimi.BirSaat && m.Baslangic == T(14, 0));
+            var dogru = MumBirlestirici.Birlestir([.. gar.Where(m => m.Baslangic >= T(14, 0) && m.Baslangic < T(15, 0))], ZamanDilimi.BirSaat, T(14, 0));
+            if (ekle) Assert.Equal(dogru, saatlik);
+            else Assert.NotEqual(dogru, saatlik);                                       // düzeltme olmadan eksik parçalardan üretilirdi
+        }
+    }
+}

@@ -38,6 +38,12 @@ public sealed class AnalizDongusu(
     /// <summary>Göstergelerin ısınması için okunan geçmiş (EMA 200 + pay).</summary>
     public const int GecmisMumSayisi = 260;
 
+    /// <summary>
+    /// Kapanışından bu kadar sonra işlenen mum (kesinti sonrası tamamlama) gecikmiş sayılır: analiz edilir, uyarısı "gecikmiş"
+    /// işaretlenir, işlem kararı vermez (N-03). Canlı mum kapanıştan saniyeler sonra gelir.
+    /// </summary>
+    public static readonly TimeSpan GecikmeSiniri = TimeSpan.FromMinutes(5);
+
     private readonly MumToplayici _toplayici = new(takvim);
     private readonly UyariBekleme _bekleme = new();
     private readonly UyariPuanlayici _puanlayici = puanlayici ?? new UyariPuanlayici();
@@ -54,15 +60,39 @@ public sealed class AnalizDongusu(
         var simdi = saat.SimdiUtc;
         var bugun = IstanbulSaati.TarihVeSaat(simdi).Tarih;
         var gununBasi = IstanbulSaati.Utc(bugun, TimeOnly.MinValue);
-        foreach (var s in semboller)
-            foreach (var m in await mumlar.OkuAsync(s, ZamanDilimi.BesDakika, gununBasi, simdi, iptal))
-            {
-                _toplayici.Ekle(m);
-                if (_sonMum is null || m.Baslangic > _sonMum) _sonMum = m.Baslangic;
-            }
+        foreach (var s in semboller) await BugunuYukleAsync(s, gununBasi, simdi, iptal);
         foreach (var u in await uyarilar.SonrakilerAsync(simdi.AddDays(-1), iptal))
             _bekleme.Kabul(new Uyari(u.Sembol, u.Dilim, u.Yon, 0, u.MumBaslangici, u.MumBaslangici, 0, UyariGucu.Orta, [], [], 0, 0, 0, []));
         _log.LogInformation("Analiz döngüsü başladı: {Pay} pay, son mum {SonMum}", semboller.Count, _sonMum);
+    }
+
+    /// <summary>
+    /// Akışın kaldığı yer: son işlenen 5 dakikalık mumun kapanışı; bugün hiç mum işlenmediyse bugünün başı. Akış buradan
+    /// sonrasını ister; böylece akış yeniden kurulurken ya da servis kapalıyken kapanan mumlar kaybolmaz.
+    /// </summary>
+    public DateTimeOffset AkisBaslangici()
+    {
+        var gununBasi = IstanbulSaati.Utc(IstanbulSaati.TarihVeSaat(saat.SimdiUtc).Tarih, TimeOnly.MinValue);
+        return _sonMum is { } son && son.AddMinutes(5) > gununBasi ? son.AddMinutes(5) : gununBasi;
+    }
+
+    /// <summary>
+    /// Servis çalışırken izleme listesine eklenen pay: bugünün kayıtlı mumları toplayıcıya verilir (analiz edilmeden). Böylece
+    /// o saatin saatlik mumu eksik parçalardan üretilmez.
+    /// </summary>
+    public Task PayEkleAsync(Sembol sembol, CancellationToken iptal)
+    {
+        var simdi = saat.SimdiUtc;
+        return BugunuYukleAsync(sembol, IstanbulSaati.Utc(IstanbulSaati.TarihVeSaat(simdi).Tarih, TimeOnly.MinValue), simdi, iptal);
+    }
+
+    private async Task BugunuYukleAsync(Sembol s, DateTimeOffset gununBasi, DateTimeOffset simdi, CancellationToken iptal)
+    {
+        foreach (var m in await mumlar.OkuAsync(s, ZamanDilimi.BesDakika, gununBasi, simdi, iptal))
+        {
+            _toplayici.Ekle(m);
+            if (_sonMum is null || m.Baslangic > _sonMum) _sonMum = m.Baslangic;
+        }
     }
 
     public async Task<AnalizSonucu> IsleAsync(Mum besDakika, CancellationToken iptal)
@@ -81,7 +111,7 @@ public sealed class AnalizDongusu(
 
         // Gecikmiş mum da analiz edilir (kendi zamanına göre) ama uyarısı "gecikmiş" işaretlenir: işlem kararı vermez (N-03).
         // Düzeltilen mum yalnız kaydedilir; o mumun kararı zaten verildi.
-        var gecikmis = kabul.Durum == MumKabulDurumu.Gecikmis;
+        var gecikmis = kabul.Durum == MumKabulDurumu.Gecikmis || saat.SimdiUtc - besDakika.Baslangic.AddMinutes(5) > GecikmeSiniri;
         var tumFormasyonlar = new List<FormasyonTespiti>();
         var tumUyarilar = new List<Uyari>();
         if (kabul.Durum != MumKabulDurumu.Duzeltildi)

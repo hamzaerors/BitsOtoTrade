@@ -47,6 +47,8 @@ public sealed class DemoServisi(
     {
         if (mum.Dilim != ZamanDilimi.BesDakika) return 0;
         if (sonuc.Durum is MumKabulDurumu.Reddedildi or MumKabulDurumu.AyniTekrar or MumKabulDurumu.Duzeltildi) return 0;
+        // Geç gelen ya da kesinti sonrası tamamlanan mumla işlem yapılmaz (N-03): dolum, stop ve alım bir sonraki canlı mumda.
+        if (sonuc.Gecikmis) return 0;
         var an = mum.Baslangic.AddMinutes(5);
         if (_paket != mum.Baslangic)
         {

@@ -17,8 +17,11 @@ public interface IPiyasaVerisi
     /// <summary>Payın pazarı, tedbirleri ve sıra durumu. Bilinmiyorsa null: otomatik alım yapılmaz.</summary>
     Task<PayDurumu?> PayDurumuAsync(Sembol sembol, CancellationToken iptal);
 
-    /// <summary>Kapanan 5 dakikalık mumların akışı. İptal edilene kadar sürer.</summary>
-    IAsyncEnumerable<Mum> CanliMumlarAsync(IReadOnlyCollection<Sembol> semboller, CancellationToken iptal);
+    /// <summary>
+    /// Kapanan 5 dakikalık mumların akışı; kapanışı <paramref name="sonra"/>'dan sonra olan mumlarla başlar (kesintide ya da
+    /// akış yeniden kurulurken kaçanlar önce verilir), sonra canlı sürer. İptal edilene kadar sürer.
+    /// </summary>
+    IAsyncEnumerable<Mum> CanliMumlarAsync(IReadOnlyCollection<Sembol> semboller, DateTimeOffset sonra, CancellationToken iptal);
 }
 
 /// <summary>Mumların kalıcı deposu (Infrastructure uygular).</summary>

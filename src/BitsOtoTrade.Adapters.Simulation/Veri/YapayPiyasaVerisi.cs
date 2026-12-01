@@ -43,10 +43,13 @@ public sealed class YapayPiyasaVerisi(SeansTakvimi takvim, ISaat saat, int tohum
         return Task.FromResult<PayDurumu?>(new PayDurumu(new Pay(sembol, Pazar.YildizPazar), sira));
     }
 
-    /// <summary>Sanal saat ilerledikçe kapanan mumları verir; saat ilerlemezse bekler (yoklama aralığı 50 ms).</summary>
-    public async IAsyncEnumerable<Mum> CanliMumlarAsync(IReadOnlyCollection<Sembol> semboller, [EnumeratorCancellation] CancellationToken iptal)
+    /// <summary>
+    /// Kapanışı <paramref name="sonra"/>'dan sonra olan mumları verir: önce geçmişte kalanlar (tamamlama), sonra sanal saat
+    /// ilerledikçe kapananlar; saat ilerlemezse bekler (yoklama aralığı 50 ms).
+    /// </summary>
+    public async IAsyncEnumerable<Mum> CanliMumlarAsync(IReadOnlyCollection<Sembol> semboller, DateTimeOffset sonra, [EnumeratorCancellation] CancellationToken iptal)
     {
-        var son = saat.SimdiUtc;
+        var son = sonra < saat.SimdiUtc ? sonra : saat.SimdiUtc;
         while (!iptal.IsCancellationRequested)
         {
             var simdi = saat.SimdiUtc;

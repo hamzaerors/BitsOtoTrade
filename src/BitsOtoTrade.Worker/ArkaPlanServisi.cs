@@ -8,7 +8,7 @@ using BitsOtoTrade.Domain.Seans;
 namespace BitsOtoTrade.Worker;
 
 /// <summary>
-/// Arka plan servisi: izlenen payların geçmişini yükler, canlı 5 dakikalık mum akışını analiz döngüsüne verir,
+/// Arka plan servisi: izlenen payların geçmişini yükler, canlı 5 dakikalık mum akışını (son işlenen mumdan sonrasını) analiz döngüsüne verir,
 /// gün sonunda günü kapatır. İzleme listesi değişince akış yeni pay listesiyle yeniden kurulur.
 /// Her mum analizden sonra çalışan Demo oturumlarına verilir (T14). Bir mumda hata olursa loglanır ve servis durumuna
 /// yazılır; akış durmaz (N-04). Demo'daki hata analizi durdurmaz.
@@ -42,6 +42,8 @@ public sealed class ArkaPlanServisi(
                 {
                     var sonuc = await gecmis.YukleAsync(s, stoppingToken);
                     _yuklenen.Add(s);
+                    // Çalışırken eklenen pay: bugünün mumları döngüye verilir (ilk açılışta BaslatAsync hepsini verir).
+                    if (!ilk) await dongu.PayEkleAsync(s, stoppingToken);
                     log.LogInformation("{Sembol} geçmişi yüklendi: {Gunluk} günlük, {Saatlik} saatlik, {Bes} beş dakikalık", s, sonuc.Gunluk, sonuc.Saatlik, sonuc.BesDakikalik);
                 }
                 if (ilk)
@@ -82,7 +84,9 @@ public sealed class ArkaPlanServisi(
         yenile.CancelAfter(ListeYenileme);
         try
         {
-            await foreach (var mum in veri.CanliMumlarAsync(semboller, yenile.Token))
+            // Akış son işlenen mumdan sonrasını ister: yeniden kurulurken ya da kesintide kaçan mumlar önce gelir (tekrarlar
+            // döngüde ayıklanır, eski mumlar gecikmiş sayılır ve işlem kararı vermez).
+            await foreach (var mum in veri.CanliMumlarAsync(semboller, dongu.AkisBaslangici(), yenile.Token))
             {
                 var sonuc = await dongu.IsleAsync(mum, durdur);
                 foreach (var u in sonuc.Uyarilar)

@@ -56,7 +56,7 @@ public sealed class YapayVeriTestleri
         var alinan = new List<Mum>();
         var gorev = Task.Run(async () =>
         {
-            await foreach (var m in veri.CanliMumlarAsync([Thyao], iptal.Token))
+            await foreach (var m in veri.CanliMumlarAsync([Thyao], saat.SimdiUtc, iptal.Token))
             {
                 alinan.Add(m);
                 if (alinan.Count == 3) break;
@@ -66,6 +66,43 @@ public sealed class YapayVeriTestleri
         await gorev;
         Assert.Equal([10, 10, 10], alinan.Select(m => IstanbulSaati.TarihVeSaat(m.Baslangic).Saat.Hour));
         Assert.Equal([0, 5, 10], alinan.Select(m => IstanbulSaati.TarihVeSaat(m.Baslangic).Saat.Minute));
+    }
+
+    [Fact]
+    public async Task Akis_yeniden_kurulurken_ve_kesintide_mum_kaybolmaz()
+    {
+        // Worker gibi: akış kurulur, açıkken saat birkaç adım ilerler, akış kapatılır; kapalıyken de saat ilerler (kesinti);
+        // yeni akış son alınan mumdan sonrasını ister. "Şu andan" başlayan eski tasarımda bu senaryoda mumlar kayboluyordu.
+        var saat = new SanalSaat(IstanbulSaati.Utc(Pazartesi, new TimeOnly(9, 59)));
+        var veri = new YapayPiyasaVerisi(Takvim(), saat);
+        var alinan = new List<DateTimeOffset>();
+        var sonra = saat.SimdiUtc;
+        var bitis = IstanbulSaati.Utc(Pazartesi, new TimeOnly(18, 1));
+        var r = new Random(7);
+        while (saat.SimdiUtc < bitis)
+        {
+            using var iptal = new CancellationTokenSource();
+            var okuma = Task.Run(async () =>
+            {
+                try { await foreach (var m in veri.CanliMumlarAsync([Thyao], sonra, iptal.Token)) lock (alinan) alinan.Add(m.Baslangic); }
+                catch (OperationCanceledException) { }
+            });
+            for (var n = 0; n < 3; n++) { saat.Ilerlet(TimeSpan.FromSeconds(r.Next(20, 120))); await Task.Delay(70); }
+            iptal.Cancel();
+            await okuma;
+            lock (alinan) sonra = alinan.Count > 0 ? alinan.Max().AddMinutes(5) : sonra;
+            saat.Ilerlet(TimeSpan.FromSeconds(r.Next(0, 400)));   // akış kapalıyken geçen süre (kesinti)
+        }
+        // Son kesintiden sonra akış bir kez daha açılır: kesintide kapanan mumlar önce gelir.
+        using (var son = new CancellationTokenSource(TimeSpan.FromMilliseconds(300)))
+        {
+            try { await foreach (var m in veri.CanliMumlarAsync([Thyao], sonra, son.Token)) alinan.Add(m.Baslangic); }
+            catch (OperationCanceledException) { }
+        }
+        var beklenen = (await new YapayPiyasaVerisi(Takvim(), saat).GecmisMumlarAsync(Thyao, ZamanDilimi.BesDakika,
+            IstanbulSaati.Utc(Pazartesi, TimeOnly.MinValue), bitis, default)).Select(m => m.Baslangic).ToList();
+        Assert.Equal(96, beklenen.Count);
+        Assert.Equal(beklenen, alinan.Distinct().Order().ToList());
     }
 
     [Fact]

@@ -81,4 +81,22 @@ public sealed class DemoServisiTestleri
         await demo.MumKapandiAsync(M(10), sonuc, default);      // artık elde yok ve izlenmiyor: hesap açılmaz
         Assert.Equal(2, depo.Okuma);
     }
+
+    [Fact]
+    public async Task Gecikmis_mumla_islem_yapilmaz()
+    {
+        var gun = new DateOnly(2026, 12, 1);
+        var takvim = new SeansTakvimi([], []);
+        var saat = new SanalSaat(IstanbulSaati.Utc(gun, new TimeOnly(11, 0)));
+        var thy = new Sembol("THYAO");
+        var durum = HesapDurumu.Yeni(Guid.NewGuid(), 100_000m);
+        durum.Nakit -= 10_000m;
+        durum.Pozisyonlar[thy] = new Pozisyon { Sembol = thy, Adet = 100, OrtalamaMaliyet = 100m, SonFiyat = 100m, Stop = 98m, IlkStop = 98m };
+        var depo = new BellekIslemDeposu(durum, new Dictionary<Sembol, decimal?> { [thy] = 0.2m });
+        var demo = new DemoServisi(depo, new SanalAraciKurum(), new YapayPiyasaVerisi(takvim, saat), new BellekMumDeposu(), new BellekUyariDeposu(), takvim);
+        var mum = new Mum(thy, ZamanDilimi.BesDakika, IstanbulSaati.Utc(gun, new TimeOnly(11, 0)), 97m, 97m, 90m, 90m, 1000); // stop altında
+        Assert.Equal(0, await demo.MumKapandiAsync(mum, new AnalizSonucu(MumKabulDurumu.Yeni, [], [], [], Gecikmis: true), default));
+        Assert.Equal(0, depo.Okuma);                            // eski fiyatla stop ya da dolum yok (N-03)
+        Assert.Equal(1, await demo.MumKapandiAsync(mum, new AnalizSonucu(MumKabulDurumu.Yeni, [], [], [], false), default));
+    }
 }

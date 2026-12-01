@@ -29,7 +29,7 @@ public sealed class UcTanUcaTestleri(VeriTabaniOrtami ortam, ITestOutputHelper c
         public Task<IReadOnlyList<Mum>> GecmisMumlarAsync(Sembol s, ZamanDilimi d, DateTimeOffset b, DateTimeOffset e, CancellationToken i) => ic.GecmisMumlarAsync(s, d, b, e, i);
         public async Task<PayDurumu?> PayDurumuAsync(Sembol s, CancellationToken i) =>
             await ic.PayDurumuAsync(s, i) is { } p && sira(s, saat.SimdiUtc) is { } x ? p with { Sira = x } : await ic.PayDurumuAsync(s, i);
-        public IAsyncEnumerable<Mum> CanliMumlarAsync(IReadOnlyCollection<Sembol> s, CancellationToken i) => ic.CanliMumlarAsync(s, i);
+        public IAsyncEnumerable<Mum> CanliMumlarAsync(IReadOnlyCollection<Sembol> s, DateTimeOffset sonra, CancellationToken i) => ic.CanliMumlarAsync(s, sonra, i);
     }
 
     private sealed class Duzenek

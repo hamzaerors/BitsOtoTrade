@@ -3,7 +3,7 @@
 ## Proje Hafızası
 - ID: `PRJ-0004` | Ana Task: `DEV-0002` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `development`
 - Created / Updated: `2026-12-01` / `2026-12-01`. Owner: `project-planner`
-- İlerleme: `Tasks: 0/21`
+- İlerleme: `Tasks: 1/21`
 - 2026-12-01: Plan yazıldı. Kaynak: ikinci kod incelemesi ve `ai-tools/.temp/analysis/profesyonellik-onerileri.md` (analiz dokümanı incelemesi).
 - 2026-12-01 (kullanıcı): "Önerileri uygula." Kararlar K-031–K-034 (aşağıda). Sektör sınırı ve BIST 100 rejim filtresi seçilmedi.
 
@@ -42,7 +42,7 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 ## Durum Ledger
 | # | Alt madde | Ön koşul | Kabul kriteri / doğrulama | Risk | A | T | K | D |
 |---|---|---|---|---|---|---|---|---|
-| T01 | Canlı akış tamamlama: yeniden kurulumda ve kesintide kaçan mumlar kaynaktan tamamlanır, tamamlanan eski mum gecikmiş sayılır (N-03); yeni eklenen payın bugünkü mumları döngüye yüklenir | - | Kayıp senaryosu testi (önce kırmızı); yeni pay saatlik mum testi | Orta | [ ] | [ ] | [ ] | [ ] |
+| T01 | Canlı akış tamamlama: yeniden kurulumda ve kesintide kaçan mumlar kaynaktan tamamlanır, tamamlanan eski mum gecikmiş sayılır (N-03); yeni eklenen payın bugünkü mumları döngüye yüklenir | - | Kayıp senaryosu testi (önce kırmızı); yeni pay saatlik mum testi | Orta | [x] | [ ] | [x] | [x] |
 | T02 | Bildirim dayanıklılığı: kanal hataları hedef başına; abonelik anahtarı doğrulama; süresi geçen kuyruk kaydı atlandı; aynı tarayıcı başka kullanıcıda 409 yerine devralma; canlı uyarı bağlantısı yeniden deneme | - | Bozuk abonelik ve zaman aşımı testleri; diğer kullanıcıya gönderim sürer | Orta | [ ] | [ ] | [ ] | [ ] |
 | T03 | Analiz düzeltmeleri: formasyon taraması tek sefer; uyarı stopu en çok %3 (yuvarlama içe); kod yorumlarında G-10 | - | Puanlayıcı ve stop testleri; analiz sonuçları değişmez | Düşük | [ ] | [ ] | [ ] | [ ] |
 | T04 | Açık risk tavanı %3 (K-032) | - | Geçer/reddeder ve küçültme testleri; başaşa çekilen pozisyonun riski 0 | Orta | [ ] | [ ] | [ ] | [ ] |
@@ -72,3 +72,4 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 ## Riskler ve Açık Sorular
 - Q-001: gerçek veri olmadan başarı kapısı ve geriye dönük test yalnız yazılım olarak doğrulanır; strateji başarısı ölçülemez.
 - Q-006: sistem alarmının ve HTTPS'in nihai kurulumu çalışma yerine bağlı.
+- 2026-12-01: T01 tamam: Canlı akış port'u son işlenen mumdan sonrasını ister (IPiyasaVerisi.CanliMumlarAsync(semboller, sonra)); Worker AnalizDongusu.AkisBaslangici() ile akışı kurar: yeniden kurulumda ve kesintide kaçan mumlar önce gelir, tekrarlar ayıklanır. Kapanışından 5 dk fazla sonra işlenen mum gecikmiş: analiz edilir, işlem kararı vermez; Demo gecikmiş mumla dolum/stop/alım yapmaz (N-03). Çalışırken eklenen payın bugünkü mumları döngüye yüklenir (PayEkleAsync). Kanıt: kesinti/yeniden kurulum testi 96/96 mum (eski davranışa dönünce kırıldı), gecikme testi, yeni pay saatlik mum testi (düzeltmesiz yanlış çıktığı da doğrulandı), Demo gecikmiş mum testi. Testler: birim 313, entegrasyon 51. Kullanıcıda doğrulama bekliyor.
