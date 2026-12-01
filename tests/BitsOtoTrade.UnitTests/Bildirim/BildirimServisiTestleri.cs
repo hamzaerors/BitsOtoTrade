@@ -31,6 +31,13 @@ public sealed class BildirimServisiTestleri
             Task.FromResult<IReadOnlyList<BildirilecekUyari>>([.. Uyarilar.Where(u => u.MumBaslangici > sonra)]);
         public Task<IReadOnlyList<Guid>> PayiIzleyenlerAsync(string sembol, CancellationToken iptal) =>
             Task.FromResult<IReadOnlyList<Guid>>(Izleyenler.TryGetValue(sembol, out var l) ? l : []);
+        public Dictionary<Guid, UyariFiltresi> Filtreler { get; } = [];
+        public int FiltreOkuma { get; private set; }
+        public Task<UyariFiltresi> UyariFiltresiAsync(Guid k, CancellationToken iptal)
+        {
+            FiltreOkuma++;
+            return Task.FromResult(Filtreler.GetValueOrDefault(k, UyariFiltresi.Varsayilan));
+        }
         public Task<IReadOnlyList<BildirimHedefi>> HedeflerAsync(Guid k, CancellationToken iptal) =>
             Task.FromResult<IReadOnlyList<BildirimHedefi>>(Hedefler.TryGetValue(k, out var l) ? l : []);
         public Task KuyrugaEkleAsync(Guid k, long u, string kanal, DateTimeOffset an, CancellationToken iptal)
@@ -86,6 +93,39 @@ public sealed class BildirimServisiTestleri
         Assert.Equal("AL THYAO · 5 dk · 72 puan", eposta.Gonderilen[0].Mesaj.Baslik);
         Assert.Contains("Stop 283,20", eposta.Gonderilen[0].Mesaj.Govde);
         Assert.Equal("/hisse/THYAO", eposta.Gonderilen[0].Mesaj.Baglanti);
+    }
+
+    [Fact]
+    public async Task Kullanicinin_filtresinden_gecmeyen_uyari_kuyruga_girmez()
+    {
+        var (d, saat) = Kur();
+        d.Izleyenler["GARAN"] = [Ali];
+        d.Uyarilar.Add(U(1, "THYAO", An.AddMinutes(-5)));                                   // 72 puan, orta, 5dk
+        d.Uyarilar.Add(U(2, "GARAN", An.AddMinutes(-5)) with { Puan = 81m, Guc = "guclu" });
+        d.Uyarilar.Add(U(3, "THYAO", An.AddMinutes(-4)) with { Puan = 90m, Guc = "guclu", Dilim = "1g" });
+        d.Filtreler[Ali] = new UyariFiltresi(75m, true, ["5dk", "1s"]);
+        var eposta = new SahteKanal(Kanal.EPosta);
+        await new BildirimServisi(d, [eposta], saat).IsleAsync(default);
+        Assert.Equal([2L], d.Kuyruk.Where(x => x.K == Ali).Select(x => x.U).Distinct());   // 1: puan/güç, 3: dilim süzüldü
+        Assert.Single(eposta.Gonderilen);
+        Assert.Equal(2, d.FiltreOkuma);                                                      // kullanıcı başına bir okuma (Ali, Ayşe)
+    }
+
+    [Fact]
+    public void Filtre_kurali_ve_dogrulama()
+    {
+        Assert.True(UyariFiltresi.Varsayilan.Gecer(60m, "orta", "1g"));
+        var f = new UyariFiltresi(70m, false, ["5dk"]);
+        Assert.True(f.Gecer(70m, "orta", "5dk"));                 // eşik dahil
+        Assert.False(f.Gecer(69.9m, "orta", "5dk"));
+        Assert.False(f.Gecer(99m, "guclu", "1s"));
+        Assert.False((f with { YalnizGuclu = true }).Gecer(80m, "orta", "5dk"));
+        Assert.True(f.GecerliMi(out _));
+        Assert.False((f with { EnDusukPuan = 101m }).GecerliMi(out var h1));
+        Assert.Contains("0 ile 100", h1);
+        Assert.False((f with { Dilimler = [] }).GecerliMi(out var h2));
+        Assert.Contains("en az bir", h2, StringComparison.OrdinalIgnoreCase);
+        Assert.False((f with { Dilimler = ["2dk"] }).GecerliMi(out _));
     }
 
     [Fact]

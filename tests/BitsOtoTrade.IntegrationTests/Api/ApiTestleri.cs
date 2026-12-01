@@ -301,7 +301,7 @@ public sealed class ApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         }
     }
 
-    private static Uyari OrnekUyari(Sembol s, DateTimeOffset an) =>
+    internal static Uyari OrnekUyari(Sembol s, DateTimeOffset an) =>
         new(s, ZamanDilimi.BesDakika, Yon.Al, 0, an, an.AddMinutes(20), 70m, UyariGucu.Orta,
             [new UyariBileseni("Tetik", 30, 30, "test")], ["test"], 100m, 99m, 102m, []);
 }

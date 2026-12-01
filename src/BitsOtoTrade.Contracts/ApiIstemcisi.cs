@@ -51,8 +51,23 @@ public sealed class ApiIstemcisi(HttpClient http)
     public Task<GenelDurumYaniti?> OzetAsync(string sembol, string dilim, CancellationToken iptal = default) =>
         Al<GenelDurumYaniti>($"api/v1/paylar/{Uri.EscapeDataString(sembol)}/ozet?dilim={dilim}", iptal);
 
-    public async Task<IReadOnlyList<UyariYaniti>> UyarilarAsync(int adet = 50, CancellationToken iptal = default) =>
-        await Al<List<UyariYaniti>>($"api/v1/uyarilar?adet={adet}", iptal) ?? [];
+    /// <summary>İzlenen payların uyarıları; <paramref name="tumu"/> false ise kullanıcının uyarı filtresi uygulanır (pano).</summary>
+    public async Task<IReadOnlyList<UyariYaniti>> UyarilarAsync(int adet = 50, bool tumu = false, CancellationToken iptal = default) =>
+        await Al<List<UyariYaniti>>($"api/v1/uyarilar?adet={adet}{(tumu ? "&tumu=true" : "")}", iptal) ?? [];
+
+    public Task<UyariFiltresiYaniti?> UyariFiltresiAsync(CancellationToken iptal = default) => Al<UyariFiltresiYaniti>("api/v1/profil/uyari-filtresi", iptal);
+
+    public async Task<UyariFiltresiYaniti?> UyariFiltresiYazAsync(UyariFiltresiIstegi istek, CancellationToken iptal = default)
+    {
+        using var yanit = await Gonder(HttpMethod.Put, "api/v1/profil/uyari-filtresi", istek, iptal);
+        return await yanit.Content.ReadFromJsonAsync<UyariFiltresiYaniti>(iptal);
+    }
+
+    public async Task<IReadOnlyList<AyarDegisikligiYaniti>> UyariFiltresiGecmisiAsync(CancellationToken iptal = default) =>
+        await Al<List<AyarDegisikligiYaniti>>("api/v1/profil/uyari-filtresi/gecmis", iptal) ?? [];
+
+    public async Task<IReadOnlyList<ParametreYaniti>> ParametrelerAsync(CancellationToken iptal = default) =>
+        await Al<List<ParametreYaniti>>("api/v1/ayarlar/parametreler", iptal) ?? [];
 
     public Task<OrtamYaniti?> OrtamAsync(CancellationToken iptal = default) => Al<OrtamYaniti>("api/v1/ortam", iptal);
 

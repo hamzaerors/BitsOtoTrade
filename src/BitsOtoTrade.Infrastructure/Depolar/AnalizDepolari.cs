@@ -36,6 +36,9 @@ public sealed class FormasyonDeposu(VeriTabaniFabrikasi fabrika) : IFormasyonDep
     }
 }
 
+/// <summary>Uyarı listesi süzgeci (kullanıcının uyarı filtresi; dilimler <c>ZamanDilimi</c> değerleri).</summary>
+public sealed record UyariSorgusu(decimal EnDusukPuan, bool YalnizGuclu, IReadOnlyList<short> Dilimler);
+
 public sealed class UyariDeposu(VeriTabaniFabrikasi fabrika) : IUyariDeposu
 {
     public async Task<bool> KaydetAsync(Uyari u, bool gecikmis, DateTimeOffset an, CancellationToken iptal)
@@ -68,10 +71,17 @@ public sealed class UyariDeposu(VeriTabaniFabrikasi fabrika) : IUyariDeposu
     }
 
     /// <summary>Verilen payların son uyarıları, en yenisi önce.</summary>
-    public async Task<IReadOnlyList<UyariKaydi>> SonUyarilarAsync(IReadOnlyCollection<string> semboller, int adet, CancellationToken iptal)
+    public async Task<IReadOnlyList<UyariKaydi>> SonUyarilarAsync(IReadOnlyCollection<string> semboller, int adet, CancellationToken iptal, UyariSorgusu? suzgec = null)
     {
         await using var db = fabrika.AcPiyasa();
-        return await db.Uyarilar.AsNoTracking().Where(u => semboller.Contains(u.Sembol))
+        var q = db.Uyarilar.AsNoTracking().Where(u => semboller.Contains(u.Sembol));
+        // Süzgeç veritabanında uygulanır: "son N uyarı" süzülmüş uyarılardan sayılır.
+        if (suzgec is { } s)
+        {
+            q = q.Where(u => u.Puan >= s.EnDusukPuan && s.Dilimler.Contains(u.Dilim));
+            if (s.YalnizGuclu) q = q.Where(u => u.Guc == 1);
+        }
+        return await q
             .OrderByDescending(u => u.MumBaslangici).ThenByDescending(u => u.Id).Take(adet).ToListAsync(iptal);
     }
 

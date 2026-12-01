@@ -31,6 +31,7 @@ builder.Services.AddSingleton<MumDeposu>();
 builder.Services.AddSingleton<IMumDeposu>(sp => sp.GetRequiredService<MumDeposu>());
 builder.Services.AddSingleton<FormasyonDeposu>();
 builder.Services.AddSingleton<UyariDeposu>();
+builder.Services.AddSingleton<KullaniciAyarDeposu>();
 builder.Services.AddSingleton<IServisDurumuDeposu, ServisDurumuDeposu>();
 builder.Services.AddSingleton<KimlikServisi>();
 builder.Services.AddSingleton<BildirimDeposu>();

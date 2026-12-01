@@ -1,0 +1,92 @@
+using System.Net;
+using System.Text.Json;
+using BitsOtoTrade.Contracts;
+using BitsOtoTrade.Ui.Sayfalar;
+using BitsOtoTrade.Ui.Servisler;
+using Bunit;
+using Microsoft.Extensions.DependencyInjection;
+using MudBlazor.Services;
+
+namespace BitsOtoTrade.UnitTests.Ui;
+
+/// <summary>PRJ-0004 T11: ayarlar ekranı ve panoda uyarı filtresi.</summary>
+public sealed class AyarlarEkraniTestleri
+{
+    private static readonly DateTimeOffset An = new(2026, 12, 1, 7, 0, 0, TimeSpan.Zero);
+
+    private static BunitContext Baglam(SahteApi api)
+    {
+        var b = new BunitContext();
+        b.JSInterop.Mode = JSRuntimeMode.Loose;
+        b.Services.AddMudServices();
+        b.Services.AddSingleton(api.Istemci());
+        return b;
+    }
+
+    private static UyariYaniti U(decimal puan, string guc, string dilim) =>
+        new(1, "THYAO", dilim, "al", An, An.AddMinutes(20), puan, guc, [], [], 100m, 98m, 104m, false);
+
+    [Fact]
+    public async Task Filtre_duzenlenir_kaydedilir_risk_parametreleri_salt_okunur()
+    {
+        var api = new SahteApi()
+            .Yanit("GET api/v1/profil/uyari-filtresi", HttpStatusCode.OK, new UyariFiltresiYaniti(0m, false, ["5dk", "1s", "1g"], 60m, 75m))
+            .Yanit("PUT api/v1/profil/uyari-filtresi", HttpStatusCode.OK, new UyariFiltresiYaniti(70m, true, ["5dk", "1g"], 60m, 75m))
+            .Yanit("GET api/v1/profil/uyari-filtresi/gecmis", HttpStatusCode.OK, new[] { new AyarDegisikligiYaniti(An, null, "en düşük 70 · yalnız güçlü · 5dk, 1g") })
+            .Yanit("GET api/v1/ayarlar/parametreler", HttpStatusCode.OK, new[]
+            {
+                new ParametreYaniti("risk", "R-03", "Günlük kayıp sınırı", 0.05m, "oran"),
+                new ParametreYaniti("risk", "Piyasa", "Likidite", 25_000_000m, "tl"),
+                new ParametreYaniti("analiz", "Uyarı", "Uyarı üretim eşiği", 60m, "puan"),
+            });
+        await using var b = Baglam(api);
+        var k = b.Render<Ayarlar>();
+        k.WaitForAssertion(() => Assert.Equal(3, k.FindAll("[data-test=parametre]").Count));
+        Assert.Contains("5%", k.Find("[data-test=parametreler-risk]").TextContent);
+        Assert.Contains("25.000.000 ₺", k.Find("[data-test=parametreler-risk]").TextContent);
+        Assert.Equal(2, k.FindAll("[data-test=salt-okunur]").Count);
+        Assert.Empty(k.Find("[data-test=parametreler-risk]").QuerySelectorAll("input"));   // değiştirilemez
+
+        k.Find("input[data-test=en-dusuk-puan], [data-test=en-dusuk-puan] input").Change("70");
+        k.Find("input[data-test=yalniz-guclu], [data-test=yalniz-guclu] input").Change(true);
+        k.Find("input[data-test=dilim-1s], [data-test=dilim-1s] input").Change(false);
+        k.Find("[data-test=filtre-kaydet]").Click();
+        k.WaitForAssertion(() => Assert.Contains(api.Istekler, i => i.Method == HttpMethod.Put));
+        var govde = await api.Istekler.Single(i => i.Method == HttpMethod.Put).Content!.ReadAsStringAsync();
+        var istek = JsonSerializer.Deserialize<UyariFiltresiIstegi>(govde, JsonSerializerOptions.Web)!;
+        Assert.Equal((70m, true), (istek.EnDusukPuan, istek.YalnizGuclu));
+        Assert.Equal(["5dk", "1g"], istek.Dilimler);
+        k.WaitForAssertion(() => Assert.Contains("yalnız güçlü", k.Find("[data-test=filtre-gecmis]").TextContent));
+    }
+
+    [Fact]
+    public async Task Hic_dilim_secilmezse_kaydet_kapali()
+    {
+        var api = new SahteApi().Yanit("GET api/v1/profil/uyari-filtresi", HttpStatusCode.OK, new UyariFiltresiYaniti(0m, false, ["5dk"], 60m, 75m));
+        await using var b = Baglam(api);
+        var k = b.Render<Ayarlar>();
+        k.WaitForAssertion(() => Assert.NotNull(k.Find("[data-test=filtre-kaydet]")));
+        k.Find("input[data-test=dilim-5dk], [data-test=dilim-5dk] input").Change(false);
+        Assert.True(k.Find("[data-test=filtre-kaydet]").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void Canli_uyariya_da_ayni_filtre_uygulanir()
+    {
+        var f = new UyariFiltresiYaniti(70m, true, ["5dk"], 60m, 75m);
+        Assert.True(Pano.FiltredenGecer(f, U(80m, "guclu", "5dk")));
+        Assert.False(Pano.FiltredenGecer(f, U(72m, "orta", "5dk")));      // güçlü değil
+        Assert.False(Pano.FiltredenGecer(f, U(80m, "guclu", "1s")));      // dilim
+        Assert.False(Pano.FiltredenGecer(f with { YalnizGuclu = false }, U(69m, "orta", "5dk")));
+        Assert.True(Pano.FiltredenGecer(null, U(61m, "orta", "1g")));     // filtre okunamadıysa hepsi
+    }
+
+    [Fact]
+    public void Parametre_degerleri_birimine_gore_bicimlenir()
+    {
+        Assert.Equal("1,5 ×", Ayarlar.Deger(new("analiz", "", "", 1.5m, "kat")));
+        Assert.Equal("2 mum", Ayarlar.Deger(new("risk", "", "", 2m, "mum")));
+        Assert.Equal("0,05%", Ayarlar.Deger(new("risk", "", "", 0.0005m, "oran")));
+        Assert.Equal("4", Ayarlar.Deger(new("risk", "", "", 4m, "adet")));
+    }
+}

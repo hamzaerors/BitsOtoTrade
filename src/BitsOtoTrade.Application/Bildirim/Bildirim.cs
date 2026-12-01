@@ -56,6 +56,9 @@ public interface IBildirimDeposu
     Task<IReadOnlyList<Guid>> PayiIzleyenlerAsync(string sembol, CancellationToken iptal);
     Task<IReadOnlyList<BildirimHedefi>> HedeflerAsync(Guid kullanici, CancellationToken iptal);
 
+    /// <summary>Kullanıcının uyarı filtresi; kayıt yoksa <see cref="UyariFiltresi.Varsayilan"/> (hepsi).</summary>
+    Task<UyariFiltresi> UyariFiltresiAsync(Guid kullanici, CancellationToken iptal);
+
     /// <summary>Kuyruğa ekler; aynı (uyarı, kullanıcı, kanal) zaten varsa eklemez.</summary>
     Task KuyrugaEkleAsync(Guid kullanici, long uyariId, string kanal, DateTimeOffset an, CancellationToken iptal);
 

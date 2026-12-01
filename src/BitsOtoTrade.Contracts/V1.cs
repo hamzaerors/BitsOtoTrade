@@ -27,6 +27,16 @@ public sealed record HesapIstegi(string Ad, string Tur, decimal YatirimTutari);
 public sealed record IzlemeYaniti(string Sembol, decimal? AlimOrani, DateTimeOffset Eklenme,
     decimal? SonFiyat = null, decimal? GunlukDegisim = null, SonUyariOzetiYaniti? SonUyari = null);
 
+/// <summary>Kullanıcının uyarı filtresi (pano ve bildirim). Uyarı üretimini ve Demo kararlarını değiştirmez.</summary>
+public sealed record UyariFiltresiYaniti(decimal EnDusukPuan, bool YalnizGuclu, IReadOnlyList<string> Dilimler, decimal UretimEsigi, decimal GucluEsigi);
+
+public sealed record UyariFiltresiIstegi(decimal EnDusukPuan, bool YalnizGuclu, IReadOnlyList<string> Dilimler);
+
+public sealed record AyarDegisikligiYaniti(DateTimeOffset Zaman, string? Eski, string Yeni);
+
+/// <summary>Salt okunur parametre. Birim: "oran" (0,05 = %5), "adet", "tl", "mum", "kat", "puan".</summary>
+public sealed record ParametreYaniti(string Grup, string Kural, string Ad, decimal Deger, string Birim);
+
 public sealed record SonUyariOzetiYaniti(long Id, string Yon, decimal Puan, string Guc, DateTimeOffset MumBaslangici);
 
 public sealed record IzlemeIstegi(decimal? AlimOrani);

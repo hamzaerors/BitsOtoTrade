@@ -498,6 +498,73 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                     b.ToTable("izleme_listesi", (string)null);
                 });
 
+            modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.KullaniciAyarGecmisiKaydi", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Anahtar")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("anahtar");
+
+                    b.Property<string>("EskiDeger")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("eski_deger");
+
+                    b.Property<Guid>("KullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("kullanici_id");
+
+                    b.Property<string>("YeniDeger")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("yeni_deger");
+
+                    b.Property<DateTimeOffset>("Zaman")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("zaman");
+
+                    b.HasKey("Id")
+                        .HasName("pk_kullanici_ayar_gecmisi");
+
+                    b.HasIndex("KullaniciId", "Anahtar", "Id")
+                        .HasDatabaseName("ix_kullanici_ayar_gecmisi_kullanici_id_anahtar_id");
+
+                    b.ToTable("kullanici_ayar_gecmisi", (string)null);
+                });
+
+            modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.KullaniciAyarKaydi", b =>
+                {
+                    b.Property<Guid>("KullaniciId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("kullanici_id");
+
+                    b.Property<string>("Anahtar")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("anahtar");
+
+                    b.Property<string>("Deger")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("deger");
+
+                    b.Property<DateTimeOffset>("Guncelleme")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("guncelleme");
+
+                    b.HasKey("KullaniciId", "Anahtar")
+                        .HasName("pk_kullanici_ayarlari");
+
+                    b.ToTable("kullanici_ayarlari", (string)null);
+                });
+
             modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.KullaniciKaydi", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1030,6 +1097,26 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_izleme_listesi_hesaplar_hesap_id");
+                });
+
+            modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.KullaniciAyarGecmisiKaydi", b =>
+                {
+                    b.HasOne("BitsOtoTrade.Infrastructure.Veri.Kayitlar.KullaniciKaydi", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_kullanici_ayar_gecmisi_kullanicilar_kullanici_id");
+                });
+
+            modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.KullaniciAyarKaydi", b =>
+                {
+                    b.HasOne("BitsOtoTrade.Infrastructure.Veri.Kayitlar.KullaniciKaydi", null)
+                        .WithMany()
+                        .HasForeignKey("KullaniciId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_kullanici_ayarlari_kullanicilar_kullanici_id");
                 });
 
             modelBuilder.Entity("BitsOtoTrade.Infrastructure.Veri.Kayitlar.ParaHareketiKaydi", b =>

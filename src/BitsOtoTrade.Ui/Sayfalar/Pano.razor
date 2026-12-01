@@ -71,6 +71,11 @@ else
             <MudPaper Class="pa-4">
                 <div class="d-flex align-center justify-space-between">
                     <MudText Typo="Typo.h6">Son uyarılar</MudText>
+                    @if (_filtre is { } f && FiltreVar(f))
+                    {
+                        <MudLink Href="ayarlar" Typo="Typo.caption" data-test="filtre-ozeti">filtre: @FiltreOzeti(f)</MudLink>
+                    }
+                    <MudSpacer />
                     <MudIconButton Icon="@Icons.Material.Filled.Refresh" OnClick="YenileAsync" aria-label="Yenile" />
                 </div>
                 <UyariListesi Uyarilar="_uyarilar" />
@@ -83,6 +88,7 @@ else
     private IReadOnlyList<IzlemeYaniti> _izleme = [];
     private IReadOnlyList<UyariYaniti> _uyarilar = [];
     private ServisDurumuYaniti? _servis;
+    private UyariFiltresiYaniti? _filtre;
     private OrtamYaniti? _ortam;
     private string _yeniSembol = "";
     private decimal? _yeniOran;
@@ -103,6 +109,7 @@ else
         {
             _servis = await Api.ServisAsync();
             _ortam ??= await Api.OrtamAsync();
+            _filtre = await Api.UyariFiltresiAsync();
             _uyarilar = await Api.UyarilarAsync();
             _izleme = Oturum.SeciliHesap is { } h ? await Api.IzlemeAsync(h.Id) : [];
         }
@@ -135,8 +142,19 @@ else
         await YenileAsync();
     }
 
+    /// <summary>Canlı gelen uyarıya da kullanıcının filtresi uygulanır (sunucudaki liste ile aynı kural).</summary>
+    public static bool FiltredenGecer(UyariFiltresiYaniti? f, UyariYaniti u) =>
+        f is null || (u.Puan >= f.EnDusukPuan && (!f.YalnizGuclu || u.Guc == "guclu") && f.Dilimler.Contains(u.Dilim));
+
+    private static bool FiltreVar(UyariFiltresiYaniti f) => f.EnDusukPuan > f.UretimEsigi || f.YalnizGuclu || f.Dilimler.Count < 3;
+
+    private static string FiltreOzeti(UyariFiltresiYaniti f) =>
+        string.Join(" · ", new[] { f.EnDusukPuan > f.UretimEsigi ? $"≥ {Bicim.Puan(f.EnDusukPuan)} puan" : null, f.YalnizGuclu ? "yalnız güçlü" : null,
+            f.Dilimler.Count < 3 ? string.Join(", ", f.Dilimler.Select(Bicim.Dilim)) : null }.Where(x => x is not null));
+
     private void YeniUyari(UyariYaniti u) => InvokeAsync(() =>
     {
+        if (!FiltredenGecer(_filtre, u)) return;
         _uyarilar = [u, .. _uyarilar];
         Bildirim.Add($"{Bicim.Yon(u.Yon)} {u.Sembol} · {Bicim.Dilim(u.Dilim)} · {Bicim.Puan(u.Puan)} puan", u.Yon == "al" ? Severity.Success : Severity.Warning);
         StateHasChanged();

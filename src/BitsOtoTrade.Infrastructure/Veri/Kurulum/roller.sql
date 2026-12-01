@@ -16,6 +16,5 @@ CREATE DATABASE bitsoto OWNER bitsoto_sahip ENCODING 'UTF8';
 \connect bitsoto
 ALTER SCHEMA public OWNER TO bitsoto_sahip;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
--- Sahip sonradan tablo açtığında (yeni migration) uygulama kullanıcısı da yetki alsın.
-ALTER DEFAULT PRIVILEGES FOR ROLE bitsoto_sahip IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO bitsoto_uygulama;
+-- Tablolara varsayılan yetki verilmez: her migration yetkiyi tablo başına açıkça verir (en az yetki; PRJ-0004 T11).
 ALTER DEFAULT PRIVILEGES FOR ROLE bitsoto_sahip IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO bitsoto_uygulama;

@@ -106,7 +106,8 @@ public sealed class BilesenTestleri
             .Yanit($"GET api/v1/hesaplar/{hesap.Id}/izleme", HttpStatusCode.OK, new[] { new IzlemeYaniti("THYAO", 0.3m, An, 287.5m, 0.0125m, new SonUyariOzetiYaniti(1, "al", 72.4m, "orta", An)) })
             .Yanit("GET api/v1/uyarilar", HttpStatusCode.OK, new[] { Uyari("al") })
             .Yanit("GET api/v1/servis", HttpStatusCode.OK, new ServisDurumuYaniti("analiz", An, An, "çalışıyor", false))
-            .Yanit("GET api/v1/ortam", HttpStatusCode.OK, new OrtamYaniti("yapay", true));
+            .Yanit("GET api/v1/ortam", HttpStatusCode.OK, new OrtamYaniti("yapay", true))
+            .Yanit("GET api/v1/profil/uyari-filtresi", HttpStatusCode.OK, new UyariFiltresiYaniti(70m, true, ["5dk", "1s"], 60m, 75m));
         b.Services.AddSingleton(api.Istemci());
         b.Services.AddSingleton<OturumDurumu>();
         b.Services.AddSingleton(new CanliUyariServisi(new Uri("http://test/hub")));
@@ -119,6 +120,7 @@ public sealed class BilesenTestleri
         Assert.Equal("287,50", k.Find("[data-test=son-fiyat]").TextContent.Trim());
         Assert.Equal("+1,25%", k.Find("[data-test=degisim]").TextContent.Trim());
         Assert.Contains("72,4 · 30.11 10:00", k.Find("[data-test=son-uyari]").TextContent);
+        Assert.Equal("filtre: ≥ 70 puan · yalnız güçlü · 5 dk, 1 saat", k.Find("[data-test=filtre-ozeti]").TextContent.Trim());
     }
 
     [Fact]

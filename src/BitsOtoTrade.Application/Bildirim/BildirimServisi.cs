@@ -27,10 +27,14 @@ public sealed class BildirimServisi(
     {
         var simdi = saat.SimdiUtc;
         var kullanicilar = new HashSet<Guid>();
+        var filtreler = new Dictionary<Guid, UyariFiltresi>();
         foreach (var u in await depo.YeniUyarilarAsync(simdi - _a.GeriyeBakis, iptal))
         foreach (var k in await depo.PayiIzleyenlerAsync(u.Sembol, iptal))
         {
             kullanicilar.Add(k);
+            // Kullanıcının filtresi (P2-5): geçmeyen uyarı kuyruğa hiç girmez; filtre sonradan gevşetilirse eski uyarı gönderilmez.
+            if (!filtreler.TryGetValue(k, out var filtre)) filtreler[k] = filtre = await depo.UyariFiltresiAsync(k, iptal);
+            if (!filtre.Gecer(u.Puan, u.Guc, u.Dilim)) continue;
             foreach (var kanal in (await depo.HedeflerAsync(k, iptal)).Select(h => h.Kanal).Distinct())
                 await depo.KuyrugaEkleAsync(k, u.Id, kanal, simdi, iptal);
         }

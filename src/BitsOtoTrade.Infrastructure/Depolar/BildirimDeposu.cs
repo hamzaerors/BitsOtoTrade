@@ -23,6 +23,9 @@ public sealed class BildirimDeposu(VeriTabaniFabrikasi fabrika) : IBildirimDepos
         return await db.Database.SqlQuery<Guid>($"SELECT kullanici_id AS \"Value\" FROM bildirim_abonelikleri WHERE sembol = {sembol}").ToListAsync(iptal);
     }
 
+    public async Task<UyariFiltresi> UyariFiltresiAsync(Guid kullanici, CancellationToken iptal) =>
+        await new KullaniciAyarDeposu(fabrika).OkuAsync<UyariFiltresi>(kullanici, UyariFiltresi.Anahtar, iptal) ?? UyariFiltresi.Varsayilan;
+
     public async Task<IReadOnlyList<BildirimHedefi>> HedeflerAsync(Guid kullanici, CancellationToken iptal)
     {
         await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(kullanici));

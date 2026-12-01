@@ -18,6 +18,8 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
     public DbSet<UyariKaydi> Uyarilar => Set<UyariKaydi>();
     public DbSet<AyarKaydi> Ayarlar => Set<AyarKaydi>();
     public DbSet<AyarGecmisiKaydi> AyarGecmisi => Set<AyarGecmisiKaydi>();
+    public DbSet<KullaniciAyarKaydi> KullaniciAyarlari => Set<KullaniciAyarKaydi>();
+    public DbSet<KullaniciAyarGecmisiKaydi> KullaniciAyarGecmisi => Set<KullaniciAyarGecmisiKaydi>();
     public DbSet<ServisDurumuKaydi> ServisDurumu => Set<ServisDurumuKaydi>();
     public DbSet<BildirimTercihiKaydi> BildirimTercihleri => Set<BildirimTercihiKaydi>();
     public DbSet<TarayiciAboneligiKaydi> TarayiciAbonelikleri => Set<TarayiciAboneligiKaydi>();
@@ -113,6 +115,24 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.Property(x => x.EskiDeger).HasColumnType("jsonb");
             e.Property(x => x.YeniDeger).HasColumnType("jsonb");
             e.HasOne<HesapKaydi>().WithMany().HasForeignKey(x => x.HesapId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<KullaniciAyarKaydi>(e =>
+        {
+            e.ToTable("kullanici_ayarlari");
+            e.HasKey(x => new { x.KullaniciId, x.Anahtar });
+            e.Property(x => x.Anahtar).HasMaxLength(100);
+            e.Property(x => x.Deger).HasColumnType("jsonb");
+            e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<KullaniciAyarGecmisiKaydi>(e =>
+        {
+            e.ToTable("kullanici_ayar_gecmisi");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Anahtar).HasMaxLength(100);
+            e.Property(x => x.EskiDeger).HasColumnType("jsonb");
+            e.Property(x => x.YeniDeger).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.KullaniciId, x.Anahtar, x.Id });
+            e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
         });
 
         m.Entity<ServisDurumuKaydi>(e =>

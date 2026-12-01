@@ -135,6 +135,25 @@ public sealed class AyarGecmisiKaydi
     public DateTimeOffset Zaman { get; set; }
 }
 
+/// <summary>Kullanıcıya ait ayar (ör. uyarı filtresi): hesaptan bağımsız, kullanıcı kapsamında (RLS).</summary>
+public sealed class KullaniciAyarKaydi
+{
+    public Guid KullaniciId { get; set; }
+    public required string Anahtar { get; set; }
+    public required string Deger { get; set; }
+    public DateTimeOffset Guncelleme { get; set; }
+}
+
+public sealed class KullaniciAyarGecmisiKaydi
+{
+    public long Id { get; set; }
+    public Guid KullaniciId { get; set; }
+    public required string Anahtar { get; set; }
+    public string? EskiDeger { get; set; }
+    public required string YeniDeger { get; set; }
+    public DateTimeOffset Zaman { get; set; }
+}
+
 /// <summary>Servislerin sağlık kaydı (tek satır / servis).</summary>
 public sealed class ServisDurumuKaydi
 {

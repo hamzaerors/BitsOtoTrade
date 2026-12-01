@@ -59,6 +59,7 @@ public static class Uclar
         });
 
         DemoUclari.Esle(k);
+        AyarUclari.Esle(k);
 
         k.MapGet("/paylar/{sembol}/mumlar", MumlarAsync);
         k.MapGet("/paylar/{sembol}/formasyonlar", FormasyonlarAsync);
@@ -215,12 +216,15 @@ public static class Uclar
         return Results.Ok(satirlar);
     }
 
-    private static async Task<IResult> UyarilarAsync(int? adet, ClaimsPrincipal p, HesapDeposu h, UyariDeposu u, CancellationToken c)
+    /// <summary>İzlenen payların uyarıları; kullanıcının uyarı filtresi uygulanır (<paramref name="tumu"/> = true ise uygulanmaz, ör. hisse sayfası).</summary>
+    private static async Task<IResult> UyarilarAsync(int? adet, bool? tumu, ClaimsPrincipal p, HesapDeposu h, UyariDeposu u, KullaniciAyarDeposu ayar, CancellationToken c)
     {
         var semboller = new HashSet<string>();
         foreach (var hesap in await h.KullanicininHesaplariAsync(p.KullaniciId(), c))
             foreach (var i in await h.IzlemeListesiAsync(hesap.Id, c)) semboller.Add(i.Sembol);
-        var kayitlar = await u.SonUyarilarAsync(semboller, Math.Clamp(adet ?? 50, 1, 500), c);
+        var filtre = tumu == true ? null : await AyarUclari.FiltreAsync(p.KullaniciId(), ayar, c);
+        var kayitlar = await u.SonUyarilarAsync(semboller, Math.Clamp(adet ?? 50, 1, 500), c, filtre is null ? null
+            : new UyariSorgusu(filtre.EnDusukPuan, filtre.YalnizGuclu, [.. filtre.Dilimler.Select(d => (short)Donusum.Dilim(d)!.Value)]));
         return Results.Ok(kayitlar.Select(Donusum.Uyari));
     }
 

@@ -1,0 +1,115 @@
+@page "/ayarlar"
+@inject ApiIstemcisi Api
+@inject ISnackbar Bildirim
+
+<MudText Typo="Typo.h5" Class="mt-2">Ayarlar</MudText>
+
+<MudPaper Class="pa-4 mt-3" data-test="uyari-filtresi">
+    <MudText Typo="Typo.h6">Uyarı filtresi</MudText>
+    <MudText Typo="Typo.body2" Class="mb-2">
+        Panoda ve bildirimlerde hangi uyarıları göreceğinizi seçer. Uyarı üretimini, Demo kararlarını ve risk kurallarını değiştirmez.
+        @if (_filtre is not null)
+        {
+            <span>Uyarılar zaten en az @Bicim.Puan(_filtre.UretimEsigi) puanla üretilir; @Bicim.Puan(_filtre.GucluEsigi) ve üstü "güçlü"dür.</span>
+        }
+    </MudText>
+    <div class="d-flex flex-wrap gap-4 align-center">
+        <MudNumericField T="decimal" @bind-Value="_enDusuk" Label="En düşük puan" Min="0m" Max="100m" Step="5m" Style="max-width: 160px" data-test="en-dusuk-puan" />
+        <MudCheckBox T="bool" @bind-Value="_yalnizGuclu" Label="Yalnız güçlü uyarılar" data-test="yalniz-guclu" />
+        @foreach (var d in Dilimler)
+        {
+            <MudCheckBox T="bool" Value="_dilimler.Contains(d)" ValueChanged="@(v => DilimSec(d, v))" Label="@Bicim.Dilim(d)" data-test="@($"dilim-{d}")" />
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="KaydetAsync" Disabled="_dilimler.Count == 0" data-test="filtre-kaydet">Kaydet</MudButton>
+    </div>
+    @if (_dilimler.Count == 0)
+    {
+        <MudText Typo="Typo.caption" Color="Color.Error">En az bir zaman dilimi seçin.</MudText>
+    }
+    @if (_gecmis.Count > 0)
+    {
+        <MudText Typo="Typo.subtitle2" Class="mt-3">Değişiklik geçmişi</MudText>
+        @foreach (var g in _gecmis)
+        {
+            <MudText Typo="Typo.caption" data-test="filtre-gecmis">@Bicim.Saat(g.Zaman) · @(g.Eski ?? "varsayılan") → @g.Yeni</MudText>
+        }
+    }
+</MudPaper>
+
+@foreach (var grup in _parametreler.GroupBy(p => p.Grup))
+{
+    <MudPaper Class="pa-4 mt-3" data-test="@($"parametreler-{grup.Key}")">
+        <div class="d-flex align-center gap-2">
+            <MudText Typo="Typo.h6">@(grup.Key == "risk" ? "Risk kuralları" : "Analiz parametreleri")</MudText>
+            <MudChip T="string" Size="Size.Small" Icon="@Icons.Material.Filled.Lock" data-test="salt-okunur">salt okunur</MudChip>
+        </div>
+        <MudText Typo="Typo.caption">
+            @(grup.Key == "risk" ? "Risk kuralları ekrandan değiştirilemez; değişiklik sizin onayınız ve testle yapılır." : "Onaylı varsayılanlar; değişiklik ancak geri test ve onayla yapılır.")
+        </MudText>
+        <MudSimpleTable Dense="true" Hover="true" Class="mt-2">
+            <tbody>
+                @foreach (var p in grup)
+                {
+                    <tr data-test="parametre">
+                        <td style="width: 7em"><MudText Typo="Typo.caption">@p.Kural</MudText></td>
+                        <td>@p.Ad</td>
+                        <td style="text-align: right; white-space: nowrap"><b>@Deger(p)</b></td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    </MudPaper>
+}
+
+@code {
+    private static readonly string[] Dilimler = ["5dk", "1s", "1g"];
+    private UyariFiltresiYaniti? _filtre;
+    private decimal _enDusuk;
+    private bool _yalnizGuclu;
+    private HashSet<string> _dilimler = [.. Dilimler];
+    private IReadOnlyList<AyarDegisikligiYaniti> _gecmis = [];
+    private IReadOnlyList<ParametreYaniti> _parametreler = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            Yukle(await Api.UyariFiltresiAsync());
+            _gecmis = await Api.UyariFiltresiGecmisiAsync();
+            _parametreler = await Api.ParametrelerAsync();
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private void Yukle(UyariFiltresiYaniti? f)
+    {
+        _filtre = f;
+        if (f is null) return;
+        (_enDusuk, _yalnizGuclu, _dilimler) = (f.EnDusukPuan, f.YalnizGuclu, [.. f.Dilimler]);
+    }
+
+    private void DilimSec(string d, bool secili)
+    {
+        if (secili) _dilimler.Add(d); else _dilimler.Remove(d);
+    }
+
+    private async Task KaydetAsync()
+    {
+        try
+        {
+            Yukle(await Api.UyariFiltresiYazAsync(new UyariFiltresiIstegi(_enDusuk, _yalnizGuclu, [.. Dilimler.Where(_dilimler.Contains)])));
+            _gecmis = await Api.UyariFiltresiGecmisiAsync();
+            Bildirim.Add("Uyarı filtresi kaydedildi.", Severity.Success);
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    public static string Deger(ParametreYaniti p) => p.Birim switch
+    {
+        "oran" => Bicim.Yuzde(p.Deger),
+        "tl" => p.Deger.ToString("N0", Bicim.Tr) + " ₺",
+        "kat" => p.Deger.ToString("0.##", Bicim.Tr) + " ×",
+        "mum" => $"{p.Deger:0} mum",
+        _ => p.Deger.ToString("0.##", Bicim.Tr),
+    };
+}

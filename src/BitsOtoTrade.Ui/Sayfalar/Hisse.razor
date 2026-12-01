@@ -90,7 +90,7 @@
         _gostergeler = await Api.GostergelerAsync(Sembol, _dilim, 300);
         _formasyonlar = await Api.FormasyonlarAsync(Sembol, _dilim, _dilim == "1g" ? 365 : 10);
         _ozet = await Api.OzetAsync(Sembol, _dilim);
-        _uyarilar = (await Api.UyarilarAsync(200)).Where(u => u.Sembol == Sembol && u.Dilim == _dilim).ToList();
+        _uyarilar = (await Api.UyarilarAsync(200, tumu: true)).Where(u => u.Sembol == Sembol && u.Dilim == _dilim).ToList();
         _bos = _mumlar.Count == 0;
         StateHasChanged();
         await CizAsync();
