@@ -59,7 +59,7 @@ public static class GeriTestKomutu
                     CsvDisaAktarici.Yaz(w, y.Mumlar);
                 }
                 // Isınma: saatlik göstergeler için ~33 işlem günü 5 dakikalık geçmiş (GecmisYukleyici).
-                bas = istenenBas ?? IslemGunuSonra(takvim, kapsam.Ilk, GecmisYukleyici.GerekenSaatlik / 8 + 2);
+                bas = istenenBas ?? GeriTestRaporlayici.IslemGunuSonra(takvim, kapsam.Ilk, GeriTestRaporlayici.IsinmaGunu);
                 bit = istenenBit ?? kapsam.Son;
                 kaynak = new ListePiyasaVerisi(y.Mumlar);
                 kaynakAdi = $"Yahoo Finance, gecikmeli ({y.Mumlar.Count:N0} mum; 5 dk {kapsam.Ilk:yyyy-MM-dd}…{kapsam.Son:yyyy-MM-dd})";
@@ -101,15 +101,5 @@ public static class GeriTestKomutu
             Console.Error.WriteLine($"Hata: {e.Message}");
             return 1;
         }
-    }
-
-    private static DateOnly IslemGunuSonra(SeansTakvimi takvim, DateOnly gun, int islemGunu)
-    {
-        for (var n = 0; n < islemGunu; )
-        {
-            gun = gun.AddDays(1);
-            if (takvim.GunTuru(gun) != SeansGunuTuru.Tatil) n++;
-        }
-        return gun;
     }
 }

@@ -119,6 +119,10 @@ builder.Services.AddSingleton(sp => new SistemAlarmServisi(sp.GetRequiredService
 builder.Services.AddHostedService<SistemAlarmArkaPlanServisi>();
 builder.Services.AddHostedService<MetrikOzetiServisi>();
 
+// ---- Ekrandan başlatılan geriye dönük test (PRJ-0004 T26): veri Yahoo'dan (gecikmeli), canlı veri kaynağından bağımsız. ----
+builder.Services.AddSingleton<BitsOtoTrade.Application.Rapor.IGeriTestDeposu, GeriTestDeposu>();
+if (builder.Configuration.GetValue("GeriTest:Acik", true)) builder.Services.AddHostedService<GeriTestArkaPlanServisi>();
+
 builder.Services.AddSingleton<HazirlikDenetimi>();
 var host = builder.Build();
 

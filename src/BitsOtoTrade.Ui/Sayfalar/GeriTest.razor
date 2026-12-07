@@ -1,0 +1,354 @@
+@page "/geri-test"
+@implements IAsyncDisposable
+@inject ApiIstemcisi Api
+@inject OturumDurumu Oturum
+@inject ISnackbar Bildirim
+@inject IJSRuntime Js
+@inject TemaDurumu Tema
+
+<div class="bo-sayfa-baslik">
+    <h1>Geriye dönük test</h1>
+    <Etiket Tur="bilgi" data-test="geri-test-etiketi">GERİYE DÖNÜK TEST · SANAL PARA</Etiket>
+    <Etiket Tur="uyari" data-test="gecikmeli-etiketi">GECİKMELİ VERİ · YAHOO FINANCE</Etiket>
+</div>
+
+<Panel Baslik="Yeni test" Class="mb-3" data-test="yeni-test">
+    <p class="ikincil mt-0 mb-3">
+        Seçilen paylarda canlıdakiyle aynı motor ve kurallar (R-01–R-15, kayma ve komisyon dahil) geçmiş fiyatlarla çalışır; kurallar burada değiştirilmez.
+        Fiyatlar Yahoo Finance'tan ~15 dk gecikmeli alınır; 5 dakikalık veri yalnız son ~59 gün için vardır ve ilk @IsinmaGunu işlem günü göstergelerin
+        ısınmasına gider. Tarihleri boş bırakırsanız mümkün olan en uzun dönem test edilir. Gerçek emir gönderilmez.
+    </p>
+    <div class="bo-form-satir">
+        <MudTextField @bind-Value="_paylar" Label="Paylar (virgülle)" Variant="Variant.Outlined" Margin="Margin.Dense" Style="min-width: 260px" data-test="gt-paylar" />
+        <MudDatePicker @bind-Date="_baslangic" Label="Başlangıç (boş: otomatik)" Variant="Variant.Outlined" Margin="Margin.Dense" Culture="Bicim.Tr" DateFormat="dd.MM.yyyy" Clearable="true" Style="max-width: 200px" data-test="gt-baslangic" />
+        <MudDatePicker @bind-Date="_bitis" Label="Bitiş (boş: son gün)" Variant="Variant.Outlined" Margin="Margin.Dense" Culture="Bicim.Tr" DateFormat="dd.MM.yyyy" Clearable="true" Style="max-width: 200px" data-test="gt-bitis" />
+        <MudNumericField @bind-Value="_tutar" Label="Sanal tutar (₺)" Min="1000m" Step="10000m" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 180px" data-test="gt-tutar" />
+        <MudNumericField @bind-Value="_oran" Label="Alım oranı (boş: 1 ÷ pay)" Min="0.01m" Max="1m" Step="0.05m" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 200px" data-test="gt-oran" />
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" OnClick="BaslatAsync" Disabled="@(_gonderiliyor || Bekleyen)" data-test="gt-baslat">Testi çalıştır</MudButton>
+    </div>
+</Panel>
+
+<Panel Baslik="Testler" Aciklama="@($"son {_testler.Count} test")" Dolgusuz="true" Class="mb-3" data-test="testler">
+    @if (_testler.Count == 0)
+    {
+        <div class="pa-4 ikincil" data-test="test-yok">Henüz test yok.</div>
+    }
+    else
+    {
+        <div class="tablo-kaydir">
+            <table class="veri-tablo">
+                <thead><tr><th>#</th><th>Başlatma</th><th>Paylar</th><th>Dönem</th><th class="sag">Tutar</th><th>Durum</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var t in _testler)
+                    {
+                        <tr class="@(t.Id == _secili?.Ozet.Id ? "secili" : "") @(t.Durum == "tamamlandi" ? "tiklanir" : "")" @onclick="() => SecAsync(t)" data-test="test-satiri">
+                            <td class="ikincil">@t.Id</td>
+                            <td class="sayi">@Bicim.Saat(t.Olusturma)</td>
+                            <td>@string.Join(", ", t.Paylar)</td>
+                            <td class="sayi">@Donem(t.Baslangic, t.Bitis)</td>
+                            <td class="sag">@Bicim.Fiyat(t.Tutar)</td>
+                            <td>
+                                <Etiket Tur="@DurumTuru(t.Durum)" data-test="test-durumu">@DurumMetni(t.Durum)</Etiket>
+                                @if (t.Hata is not null) { <span class="ikincil ml-2" data-test="test-hatasi">@t.Hata</span> }
+                            </td>
+                            <td class="sag">
+                                @if (t.Durum != "calisiyor")
+                                {
+                                    <MudIconButton Icon="@Icons.Material.Outlined.Delete" Size="Size.Small" OnClick="() => SilAsync(t.Id)" aria-label="Sil" title="Sil" data-test="test-sil" />
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</Panel>
+
+@if (_secili is { } s)
+{
+    var pf = s.Performans;
+    var net = pf.SonTutar - pf.BaslangicTutari;
+    var kazanan = s.Islemler.Count(i => i.Net > 0);
+    <div class="d-flex flex-wrap align-center gap-2 mb-2">
+        <h2 class="bo-bolum-baslik" style="margin: 0" data-test="sonuc-baslik">Test #@s.Ozet.Id · @Donem(s.Baslangic, s.Bitis)</h2>
+        <span class="ikincil" style="font-size: .75rem">@s.VeriKaynagi · @s.IslemGunu işlem günü · @s.UyariSayisi uyarı</span>
+    </div>
+    <div class="bo-gostergeler mb-3" data-test="sonuc-ozet">
+        <Gosterge Ad="Net K/Z" Deger="@($"{Isaretli(net)} ₺")" Alt="@($"{Bicim.Fiyat(pf.BaslangicTutari)} → {Bicim.Fiyat(pf.SonTutar)}")" Renk="@Renk(net)" Test="gt-net" />
+        <Gosterge Ad="Getiri" Deger="@Bicim.Degisim(pf.ToplamGetiri)" Alt="@($"en büyük düşüş {Bicim.Yuzde(pf.EnBuyukDusus)}")" Renk="@Renk(pf.ToplamGetiri)" />
+        <Gosterge Ad="İşlem" Deger="@s.Islemler.Count.ToString(Bicim.Tr)" Alt="@($"{kazanan} kazanan · {s.Islemler.Count - kazanan} kaybeden")" Test="gt-islem" />
+        <Gosterge Ad="Kazanma oranı" Deger="@Bicim.Yuzde(pf.KazanmaOrani)" />
+        <Gosterge Ad="Kâr faktörü" Deger="@(pf.KarFaktoru is { } kf ? kf.ToString("0.00", Bicim.Tr) : "—")" />
+        <Gosterge Ad="Komisyon" Deger="@($"{Bicim.Fiyat(pf.ToplamKomisyon)} ₺")" Alt="alış + satış" />
+    </div>
+
+    <Panel Dolgusuz="true" Class="mb-3">
+        <div class="d-flex flex-wrap align-center gap-3" style="padding: 8px 12px; border-bottom: 1px solid var(--mud-palette-lines-default)">
+            <div class="bo-sekmeler" data-test="pay-sekmeleri">
+                @foreach (var p in s.Ozet.Paylar)
+                {
+                    var payNet = s.Islemler.Where(i => i.Sembol == p).Sum(i => i.Net);
+                    <button type="button" class="@(p == _pay ? "secili" : "")" @onclick="() => PaySecAsync(p)" data-test="@($"pay-{p}")">@p <span class="sayi">@Isaretli(payNet)</span></button>
+                }
+            </div>
+            <span class="ikincil" style="font-size: .75rem">5 dakikalık mumlar · <span style="color: #089981">▲ AL</span> · <span style="color: #e1353f">▼ SAT</span></span>
+            <MudSpacer />
+            <MudButton Size="Size.Small" Variant="Variant.Outlined" OnClick="TumuAsync" data-test="tum-donem">Tüm dönem</MudButton>
+        </div>
+        <div id="@_grafikKimligi" style="height: 480px; width: 100%;" data-test="islem-grafigi"></div>
+    </Panel>
+
+    <Panel Baslik="İşlem hareketleri" Aciklama="Satıra tıklayınca grafik o işleme yakınlaşır" Dolgusuz="true" Class="mb-3" data-test="islem-hareketleri">
+        @if (s.Islemler.Count == 0)
+        {
+            <div class="pa-4 ikincil" data-test="islem-yok">Bu testte kapanan işlem yok. Alım neden açılmadı: aşağıdaki retlere bakın.</div>
+        }
+        else
+        {
+            <div class="tablo-kaydir">
+                <table class="veri-tablo">
+                    <thead><tr><th>#</th><th>Pay</th><th>Alış</th><th class="sag">Alış fiyatı</th><th>Satış</th><th class="sag">Satış fiyatı</th><th class="sag">Adet</th><th class="sag">Süre</th><th>Çıkış nedeni</th><th class="sag">Brüt K/Z ₺</th><th class="sag">Komisyon ₺</th><th class="sag">Net K/Z ₺</th></tr></thead>
+                    <tbody>
+                        @for (var n = 0; n < s.Islemler.Count; n++)
+                        {
+                            var i = s.Islemler[n];
+                            var no = n + 1;
+                            <tr class="tiklanir @(no == _seciliIslem ? "secili" : "")" @onclick="() => OdaklaAsync(no)" data-test="islem-satiri">
+                                <td class="ikincil">@no</td>
+                                <td><b>@i.Sembol</b></td>
+                                <td class="sayi"><Etiket Tur="al">AL</Etiket> @Bicim.Saat(i.Alis)</td>
+                                <td class="sag">@Bicim.Fiyat(i.AlisFiyati)</td>
+                                <td class="sayi"><Etiket Tur="sat">SAT</Etiket> @Bicim.Saat(i.Satis)</td>
+                                <td class="sag">@Bicim.Fiyat(i.SatisFiyati)</td>
+                                <td class="sag">@i.Adet</td>
+                                <td class="sag ikincil">@IslemIsaretleri.Sure(i.Alis, i.Satis)</td>
+                                <td>@IslemIsaretleri.CikisNedeni(i.CikisNedeni)@(i.SatisSayisi > 1 ? $" ({i.SatisSayisi} satış)" : "")</td>
+                                <td class="sag @Renk(i.Brut)">@Isaretli(i.Brut)</td>
+                                <td class="sag ikincil">@Bicim.Fiyat(i.Komisyon)</td>
+                                <td class="sag @Renk(i.Net)" data-test="islem-net">@Isaretli(i.Net)</td>
+                            </tr>
+                        }
+                        <tr class="toplam">
+                            <td colspan="9">Toplam (@s.Islemler.Count işlem)</td>
+                            <td class="sag @Renk(s.Islemler.Sum(i => i.Brut))">@Isaretli(s.Islemler.Sum(i => i.Brut))</td>
+                            <td class="sag">@Bicim.Fiyat(s.Islemler.Sum(i => i.Komisyon))</td>
+                            <td class="sag @Renk(s.Islemler.Sum(i => i.Net))" data-test="islem-toplam">@Isaretli(s.Islemler.Sum(i => i.Net))</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        }
+    </Panel>
+
+    <Panel Baslik="Risk olayları ve alım retleri" Aciklama="@RetOzeti(s)" Dolgusuz="true" data-test="gt-olaylar">
+        <div class="tablo-kaydir yuksek">
+            @foreach (var o in s.Olaylar.Where(o => o.Sembol is null || o.Sembol == _pay))
+            {
+                <div class="bo-olay @IslemOzeti.OlayRengi(o.Tur)" data-test="gt-olay">
+                    <div class="bo-olay-zaman">@Bicim.Saat(o.Zaman)</div>
+                    <div><span class="bo-olay-tur">@IslemOzeti.OlayAdi(o.Tur)</span>@(o.Sembol is null ? "" : $" · {o.Sembol}")</div>
+                    <div></div>
+                    <div class="ikincil">@o.Aciklama</div>
+                </div>
+            }
+        </div>
+    </Panel>
+}
+
+@code {
+    private const int IsinmaGunu = 33;
+    private readonly string _grafikKimligi = "islem-grafigi-" + Guid.NewGuid().ToString("N")[..8];
+    private IReadOnlyList<GeriTestOzetiYaniti> _testler = [];
+    private GeriTestYaniti? _secili;
+    private string? _pay;
+    private IReadOnlyList<MumYaniti> _mumlar = [];
+    private int? _seciliIslem;
+    private string _paylar = "";
+    private DateTime? _baslangic;
+    private DateTime? _bitis;
+    private decimal _tutar = 100_000m;
+    private decimal? _oran = 0.2m;
+    private bool _gonderiliyor;
+    private bool _cizilecek;
+    private long? _bekleyenId;
+    private IJSObjectReference? _modul;
+    private PeriodicTimer? _zamanlayici;
+    private Task? _dongu;
+
+    private bool Bekleyen => _testler.Any(t => t.Durum is "bekliyor" or "calisiyor");
+
+    protected override async Task OnInitializedAsync()
+    {
+        Tema.Degisti += TemaDegisti;
+        if (Oturum.SeciliHesap is { } h)
+        {
+            try { _paylar = string.Join(", ", (await Api.IzlemeAsync(h.Id)).Select(x => x.Sembol)); }
+            catch (ApiHatasi) { }
+        }
+        await ListeyiYenileAsync();
+        if (_testler.FirstOrDefault(t => t.Durum == "tamamlandi") is { } son) await SecAsync(son);
+        _zamanlayici = new PeriodicTimer(TimeSpan.FromSeconds(3));
+        _dongu = TazeleAsync(_zamanlayici);
+    }
+
+    /// <summary>Bekleyen ya da çalışan test varken liste 3 sn'de bir tazelenir; başlatılan test bitince sonucu açılır.</summary>
+    private async Task TazeleAsync(PeriodicTimer z)
+    {
+        try
+        {
+            while (await z.WaitForNextTickAsync())
+            {
+                if (!Bekleyen) continue;
+                await InvokeAsync(async () =>
+                {
+                    await ListeyiYenileAsync();
+                    if (_bekleyenId is { } id && _testler.FirstOrDefault(t => t.Id == id) is { Durum: "tamamlandi" or "hata" } t)
+                    {
+                        _bekleyenId = null;
+                        if (t.Durum == "tamamlandi") await SecAsync(t);
+                        else Bildirim.Add($"Test #{t.Id} yapılamadı: {t.Hata}", Severity.Error);
+                    }
+                    StateHasChanged();
+                });
+            }
+        }
+        catch (ObjectDisposedException) { }
+    }
+
+    private async Task ListeyiYenileAsync()
+    {
+        try { _testler = await Api.GeriTestlerAsync(); }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private async Task BaslatAsync()
+    {
+        _gonderiliyor = true;
+        try
+        {
+            var paylar = _paylar.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            _bekleyenId = await Api.GeriTestBaslatAsync(new GeriTestIstegi(paylar,
+                _baslangic is { } b ? DateOnly.FromDateTime(b) : null, _bitis is { } e ? DateOnly.FromDateTime(e) : null, _tutar, _oran));
+            Bildirim.Add("Test sıraya alındı; veri indirilip çalıştırılıyor.", Severity.Info);
+            await ListeyiYenileAsync();
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+        finally { _gonderiliyor = false; }
+    }
+
+    private async Task SilAsync(long id)
+    {
+        try
+        {
+            await Api.GeriTestSilAsync(id);
+            if (_secili?.Ozet.Id == id) { _secili = null; await GrafigiKaldirAsync(); }
+            await ListeyiYenileAsync();
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private async Task SecAsync(GeriTestOzetiYaniti t)
+    {
+        if (t.Durum != "tamamlandi") return;
+        try
+        {
+            _secili = await Api.GeriTestAsync(t.Id);
+            _seciliIslem = null;
+            if (_secili is null) return;
+            // İlk sekme: işlem yapılan ilk pay (yoksa listenin ilki).
+            _pay = _secili.Islemler.FirstOrDefault()?.Sembol ?? _secili.Ozet.Paylar.FirstOrDefault();
+            await MumlariYukleAsync();
+        }
+        catch (ApiHatasi e) { Bildirim.Add(e.Message, Severity.Error); }
+    }
+
+    private async Task PaySecAsync(string pay)
+    {
+        _pay = pay;
+        _seciliIslem = null;
+        await MumlariYukleAsync();
+    }
+
+    private async Task MumlariYukleAsync()
+    {
+        if (_secili is null || _pay is null) return;
+        _mumlar = await Api.GeriTestMumlariAsync(_secili.Ozet.Id, _pay);
+        _cizilecek = true;   // grafik kutusu yeni çizilmiş olabilir: JS çağrısı render'dan sonra
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool ilk)
+    {
+        if (!_cizilecek) return;
+        _cizilecek = false;
+        await CizAsync();
+        if (_seciliIslem is { } no && _secili is not null && _modul is not null)
+        {
+            var i = _secili.Islemler[no - 1];
+            if (i.Sembol == _pay) await _modul.InvokeVoidAsync("odakla", _grafikKimligi, i.Alis, i.Satis, i.AlisFiyati, i.SatisFiyati);
+        }
+    }
+
+    /// <summary>Grafiğe gönderilen işaretler (test edilebilirlik için ayrı).</summary>
+    public IReadOnlyList<IslemIsareti> Isaretler =>
+        _secili is null || _pay is null ? [] : IslemIsaretleri.Olustur(_secili.Islemler, _secili.Gerceklesmeler, _pay, Tema.KoyuMu);
+
+    private async Task CizAsync()
+    {
+        _modul ??= await Js.InvokeAsync<IJSObjectReference>("import", "./_content/BitsOtoTrade.Ui/islem-grafigi.js");
+        await _modul.InvokeVoidAsync("ciz", _grafikKimligi, new { mumlar = _mumlar, isaretler = Isaretler, koyu = Tema.KoyuMu });
+    }
+
+    private async Task OdaklaAsync(int no)
+    {
+        if (_secili is null) return;
+        var i = _secili.Islemler[no - 1];
+        _seciliIslem = no;
+        if (i.Sembol != _pay)
+        {
+            _pay = i.Sembol;
+            await MumlariYukleAsync();   // çizimden sonra odaklanır
+            return;
+        }
+        if (_modul is not null) await _modul.InvokeVoidAsync("odakla", _grafikKimligi, i.Alis, i.Satis, i.AlisFiyati, i.SatisFiyati);
+    }
+
+    private async Task TumuAsync()
+    {
+        _seciliIslem = null;
+        if (_modul is not null) await _modul.InvokeVoidAsync("tumu", _grafikKimligi);
+    }
+
+    private void TemaDegisti() => _ = InvokeAsync(async () => { if (_secili is not null) await CizAsync(); });
+
+    private async Task GrafigiKaldirAsync()
+    {
+        if (_modul is null) return;
+        try { await _modul.InvokeVoidAsync("yokEt", _grafikKimligi); } catch (JSDisconnectedException) { }
+    }
+
+    private static string Donem(DateOnly? b, DateOnly? s) =>
+        b is null && s is null ? "otomatik" : $"{b?.ToString("dd.MM.yyyy", Bicim.Tr) ?? "otomatik"} – {s?.ToString("dd.MM.yyyy", Bicim.Tr) ?? "son gün"}";
+
+    private static string Isaretli(decimal d) => (d > 0 ? "+" : "") + Bicim.Fiyat(d);
+    private static string Renk(decimal d) => d > 0 ? "artı" : d < 0 ? "eksi" : "";
+    private static string DurumTuru(string d) => d switch { "tamamlandi" => "basari", "hata" => "hata", "calisiyor" => "bilgi", _ => "notr" };
+    private static string DurumMetni(string d) => d switch { "tamamlandi" => "tamamlandı", "calisiyor" => "çalışıyor", "hata" => "hata", _ => "sırada" };
+
+    private static string RetOzeti(GeriTestYaniti s)
+    {
+        var retler = s.Olaylar.Where(o => o.Tur == "AlimReddedildi").ToList();
+        return retler.Count == 0 ? $"{s.Olaylar.Count} olay" : $"{s.Olaylar.Count} olay · {retler.Count} alım reddi";
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Tema.Degisti -= TemaDegisti;
+        _zamanlayici?.Dispose();
+        if (_dongu is not null) await _dongu;
+        if (_modul is null) return;
+        try { await _modul.InvokeVoidAsync("yokEt", _grafikKimligi); await _modul.DisposeAsync(); }
+        catch (JSDisconnectedException) { }
+    }
+}

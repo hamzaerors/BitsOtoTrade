@@ -50,7 +50,7 @@ $env:BITSOTO_TEST_DB_SAHIP = "Host=localhost;Database=bitsoto_test;Username=bits
 dotnet test BitsOtoTrade.slnx
 ```
 
-Beklenen (T25 sonrası, `gelistirme`): **birim 380, entegrasyon 109 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
+Beklenen (T26 sonrası, `gelistirme`): **birim 389, entegrasyon 111 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
 testleri "Skipped" görünür; atlanan test geçmiş sayılmaz. Daha önce testleri canlı `bitsoto` veritabanında çalıştırdıysanız
 oradaki test kullanıcılarını temizlemek için veritabanını silip 3. adımı yeniden yapabilirsiniz.
 
@@ -129,6 +129,22 @@ Geri dönmek için `Veri:Kaynak`ı silin (`remove "Veri:Kaynak"`) ve bağlantı 
 değil Worker'ın veritabanına yazdığı kaynaktan okur. Otomatik alım yalnız `Veri:Yahoo:Pazarlar` listesindeki paylarda yapılır
 (Worker `appsettings.json`: BIST 30'dan 16 pay, Yıldız Pazar). Yahoo pazar ve tedbir bilgisi vermez; listede olmayan payda uyarı
 üretilir ama Demo alım yapmaz. Tedbirli payı listeye eklemeyin.
+
+
+## 6b. Ekrandan geriye dönük test (PRJ-0004 T26)
+
+Menüde **İşlem → Geriye dönük test**: payları (varsayılan seçili hesabın izleme listesi), isteğe bağlı tarihleri, sanal tutarı ve alım
+oranını girip **Testi çalıştır**. İstek veritabanına yazılır; Worker testi alıp Yahoo'dan veriyi indirir, canlıdakiyle aynı motor ve
+kurallarla çalıştırır ve sonucu kaydeder (birkaç saniye; 3 pay ~10 sn). Ekran sonucu kendiliğinden açar:
+
+- özet (net K/Z, getiri, işlem, kazanma oranı, kâr faktörü, komisyon),
+- pay sekmeli 5 dakikalık grafik: alışlar yeşil ▲ `AL #n fiyat`, satışlar kırmızı ▼ `SAT #n fiyat` (kısmi satış ve açık kalan pozisyon ayrıca yazılır),
+- işlem hareketleri tablosu: satıra tıklayınca grafik o işleme yakınlaşır, alış ve satış fiyatı kesikli çizgiyle gösterilir,
+- risk olayları ve alım retleri (neden işlem açılmadığı).
+
+Notlar: Worker'ın Yahoo'ya erişebilmesi gerekir (canlı veri kaynağı `yapay` olsa bile test verisi Yahoo'dandır). Tarih boşsa mümkün
+olan en uzun dönem test edilir (Yahoo 5 dk verisi ~59 gün, ilk ~33 işlem günü ısınma). Kullanıcı başına aynı anda bir test çalışır; en
+yeni 20 test saklanır. Testler kullanıcıya özeldir (RLS). Kapatmak için Worker ayarı `GeriTest:Acik=false`.
 
 ## 7. Kabul kontrolü (sizin yapacaklarınız)
 

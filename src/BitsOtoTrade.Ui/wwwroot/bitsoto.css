@@ -101,6 +101,9 @@ body { font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiase
 .bo-sekmeler button:hover { background: var(--mud-palette-action-default-hover); }
 .bo-sekmeler button.secili { background: var(--mud-palette-primary); color: #fff; }
 .veri-tablo tr.toplam td { font-weight: 600; background: var(--mud-palette-background-gray); }
+.veri-tablo tbody tr.tiklanir { cursor: pointer; }
+.veri-tablo tbody tr.secili, .veri-tablo tbody tr.secili:hover { background: color-mix(in srgb, var(--mud-palette-primary) 12%, transparent); }
+.bo-bolum-baslik { font-size: 1rem; font-weight: 600; }
 
 /* Ayar satırı (etiket + anahtar) */
 .bo-ayar-satiri { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--mud-palette-lines-default); }

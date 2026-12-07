@@ -157,6 +157,26 @@ public sealed class ApiIstemcisi(HttpClient http)
     public async Task<IReadOnlyList<RiskOlayiYaniti>> DemoOlaylariAsync(Guid hesap, long? oturum = null, int adet = 200, CancellationToken iptal = default) =>
         await Al<List<RiskOlayiYaniti>>($"api/v1/hesaplar/{hesap}/demo/olaylar?adet={adet}{(oturum is { } o ? $"&oturum={o}" : "")}", iptal) ?? [];
 
+    // ---- Geriye dönük test (T26) ----
+    public async Task<IReadOnlyList<GeriTestOzetiYaniti>> GeriTestlerAsync(CancellationToken iptal = default) =>
+        await Al<List<GeriTestOzetiYaniti>>("api/v1/geri-testler", iptal) ?? [];
+
+    public async Task<long> GeriTestBaslatAsync(GeriTestIstegi istek, CancellationToken iptal = default)
+    {
+        using var yanit = await Gonder(HttpMethod.Post, "api/v1/geri-testler", istek, iptal);
+        return (await yanit.Content.ReadFromJsonAsync<KimlikYaniti>(iptal))!.Id;
+    }
+
+    public Task<GeriTestYaniti?> GeriTestAsync(long id, CancellationToken iptal = default) => Al<GeriTestYaniti>($"api/v1/geri-testler/{id}", iptal);
+
+    public async Task<IReadOnlyList<MumYaniti>> GeriTestMumlariAsync(long id, string sembol, CancellationToken iptal = default) =>
+        await Al<List<MumYaniti>>($"api/v1/geri-testler/{id}/mumlar/{Uri.EscapeDataString(sembol)}", iptal) ?? [];
+
+    public async Task GeriTestSilAsync(long id, CancellationToken iptal = default) =>
+        (await Gonder(HttpMethod.Delete, $"api/v1/geri-testler/{id}", null, iptal)).Dispose();
+
+    private sealed record KimlikYaniti(long Id);
+
     private async Task<T?> Al<T>(string yol, CancellationToken iptal)
     {
         using var yanit = await http.GetAsync(yol, iptal);

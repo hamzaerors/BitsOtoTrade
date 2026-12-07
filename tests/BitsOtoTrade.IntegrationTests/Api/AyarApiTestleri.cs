@@ -122,7 +122,7 @@ public sealed class AyarApiTestleri(VeriTabaniOrtami ortam) : IDisposable
             """).ToListAsync();
         // Bilinçli istisnalar (migration notları): arka plan servislerinin keşif tabloları; yalnız kimlik taşır, tetikleyiciyle
         // kaynak satırın kapsamında güncellenir, uygulama rolü yalnız okur (aşağıda doğrulanır).
-        string[] kesifTablolari = ["aktif_demolar", "bildirim_abonelikleri", "sistem_sahipleri"];
+        string[] kesifTablolari = ["aktif_demolar", "bekleyen_geri_testler", "bildirim_abonelikleri", "sistem_sahipleri"];
         Assert.Equal(kesifTablolari, eksik.Order());
         foreach (var t in kesifTablolari)
             Assert.Equal(["SELECT"], await db.Database.SqlQuery<string>(

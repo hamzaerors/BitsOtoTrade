@@ -100,6 +100,7 @@ public static class Uclar
 
         DemoUclari.Esle(k);
         AyarUclari.Esle(k);
+        GeriTestUclari.Esle(k);
 
         k.MapGet("/paylar/{sembol}/mumlar", MumlarAsync).Produces<MumYaniti[]>().Produces<HataYaniti>(StatusCodes.Status400BadRequest);
         k.MapGet("/paylar/{sembol}/formasyonlar", FormasyonlarAsync).Produces<FormasyonYaniti[]>().Produces<HataYaniti>(StatusCodes.Status400BadRequest);

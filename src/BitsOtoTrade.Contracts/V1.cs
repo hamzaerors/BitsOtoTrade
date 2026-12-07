@@ -171,3 +171,29 @@ public sealed record BasariKapisiYaniti(string Genel, IReadOnlyList<KapiKriteriY
 
 public sealed record PerformansYaniti(decimal BaslangicTutari, decimal SonTutar, decimal ToplamGetiri, decimal EnBuyukDusus, int IslemSayisi,
     decimal? KazanmaOrani, decimal? KarFaktoru, decimal OrtalamaKazanc, decimal OrtalamaKayip, decimal ToplamKomisyon, int GunSayisi);
+
+// ---- Ekrandan geriye dönük test (PRJ-0004 T26). Veri Yahoo'dan gecikmeli; sanal para. Ekranda "geriye dönük test" etiketi zorunlu. ----
+
+/// <summary>Tarihler boşsa verinin izin verdiği en uzun dönem. Alım oranı boşsa 1 ÷ pay sayısı.</summary>
+public sealed record GeriTestIstegi(IReadOnlyList<string> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar, decimal? AlimOrani = null);
+
+/// <summary>Durum: "bekliyor", "calisiyor", "tamamlandi", "hata". Tamamlanınca tarihler testin fiilen kapsadığı dönemdir.</summary>
+public sealed record GeriTestOzetiYaniti(long Id, string Durum, IReadOnlyList<string> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar,
+    decimal AlimOrani, DateTimeOffset Olusturma, DateTimeOffset Guncelleme, string? Hata);
+
+/// <summary>Gidiş-dönüş işlem: ilk alıştan pozisyon sıfırlanana kadar; fiyatlar adet ağırlıklı ortalama, net = brüt − komisyon.</summary>
+public sealed record GidisDonusYaniti(string Sembol, DateTimeOffset Alis, decimal AlisFiyati, DateTimeOffset Satis, decimal SatisFiyati, long Adet,
+    decimal Brut, decimal Komisyon, decimal Net, string CikisNedeni, int SatisSayisi, long? UyariId);
+
+/// <summary>Tamamlanmış testin sonucu. Mumlar pay başına ayrı uçtan alınır.</summary>
+public sealed record GeriTestYaniti(
+    GeriTestOzetiYaniti Ozet,
+    string VeriKaynagi,
+    DateOnly Baslangic,
+    DateOnly Bitis,
+    int IslemGunu,
+    int UyariSayisi,
+    PerformansYaniti Performans,
+    IReadOnlyList<GidisDonusYaniti> Islemler,
+    IReadOnlyList<IslemYaniti> Gerceklesmeler,
+    IReadOnlyList<RiskOlayiYaniti> Olaylar);

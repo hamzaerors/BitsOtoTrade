@@ -31,6 +31,7 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
     public DbSet<RiskOlayiKaydi> RiskOlaylari => Set<RiskOlayiKaydi>();
     public DbSet<ParaHareketiKaydi> ParaHareketleri => Set<ParaHareketiKaydi>();
     public DbSet<GunlukSonucKaydi> GunlukSonuclar => Set<GunlukSonucKaydi>();
+    public DbSet<GeriTestKaydi> GeriTestler => Set<GeriTestKaydi>();
 
     protected override void OnModelCreating(ModelBuilder m)
     {
@@ -123,6 +124,20 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.HasKey(x => x.Id);
             e.Property(x => x.Istemci).HasMaxLength(10);
             e.HasIndex(x => new { x.KullaniciId, x.Olusturma });
+            e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
+        });
+        m.Entity<GeriTestKaydi>(e =>
+        {
+            e.ToTable("geri_testler");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Paylar).HasMaxLength(100);
+            e.Property(x => x.Tutar).HasPrecision(20, 6);
+            e.Property(x => x.AlimOrani).HasPrecision(9, 6);
+            e.Property(x => x.Hata).HasMaxLength(500);
+            e.Property(x => x.Sonuc).HasColumnType("jsonb");
+            e.HasIndex(x => new { x.KullaniciId, x.Id });
+            // Kullanıcı başına tek bekleyen/çalışan test (GeriTestKurallari.EnCokBekleyen).
+            e.HasIndex(x => x.KullaniciId).IsUnique().HasFilter("durum IN (0, 1)").HasDatabaseName("ux_geri_testler_bekleyen");
             e.HasOne<KullaniciKaydi>().WithMany().HasForeignKey(x => x.KullaniciId).OnDelete(DeleteBehavior.Cascade);
         });
         m.Entity<KullaniciAyarKaydi>(e =>

@@ -287,3 +287,21 @@ public sealed class ParaHareketiKaydi
     public decimal Tutar { get; set; }
     public DateTimeOffset Zaman { get; set; }
 }
+
+/// <summary>Ekrandan başlatılan geriye dönük test (PRJ-0004 T26). Kullanıcıya ait (RLS); sonuç tamamlanınca JSON olarak yazılır.</summary>
+public sealed class GeriTestKaydi
+{
+    public long Id { get; set; }
+    public Guid KullaniciId { get; set; }
+    public short Durum { get; set; }
+    /// <summary>Virgülle ayrılmış pay kodları.</summary>
+    public required string Paylar { get; set; }
+    public DateOnly? Baslangic { get; set; }
+    public DateOnly? Bitis { get; set; }
+    public decimal Tutar { get; set; }
+    public decimal AlimOrani { get; set; }
+    public DateTimeOffset Olusturma { get; set; }
+    public DateTimeOffset Guncelleme { get; set; }
+    public string? Hata { get; set; }
+    public string? Sonuc { get; set; }
+}

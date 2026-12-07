@@ -1,6 +1,10 @@
+UÇ DELETE /api/v1/geri-testler/{id} (path:id!) -> 204, 404
 UÇ DELETE /api/v1/hesaplar/{hesapId}/izleme/{sembol} (path:hesapId!, path:sembol!) -> 204, 404, 409 HataYaniti
 UÇ DELETE /api/v1/profil/tarayici-aboneligi (query:adres!) -> 204
 UÇ GET /api/v1/ayarlar/parametreler -> 200 array[ParametreYaniti]
+UÇ GET /api/v1/geri-testler -> 200 array[GeriTestOzetiYaniti]
+UÇ GET /api/v1/geri-testler/{id} (path:id!) -> 200 GeriTestYaniti, 404, 409 HataYaniti
+UÇ GET /api/v1/geri-testler/{id}/mumlar/{sembol} (path:id!, path:sembol!) -> 200 array[MumYaniti], 404
 UÇ GET /api/v1/hesaplar -> 200 array[HesapYaniti]
 UÇ GET /api/v1/hesaplar/{hesapId}/demo (path:hesapId!) -> 200 DemoDurumuYaniti, 404
 UÇ GET /api/v1/hesaplar/{hesapId}/demo/disa-aktar/islemler.csv (path:hesapId!, query:oturum) -> 200, 404
@@ -29,6 +33,7 @@ UÇ GET /api/v1/saglik/canli -> 200 CanlilikYaniti
 UÇ GET /api/v1/saglik/hazir -> 200 HazirlikYaniti, 503 HazirlikYaniti
 UÇ GET /api/v1/servis -> 200 ServisDurumuYaniti
 UÇ GET /api/v1/uyarilar (query:adet, query:tumu) -> 200 array[UyariYaniti]
+UÇ POST /api/v1/geri-testler gövde GeriTestIstegi -> 201, 400 HataYaniti, 409 HataYaniti
 UÇ POST /api/v1/hesaplar gövde HesapIstegi -> 201 HesapYaniti, 400 HataYaniti
 UÇ POST /api/v1/hesaplar/{hesapId}/demo (path:hesapId!) gövde DemoBaslatIstegi -> 201, 400 HataYaniti, 404, 409 HataYaniti
 UÇ POST /api/v1/hesaplar/{hesapId}/demo/alim-ac (path:hesapId!) -> 204, 400 HataYaniti, 404, 409 HataYaniti
@@ -122,6 +127,43 @@ UÇ PUT /api/v1/profil/uyari-filtresi gövde UyariFiltresiIstegi -> 200 UyariFil
 ŞEMA GenelDurumYaniti.sembol (string, zorunlu)
 ŞEMA GenelDurumYaniti.trend (string, zorunlu)
 ŞEMA GenelDurumYaniti.yapayVeri (boolean, zorunlu)
+ŞEMA GeriTestIstegi.alimOrani (null|number|string(double))
+ŞEMA GeriTestIstegi.baslangic (null|string(date), zorunlu)
+ŞEMA GeriTestIstegi.bitis (null|string(date), zorunlu)
+ŞEMA GeriTestIstegi.paylar (array[string], zorunlu)
+ŞEMA GeriTestIstegi.tutar (number|string(double), zorunlu)
+ŞEMA GeriTestOzetiYaniti.alimOrani (number|string(double), zorunlu)
+ŞEMA GeriTestOzetiYaniti.baslangic (null|string(date), zorunlu)
+ŞEMA GeriTestOzetiYaniti.bitis (null|string(date), zorunlu)
+ŞEMA GeriTestOzetiYaniti.durum (string, zorunlu)
+ŞEMA GeriTestOzetiYaniti.guncelleme (string(date-time), zorunlu)
+ŞEMA GeriTestOzetiYaniti.hata (null|string, zorunlu)
+ŞEMA GeriTestOzetiYaniti.id (integer|string(int64), zorunlu)
+ŞEMA GeriTestOzetiYaniti.olusturma (string(date-time), zorunlu)
+ŞEMA GeriTestOzetiYaniti.paylar (array[string], zorunlu)
+ŞEMA GeriTestOzetiYaniti.tutar (number|string(double), zorunlu)
+ŞEMA GeriTestYaniti.baslangic (string(date), zorunlu)
+ŞEMA GeriTestYaniti.bitis (string(date), zorunlu)
+ŞEMA GeriTestYaniti.gerceklesmeler (array[IslemYaniti], zorunlu)
+ŞEMA GeriTestYaniti.islemGunu (integer|string(int32), zorunlu)
+ŞEMA GeriTestYaniti.islemler (array[GidisDonusYaniti], zorunlu)
+ŞEMA GeriTestYaniti.olaylar (array[RiskOlayiYaniti], zorunlu)
+ŞEMA GeriTestYaniti.ozet (GeriTestOzetiYaniti, zorunlu)
+ŞEMA GeriTestYaniti.performans (PerformansYaniti, zorunlu)
+ŞEMA GeriTestYaniti.uyariSayisi (integer|string(int32), zorunlu)
+ŞEMA GeriTestYaniti.veriKaynagi (string, zorunlu)
+ŞEMA GidisDonusYaniti.adet (integer|string(int64), zorunlu)
+ŞEMA GidisDonusYaniti.alis (string(date-time), zorunlu)
+ŞEMA GidisDonusYaniti.alisFiyati (number|string(double), zorunlu)
+ŞEMA GidisDonusYaniti.brut (number|string(double), zorunlu)
+ŞEMA GidisDonusYaniti.cikisNedeni (string, zorunlu)
+ŞEMA GidisDonusYaniti.komisyon (number|string(double), zorunlu)
+ŞEMA GidisDonusYaniti.net (number|string(double), zorunlu)
+ŞEMA GidisDonusYaniti.satis (string(date-time), zorunlu)
+ŞEMA GidisDonusYaniti.satisFiyati (number|string(double), zorunlu)
+ŞEMA GidisDonusYaniti.satisSayisi (integer|string(int32), zorunlu)
+ŞEMA GidisDonusYaniti.sembol (string, zorunlu)
+ŞEMA GidisDonusYaniti.uyariId (null|integer|string(int64), zorunlu)
 ŞEMA GirisIstegi.ePosta (string, zorunlu)
 ŞEMA GirisIstegi.istemci (string)
 ŞEMA GirisIstegi.kod (string, zorunlu)
