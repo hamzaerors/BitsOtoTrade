@@ -5,8 +5,8 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: 173998a
-last_verified_at: 2026-12-01
+last_verified_commit: 5da6962
+last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
 
@@ -15,6 +15,7 @@ staleness_policy: update-when-source-path-changes
 | Kural | Ekran | Kaynak |
 |---|---|---|
 | Yapay veri her ekranda açıkça etiketlenir; gerçek veri gibi sunulmaz | Pano, Hisse, Demo, Uyarı başarısı | Kırmızı çizgi 7 |
+| Yahoo verisi gerçek ama ~15 dk gecikmeli: Panoda "gecikmeli veri" bandı; "yapay" etiketi gösterilmez. Etiket, Worker'ın kaydettiği kaynağa göre (bilinmeyen kaynak yapay sayılır) | Pano | K-036, T25 |
 | Demo verisi "Demo · sanal para" etiketiyle gösterilir | Pano, Demo | G-11 |
 | Gerçek hesap ekrandan açılamaz; yalnız Demo hesabı açılır | Pano | Kırmızı çizgi 1 |
 | İzleme listesinde en çok 50 pay; alım oranlarının toplamı %100'ü aşamaz | Pano | R-02, R-12 |

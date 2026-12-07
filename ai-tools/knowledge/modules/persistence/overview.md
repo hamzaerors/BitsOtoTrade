@@ -4,8 +4,8 @@ source_paths:
   - src/BitsOtoTrade.Infrastructure/Veri/**
   - src/BitsOtoTrade.Infrastructure/Depolar/**
 owner: architect
-last_verified_commit: 0eef139
-last_verified_at: 2026-12-01
+last_verified_commit: 5da6962
+last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
 
@@ -307,7 +307,7 @@ erDiagram
 | `paylar` | `sembol` | Pazar (0 Yıldız, 1 Ana, 2 Alt, 3 Yakın İzleme, 4 Piyasa Öncesi) ve tedbir bayrakları |
 | `formasyon_tespitleri` | `id`; (`sembol`, `dilim`, `tur`, `tamamlanma`) benzersiz | Formasyon: tür (0 Çekiç … 10 Yükselen Üçgen), güven, grafik noktaları (jsonb), hedef, geçersizlik, kırılan seviye |
 | `uyarilar` | `id`; (`sembol`, `dilim`, `yon`, `mum_baslangici`) benzersiz | Uyarı: puan, güç (0 orta, 1 güçlü), bileşenler ve tetikler (jsonb), giriş, stop, ilk hedef, gecikmiş; G-19 sonucu (1 hedef, 2 stop, 3 süre doldu), zamanı, getirisi, R katı |
-| `servis_durumu` | `ad` | Arka plan servislerinin son mum, son çalışma ve durum metni (`analiz`, `demo`, `bakim`) |
+| `servis_durumu` | `ad` | Arka plan servislerinin son mum, son çalışma ve durum metni (`analiz`, `demo`, `bakim`); `veri-kaynagi` satırında durum = piyasa verisinin kaynağı (`yapay`/`yahoo`). Worker farklı kaynakla başlamaz; kayıt yoksa ve mum varsa mumlar yapay sayılır (T25) |
 
 ### Tetikleyiciyle güncellenen ortak tablolar (yalnız kimlik/sayı; hesap ayrıntısı yok)
 

@@ -5,8 +5,8 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: 173998a
-last_verified_at: 2026-12-01
+last_verified_commit: 5da6962
+last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
 
@@ -61,6 +61,7 @@ flowchart LR
 
 - **Servis bandı** (`Bilesenler/ServisBandi.razor`): sürekli işlemde beklenen son mumdan (seans başı ya da son mum kapanışı) bu yana 10 dakikadan fazla geçtiyse "analiz gecikmede" uyarısı; sistem alarmıyla aynı kural (`AnalizGecikmesi`).
 - **Yapay veri bandı**: veri kaynağı yapaysa her zaman görünür (kırmızı çizgi 7).
+- **Gecikmeli veri bandı** (`gecikmeli-bandi`, başlıkta "GECİKMELİ VERİ · ~15 DK"): kaynak Yahoo Finance ise (T25, K-036). Kaynak `/api/v1/ortam`dan gelir; API bunu Worker'ın veritabanına yazdığı kayıttan okur (`VeriKaynagiBilgisi`), kendi ayarından değil.
 - **Demo hesabı açma**: hesap yoksa ad ve sanal tutarla (en az 1.000 ₺) Demo hesabı açılır. Gerçek hesap ekrandan açılamaz (2. faz).
 - **İzleme listesi**: pay kodu ve isteğe bağlı alım oranı (%) ile ekleme; listeden çıkarma; pay adına tıklayınca hisse sayfası.
   Her satırda son fiyat, önceki işlem gününe göre değişim (yeşil/kırmızı, işaretli) ve son uyarı (yön oku, puan, saat;
