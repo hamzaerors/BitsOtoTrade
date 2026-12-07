@@ -134,3 +134,25 @@ değiştirmedi; pozisyonlar daha önce stop/iz süren stopla çıkıyor.
 −%5,26) ve açılış boşluğu riski taşır; kullanıcı bilerek seçer. (3) Günlük trend filtresi düşüş piyasasında hiç alım yaptırmadı (zarar
 0); seçenek olarak komut satırında var, ekranda yok. Yalnız alım yönlü (R-07) bir sistemle düşen piyasada kâr kanıtlanmadı; başarı
 kapısı "kaldı".
+
+### T28: 10 hisse uygulama testi (Geriye dönük test ekranı, 07.12.2026)
+
+ENERY, SKBNK, EDATA, GARAN, THYAO, ASELS, AKBNK, BIMAS, TUPRS, PGSUS · 100.000 ₺ sanal · alım oranı 0,25 · Yahoo gecikmeli veri ·
+29.10–07.12 (27 işlem günü) · gerçekçi maliyet (R-08, K-037) · testler #13–#19, ekran görüntüleri `ai-tools/.temp/islem-ekrani/on-*.png`.
+
+| Koşu | Net K/Z | Getiri | En büyük düşüş | İşlem | Kazanma | Kâr faktörü | Kârlı gün |
+|---|---|---|---|---|---|---|---|
+| Klasik | −13.459,46 ₺ | −%13,46 | %14,72 | 218 | %27,5 | 0,47 | 7/27 |
+| Geliştirilmiş, BIST 100 filtresiz | −4.498,55 ₺ | −%4,50 | %6,85 | 98 | %40,8 | 0,68 | 12/27 |
+| Geliştirilmiş (BIST 100 filtresi, varsayılan) | −2.906,51 ₺ | −%2,91 | %6,15 | 74 | %39,2 | 0,73 | 7/22 |
+| Geliştirilmiş + gece taşıma | **+5.520,77 ₺** | **+%5,52** | %4,40 | 51 | %39,2 | 1,56 | 9/19 |
+| Geliştirilmiş + gece taşıma, haftalık ufuk | −15,63 ₺ | −%0,02 | %2,72 | 16 | %37,5 | 0,99 | 6/14 |
+| Bugün, geliştirilmiş | 0 | 0 | 0 | 0 | — | — | BIST 100 gün boyu eksi: alım yok |
+| Bugün, klasik | −1.104,74 ₺ | −%1,10 | %1,14 | 8 | %0 | 0 | 0/1 |
+
+Gece taşımalı koşuda pay bazında: EDATA +4.467, ENERY +1.440, THYAO +802, PGSUS +635, GARAN +593, BIMAS +417, AKBNK −82,
+SKBNK −681, ASELS −1.038, TUPRS −1.044 ₺; kârın büyük kısmı çok günlük trendlerden (EDATA 02.11→05.11 +2.742). Kârlı gün oranı gün
+içi koşularda da gece taşımada da yarının altında: sistem az sayıda büyük kazançla, çok sayıda küçük stopla çalışıyor.
+
+**Sınır.** Bu 10 payın 6'sı ayar grubundandır (E) ve dönemde güçlü yükselen paylar (EDATA +%26, THYAO +%26, PGSUS +%24, ENERY +%14)
+içerir; doğrulama grubunda (D) aynı ayar −%5,26 verdi. Gece taşımanın kârı pay seçimine çok bağlı; kâr kanıtlanmış sayılmaz.
