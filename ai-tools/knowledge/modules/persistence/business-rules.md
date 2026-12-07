@@ -4,7 +4,7 @@ source_paths:
   - src/BitsOtoTrade.Infrastructure/Veri/**
   - src/BitsOtoTrade.Infrastructure/Depolar/**
 owner: architect
-last_verified_commit: b3a7b8b
+last_verified_commit: 5d76b2c
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -28,6 +28,7 @@ staleness_policy: update-when-source-path-changes
 | Aynı 2FA kodu iki kez kabul edilmez | `KimlikDeposu.TotpAdiminiKullanAsync` (koşullu güncelleme) | G-17 |
 | Hesap silinirse hesaba ait tüm kayıtlar silinir (CASCADE); kullanıcı, hesabı varken silinemez (RESTRICT) | FK tanımları | N-01 |
 | 5 dakikalık mumlar 24 ay saklanır; diğer kayıtlar silinmez | `BakimServisi` | K-030, N-08 |
+| Demo oturumu ve geri test seçilen analiz ufkunu ve strateji profilini saklar; `aktif_demo_izle` bunları keşif tablosuna kopyalar, arka plan servisi her hesabı kendi stratejisiyle işler. İz süren stop için en yüksek kapanış, hedef satışı yapıldı bayrağı ve günlük hedef durumu `islem_durumlari.durum` içinde saklanır | `20261207211312_StratejiSecimi`, `IslemDeposu` | PRJ-0004 T27 |
 
 ## Bilinen notlar
 

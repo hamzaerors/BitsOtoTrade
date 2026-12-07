@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: b3a7b8b
+last_verified_commit: 5d76b2c
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -40,3 +40,4 @@ staleness_policy: update-when-source-path-changes
 - Hisse grafiğinde aynı mumdaki etiketler tek işarette birleşir (`Servisler/GrafikIsaretleri.cs`); komşu mumlardaki etiketler sıkışık
   dönemde yine yakın durabilir, bu durumda "Formasyonlar" anahtarı kapatılır (uyarılar her zaman görünür). PRJ-0004 T10.
 - İzleme listesi değişince yeni payın canlı uyarıları sayfa yenilenene kadar gelmez (canlı grup bağlantıda kurulur).
+| Analiz ufku ve strateji seçimi yalnız alımı sıkılaştırır; pozisyonlar her zaman gün içinde kapanır, risk kuralları değişmez. Geçersiz kod API'de 400 döner | Demo, Geriye dönük test | PRJ-0004 T27 |

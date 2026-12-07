@@ -8,7 +8,7 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: b3a7b8b
+last_verified_commit: 5d76b2c
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -100,6 +100,13 @@ deseni kullanılır: `POST /api/v1/geri-testler` isteği `geri_testler` tablosun
 `bekleyen_geri_testler` keşif tablosuna koyar; Worker `GeriTestArkaPlanServisi` 5 sn'de bir okur, veriyi Yahoo'dan indirir (pay başına
 15 dk önbellek), `GeriTestRaporlayici` ile aynı motoru çalıştırır ve raporu (gidiş-dönüş işlemler, gerçekleşmeler, olaylar, test dönemi
 5 dk mumları) jsonb olarak yazar. Veri her zaman Yahoo'dandır; Worker'ın canlı kaynağından bağımsızdır. `GeriTest:Acik=false` kapatır.
+
+**Strateji seçimi (PRJ-0004 T27).** `Domain/Islem/StratejiAyarlari` risk ayarlarından ayrıdır ve yalnız sıkılaştırır. Analiz ufku:
+gün içi; haftalık (kapanmış haftalık mumlarda EMA 10/30 yukarı) ya da aylık (EMA 6/12 yukarı, `Analysis/Uyarilar/UzunVadeTrendi`) şartı
+alıma eklenir; pozisyonlar yine gün içinde kapanır. Geliştirilmiş profil (varsayılan): en az uyarı puanı 60, kapanış VWAP üstünde, ters
+sat uyarısıyla çıkış kapalı, 2R'de yarı satış, 1R sonrası 3 ATR iz süren stop, %0,5 günlük hedefe ulaşınca yeni alım yok ve kâr yarıya
+inerse hepsi satılır. Klasik profil T26 öncesi davranıştır. `DemoServisi` VWAP ve ATR'yi 5 dk mumlardan, haftalık/aylık trendi 420
+günlük mumdan hesaplar. Analiz: `ai-tools/projects/PRJ-0004-profesyonellesme/T27-kar-marji-analizi.md`.
 
 ## Uyarı başarısı (T17, G-19)
 

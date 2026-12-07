@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: b3a7b8b
+last_verified_commit: 5d76b2c
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -84,7 +84,8 @@ flowchart LR
 ## 4. Demo · `Sayfalar/Demo.razor`, `Bilesenler/DemoOzeti.razor` (G-09–G-12, R-01–R-15, N-08)
 
 - "Demo · sanal para" ve "yapay veri" etiketleri.
-- **Yeni deneme**: sanal tutar (1.000 ₺ – 100 milyon ₺) ve Başlat. Son kullanıcıda 7 gün; sistem sahibinde sınırsız. Çalışan deneme
+- **Yeni deneme**: sanal tutar (1.000 ₺ – 100 milyon ₺), analiz ufku (Gün içi / Haftalık / Aylık) ve strateji (Geliştirilmiş / Klasik;
+  `Bilesenler/StratejiSecici.razor`, açıklama `Servisler/StratejiAdlari.cs`, PRJ-0004 T27) ve Başlat. Çalışan denemede seçim etiketle gösterilir. Son kullanıcıda 7 gün; sistem sahibinde sınırsız. Çalışan deneme
   varken form görünmez.
 - **Özet kartları**: tutar ve başlangıç; gün kârı ve gün başı; koruma çizgisi (%3 kârda kurulur); günlük sınır (%5); toplam sınır
   (%15) ve zirve; nakit ve bugünkü alım sayısı.
@@ -108,7 +109,7 @@ flowchart LR
 
 - "Geriye dönük test · sanal para" ve "gecikmeli veri · Yahoo Finance" etiketleri (veri her zaman Yahoo'dan).
 - **Yeni test**: paylar (varsayılan seçili hesabın izleme listesi), başlangıç/bitiş (boşsa mümkün en uzun dönem), sanal tutar, alım oranı
-  (boşsa 1 ÷ pay). `POST /api/v1/geri-testler`; bekleyen test varken düğme kapalı (sunucu 409).
+  (boşsa 1 ÷ pay), analiz ufku ve strateji (T27; listede ve sonuçta gösterilir). `POST /api/v1/geri-testler`; bekleyen test varken düğme kapalı (sunucu 409).
 - **Testler**: kullanıcının son 20 testi, durum (sırada, çalışıyor, tamamlandı, hata ve nedeni), silme. Bekleyen test varken liste 3 sn'de
   bir tazelenir; başlatılan test bitince sonucu kendiliğinden açılır.
 - **Sonuç**: özet (net K/Z, getiri ve düşüş, işlem ve kazanan/kaybeden, kazanma oranı, kâr faktörü, komisyon); pay sekmeli 5 dakikalık
