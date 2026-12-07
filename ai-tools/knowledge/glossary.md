@@ -2,8 +2,8 @@
 source_paths:
   - ai-tools/rules/trading-domain-rules.md
 owner: trading-domain-specialist
-last_verified_commit: e35e03f
-last_verified_at: 2026-11-29
+last_verified_commit: 7b35f07
+last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
 
@@ -52,7 +52,9 @@ Terimler [BistBot Analiz Dokümanı](https://claude.ai/artifact/MABUA4WNUSUbJs8f
 | Likidite filtresi | 20 günlük ortalama işlem tutarı 25 milyon ₺ altındaki hissede otomatik alım yok. |
 | Fiyat adımı | BIST'te fiyat aralığına göre geçerli en küçük fiyat değişimi; emir fiyatı buna yuvarlanır. |
 | Demo | Gerçek veriyle, sanal parayla otomatik işlem denemesi; son kullanıcıya en fazla 7 gün (G-09, G-10). |
-| Sanal aracı kurum | Demo emirlerini son fiyattan, kayma ve komisyon ekleyerek gerçekleştiren yazılım. |
+| Sanal aracı kurum | Demo emirlerini sonraki mumun açılışından gerçekleştiren yazılım: alışta 1 fiyat adımı kayma, komisyon + BSMV + borsa payı (R-08). |
+| Gece taşıma | Kullanıcının seçtiği, pozisyonun gün sonunda satılmayıp ertesi güne kaldığı strateji seçeneği (en çok 10 işlem günü; K-037). |
+| BIST 100 filtresi | Endeks bugün önceki kapanışının altındaysa yeni alım yapılmaması (geliştirilmiş strateji, varsayılan açık; K-037). |
 | Gerçek hesap | 2. fazda aracı kurum ve gerçek parayla çalışan hesap. Varsayılan kapalı; kırmızı çizgi 1. |
 | İstemci emir kimliği | Emir gönderilmeden üretilip kaydedilen benzersiz kimlik; aynı emrin iki kez gerçekleşmesini önler (G-14). |
 | Mutabakat | Açılışta kayıtlardaki pozisyonlarla aracı kurumdakilerin karşılaştırılması; farkta yeni alım kilitlenir (G-15). |

@@ -4,7 +4,7 @@ source_paths:
   - src/BitsOtoTrade.Infrastructure/Veri/**
   - src/BitsOtoTrade.Infrastructure/Depolar/**
 owner: architect
-last_verified_commit: 5d76b2c
+last_verified_commit: 7b35f07
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -104,6 +104,8 @@ erDiagram
         date bitis
         smallint analiz_ufku "0 gün içi, 1 haftalık, 2 aylık"
         smallint strateji_profili "0 gelişmiş, 1 klasik"
+        boolean bist_filtresi
+        boolean gece_tasima
         jsonb sonuc
     }
     kullanici_ayarlari {
@@ -131,6 +133,8 @@ erDiagram
         numeric sonuc_tutari
         smallint analiz_ufku
         smallint strateji_profili
+        boolean bist_filtresi
+        boolean gece_tasima
     }
     islem_durumlari {
         uuid hesap_id PK,FK
@@ -275,6 +279,8 @@ erDiagram
         timestamptz bitis_siniri
         smallint analiz_ufku
         smallint strateji_profili
+        boolean bist_filtresi
+        boolean gece_tasima
     }
 ```
 
@@ -295,7 +301,7 @@ erDiagram
 |---|---|---|
 | `oturumlar` | `id` (uuid) | Her giriş bir oturum: istemci (web/mobil), oluşturma, son yenileme, iptal zamanı. Çerez ve belirteçler bu kimliği taşır; iptal edilmiş oturum kabul edilmez. 30 günden eski satırlar yeni girişte silinir (PRJ-0004 T14) |
 | `kullanici_ayarlari`, `kullanici_ayar_gecmisi` | (`kullanici_id`, `anahtar`); `id` | Hesaptan bağımsız kullanıcı ayarı (jsonb; şimdilik `uyari-filtresi`) ve değişiklik geçmişi (`Depolar/KullaniciAyarDeposu.cs`) |
-| `geri_testler` | `id`; `ux_geri_testler_bekleyen` (`kullanici_id`, yalnız durum 0/1) | Ekrandan başlatılan geriye dönük test (PRJ-0004 T26): analiz ufku ve strateji profili (T27), durum (0 bekliyor, 1 çalışıyor, 2 tamamlandı, 3 hata), paylar, dönem, tutar, alım oranı, hata metni, sonuç raporu (jsonb, `Application/Rapor/GeriTestRaporu`). Kullanıcı başına tek bekleyen test; en yeni 20 test saklanır (`Depolar/GeriTestDeposu.cs`) |
+| `geri_testler` | `id`; `ux_geri_testler_bekleyen` (`kullanici_id`, yalnız durum 0/1) | Ekrandan başlatılan geriye dönük test (PRJ-0004 T26): analiz ufku ve strateji profili (T27), BIST 100 filtresi ve gece taşıma (T28), durum (0 bekliyor, 1 çalışıyor, 2 tamamlandı, 3 hata), paylar, dönem, tutar, alım oranı, hata metni, sonuç raporu (jsonb, `Application/Rapor/GeriTestRaporu`). Kullanıcı başına tek bekleyen test; en yeni 20 test saklanır (`Depolar/GeriTestDeposu.cs`) |
 
 ### Hesaba ait (hesap kapsamı, RLS)
 
@@ -304,7 +310,7 @@ erDiagram
 | `hesaplar` | `id` (uuid) | Kullanıcının hesabı: tür (1 Demo, 2 Gerçek; gerçek hesap API'den açılmaz), yatırım tutarı |
 | `izleme_listesi` | (`hesap_id`, `sembol`) | İzlenen pay ve alım oranı (R-02; 0–1, toplam ≤ 1) |
 | `ayarlar`, `ayar_gecmisi` | (`hesap_id`, `anahtar`); `id` | Hesap ayarı (jsonb) ve değişiklik geçmişi |
-| `demo_oturumlari` | `id`; çalışan oturum hesap başına tek (kısmi benzersiz indeks `bitis IS NULL`) | Demo denemesi: başlangıç tutarı, başlangıç, bitiş sınırı (7 gün; sahipte boş), bitiş, bitiş nedeni, sonuç tutarı, analiz ufku ve strateji profili (PRJ-0004 T27; varsayılan 0 = gün içi, gelişmiş) |
+| `demo_oturumlari` | `id`; çalışan oturum hesap başına tek (kısmi benzersiz indeks `bitis IS NULL`) | Demo denemesi: başlangıç tutarı, başlangıç, bitiş sınırı (7 gün; sahipte boş), bitiş, bitiş nedeni, sonuç tutarı, analiz ufku ve strateji profili (PRJ-0004 T27; varsayılan 0 = gün içi, gelişmiş), BIST 100 filtresi (varsayılan açık) ve gece taşıma (T28) |
 | `islem_durumlari` | `hesap_id` | Hesabın işlem durumu anlık görüntüsü (jsonb): nakit, yatırım tutarı, zirve, gün, gün başı, gün içi zirve kâr, koruma çizgisi, kısmi satış, gün kapandı/neden, durduruldu, bugünkü alım, bugün stop olanlar, pozisyonlar, bekleyen emirler (R-09) |
 | `islemler` | `id` | Gerçekleşen alım/satış: emir kimliği, pay, yön (0 Al, 1 Sat), adet, fiyat, komisyon, zaman, neden, tetikleyen uyarı (`uyari_id`, FK yok) |
 | `risk_olaylari` | `id` | Her karar ve olay gerekçesiyle (N-08); `tur` için aşağıdaki tabloya bakın. Sınır olaylarında `tutar` (tetiklenme anı) ve `sinir` (aşılan çizgi): sarkma ölçümü (GAP-007) |
@@ -332,7 +338,7 @@ erDiagram
 |---|---|---|
 | `izlenen_paylar` (`sembol`, `sayi`) | `izleme_sayaci` (izleme_listesi ekle/sil/güncelle) | Arka plan servisi: hangi paylar analiz edilecek |
 | `bildirim_abonelikleri` (`sembol`, `kullanici_id`, `sayi`) | `bildirim_aboneligi_sayaci` (izleme_listesi) | Bildirim servisi: uyarıyı kimlere gönderecek |
-| `aktif_demolar` (`hesap_id`, `oturum_id`, `bitis_siniri`, `analiz_ufku`, `strateji_profili`) | `aktif_demo_izle` (demo_oturumlari) | Arka plan servisi: hangi Demo hesapları işlenecek |
+| `aktif_demolar` (`hesap_id`, `oturum_id`, `bitis_siniri`, `analiz_ufku`, `strateji_profili`, `bist_filtresi`, `gece_tasima`) | `aktif_demo_izle` (demo_oturumlari) | Arka plan servisi: hangi Demo hesapları işlenecek |
 | `bekleyen_geri_testler` (`id`, `kullanici_id`) | `bekleyen_geri_test_izle` (geri_testler; durum 0/1 iken satır var) | Worker `GeriTestArkaPlanServisi`: hangi testler çalıştırılacak (T26) |
 | `sistem_sahipleri` (`kullanici_id`) | `sistem_sahibi_izle` (kullanicilar ekle/güncelle) | Sistem alarmı: kime haber verilecek (PRJ-0004 T13). Mevcut sahipler ilk girişlerinde kaydolur (girişte 2FA adımı satırı günceller) |
 

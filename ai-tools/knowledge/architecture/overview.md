@@ -8,7 +8,7 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: 5d76b2c
+last_verified_commit: 7b35f07
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -67,7 +67,7 @@ hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden b
   Her AL uyarısı ya alım emrine ya da gerekçeli redde (`risk_olaylari`) döner. Motor emir göndermez, emir ister.
 - `Application/Islem/DemoServisi`: çalışan her Demo oturumu için süre kontrolü → `IEmirDoldurucu` ile bekleyen emirlerin doldurulması →
   motor → tek veritabanı işleminde kayıt. Demo'da `IEmirDoldurucu` = `Adapters.Simulation/Islem/SanalAraciKurum` (sonraki mumda dolum,
-  kayma, komisyon, fiyat adımı, sürekli işlem dışında dolum yok). 2. fazda yerine aracı kurum adaptörü gelir (kullanıcı onayıyla).
+  alışta 1 fiyat adımı kayma, komisyon + BSMV + borsa payı (R-08, K-037), fiyat adımı, sürekli işlem dışında dolum yok). 2. fazda yerine aracı kurum adaptörü gelir (kullanıcı onayıyla).
 - Kalıcılık: `demo_oturumlari`, `islem_durumlari` (jsonb anlık görüntü: nakit, pozisyonlar, bekleyen emirler, gün başı, zirve, koruma,
   kilitler; R-09), `islemler`, `risk_olaylari`, `para_hareketleri`; hepsi hesap kapsamında ENABLE + FORCE RLS. Güncelleme `SELECT … FOR UPDATE`
   satır kilidiyle yapılır; API (para hareketi, yeniden başlatma) ile arka plan servisi aynı hesabı aynı anda bozamaz.
@@ -107,6 +107,14 @@ alıma eklenir; pozisyonlar yine gün içinde kapanır. Geliştirilmiş profil (
 sat uyarısıyla çıkış kapalı, 2R'de yarı satış, 1R sonrası 3 ATR iz süren stop, %0,5 günlük hedefe ulaşınca yeni alım yok ve kâr yarıya
 inerse hepsi satılır. Klasik profil T26 öncesi davranıştır. `DemoServisi` VWAP ve ATR'yi 5 dk mumlardan, haftalık/aylık trendi 420
 günlük mumdan hesaplar. Analiz: `ai-tools/projects/PRJ-0004-profesyonellesme/T27-kar-marji-analizi.md`.
+
+**T28 (K-037).** Geliştirilmiş profilde BIST 100 filtresi (varsayılan açık, `EndeksFiltresi.GunDegisimi`): `DemoServisi` AL uyarısı
+olan mumda XU100'ün 5 dk ve günlük mumlarını aynı `IPiyasaVerisi`'nden okur (mum anı başına bir kez) ve motora `EndeksDurumu` verir;
+veri yoksa ya da son mum 30 dk'dan eskiyse alım yok. Seçimli gece taşıma: gün sonunda pozisyonlar satılmaz (bekleyen alımlar iptal),
+`Pozisyon.TasinanGun` her yeni günde artar, 10 günde satılır; çıkış 3R yarım satış ve 6 ATR iz süren stop; R-03/R-04/R-05/R-10 taşınan
+pozisyona da uygulanır. R-08 maliyet: `RiskAyarlari.Komisyon` = komisyon × (1 + BSMV) + borsa payı; `SanalAraciKurum` alışta açılış + 1
+fiyat adımı, satışta açılıştan doldurur. Yahoo 5 dk verisi eski başlangıçta `range=60d` ile son 60 işlem günü alınır; geri test XU100'ü
+paylarla birlikte indirir.
 
 ## Uyarı başarısı (T17, G-19)
 

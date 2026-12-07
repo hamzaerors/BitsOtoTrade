@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: 5d76b2c
+last_verified_commit: 7b35f07
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -41,3 +41,5 @@ staleness_policy: update-when-source-path-changes
   dönemde yine yakın durabilir, bu durumda "Formasyonlar" anahtarı kapatılır (uyarılar her zaman görünür). PRJ-0004 T10.
 - İzleme listesi değişince yeni payın canlı uyarıları sayfa yenilenene kadar gelmez (canlı grup bağlantıda kurulur).
 | Analiz ufku ve strateji seçimi yalnız alımı sıkılaştırır; pozisyonlar her zaman gün içinde kapanır, risk kuralları değişmez. Geçersiz kod API'de 400 döner | Demo, Geriye dönük test | PRJ-0004 T27 |
+| BIST 100 filtresi ve gece taşıma yalnız geliştirilmiş stratejide seçilebilir (klasikte onay kutuları kapalı); API'de boş değer filtre açık, gece taşıma kapalı demektir | Demo, Geriye dönük test | PRJ-0004 T28, K-037 |
+| Ayarlar ekranı R-08 maliyetini kalemleriyle gösterir: komisyon, BSMV, borsa payı, bir yönde toplam ve fiyat adımı cinsinden kayma | Ayarlar | K-037 |

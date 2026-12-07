@@ -2,8 +2,8 @@
 source_paths:
   - ai-tools/rules/trading-domain-rules.md
 owner: trading-domain-specialist
-last_verified_commit: e35e03f
-last_verified_at: 2026-11-29
+last_verified_commit: 7b35f07
+last_verified_at: 2026-12-07
 staleness_policy: reverify-on-authority-or-source-change
 ---
 
@@ -72,7 +72,7 @@ netleşmez. Aracı kurumun bu paylarda gün içi satışa izin verip vermediği 
 
 | Konu | Uygulamaya etkisi | Durum |
 |---|---|---|
-| Gün sonu | Son alım 17:30, kapatma 17:45 korunur; 17:45'ten sonra devre kesici ya da EBDKS pozisyonu kapanışa kilitleyebilir. | Onaylı kural |
+| Gün sonu | Son alım 17:30, kapatma 17:45 korunur; 17:45'ten sonra devre kesici ya da EBDKS pozisyonu kapanışa kilitleyebilir. Kullanıcı gece taşımayı seçtiyse 17:45'te yalnız bekleyen alımlar iptal edilir, pozisyonlar ertesi güne kalır (en çok 10 işlem günü). | Onaylı kural; gece taşıma K-037 |
 | Yarım gün | Sürekli işlem 12:30'da biter: son alım 12:00, kapatma 12:15. | Onaylı kuraldan (kapanıştan 30/15 dk önce) |
 | Fiyat limiti | Tavana yakınlık pazarın marjıyla hesaplanır (Yıldız %20, Ana %15, Alt %10); "tavana %1'den yakınsa alım yok" kuralı aynı kalır. | Düzeltme (doküman ±%10 yazıyordu) |
 | Devre kesici | Sıra tek fiyat ya da durdurma durumundaysa yeni alım yok; stop emri dolmayabilir, bu süre kayıp sınırı izlemesinde "satılamayan pozisyon" sayılır. EBDKS'de tüm hesaplarda yeni alım durur. | Onaylı (K-024) |

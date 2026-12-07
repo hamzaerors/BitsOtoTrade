@@ -4,7 +4,7 @@ source_paths:
   - src/BitsOtoTrade.Infrastructure/Veri/**
   - src/BitsOtoTrade.Infrastructure/Depolar/**
 owner: architect
-last_verified_commit: 5d76b2c
+last_verified_commit: 7b35f07
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -29,6 +29,7 @@ staleness_policy: update-when-source-path-changes
 | Hesap silinirse hesaba ait tüm kayıtlar silinir (CASCADE); kullanıcı, hesabı varken silinemez (RESTRICT) | FK tanımları | N-01 |
 | 5 dakikalık mumlar 24 ay saklanır; diğer kayıtlar silinmez | `BakimServisi` | K-030, N-08 |
 | Demo oturumu ve geri test seçilen analiz ufkunu ve strateji profilini saklar; `aktif_demo_izle` bunları keşif tablosuna kopyalar, arka plan servisi her hesabı kendi stratejisiyle işler. İz süren stop için en yüksek kapanış, hedef satışı yapıldı bayrağı ve günlük hedef durumu `islem_durumlari.durum` içinde saklanır | `20261207211312_StratejiSecimi`, `IslemDeposu` | PRJ-0004 T27 |
+| BIST 100 filtresi ve gece taşıma seçimi oturumda ve geri testte saklanır, tetikleyiciyle keşif tablosuna kopyalanır (göçte mevcut satırlar filtre açık, gece taşıma kapalı); taşınan pozisyonun gece sayısı `islem_durumlari.durum` içinde (`tasinanGun`) | `20261207215337_BistFiltresiGeceTasima`, `IslemDeposu` | PRJ-0004 T28, K-037 |
 
 ## Bilinen notlar
 
