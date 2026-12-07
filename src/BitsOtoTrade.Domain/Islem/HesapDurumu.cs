@@ -30,6 +30,9 @@ public sealed class HesapDurumu
     /// <summary>R-05: kurulduysa tutarın inemeyeceği çizgi; yalnız yukarı hareket eder.</summary>
     public decimal? KorumaCizgisi { get; set; }
     public bool KismiSatisYapildi { get; set; }
+
+    /// <summary>T27: bugün günlük hedefe ulaşıldı; yeni alım yok, kâr hedefin yarısına düşerse gün kapanır.</summary>
+    public bool GunHedefineUlasti { get; set; }
     public bool GunKapandi { get; set; }
     public string? GunKapanisNedeni { get; set; }
 

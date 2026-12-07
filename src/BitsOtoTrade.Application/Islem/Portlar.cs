@@ -4,7 +4,11 @@ using BitsOtoTrade.Domain.Piyasa;
 namespace BitsOtoTrade.Application.Islem;
 
 /// <summary>Çalışan bir Demo oturumu (arka plan servisinin hangi hesapları işleyeceği; hesap ayrıntısı içermez).</summary>
-public sealed record AktifDemo(Guid HesapId, long OturumId, DateTimeOffset? BitisSiniri);
+/// <summary>Çalışan Demo oturumu; T27: oturumun analiz ufku ve strateji profili.</summary>
+public sealed record AktifDemo(Guid HesapId, long OturumId, DateTimeOffset? BitisSiniri, short AnalizUfku = 0, short StratejiProfili = 0)
+{
+    public StratejiSecimi Strateji => new((AnalizUfku)AnalizUfku, (StratejiProfili)StratejiProfili);
+}
 
 /// <summary>Bir mumda üretilen ve tek işlemde (atomik) kaydedilecek sonuç.</summary>
 public sealed record IslemKaydi(IReadOnlyList<Gerceklesme> Gerceklesmeler, IReadOnlyList<RiskOlayi> Olaylar, decimal? ParaHareketi = null, GunlukSonuc? Gunluk = null);
@@ -19,7 +23,7 @@ public interface IIslemDeposu
     Task<IReadOnlyList<AktifDemo>> AktifDemolarAsync(CancellationToken iptal);
 
     /// <summary>Yeni oturum açar; hesapta çalışan oturum varsa hata.</summary>
-    Task<long> OturumBaslatAsync(Guid hesapId, decimal tutar, DateTimeOffset an, DateTimeOffset? bitisSiniri, CancellationToken iptal);
+    Task<long> OturumBaslatAsync(Guid hesapId, decimal tutar, DateTimeOffset an, DateTimeOffset? bitisSiniri, CancellationToken iptal, StratejiSecimi? strateji = null);
 
     /// <summary>
     /// Kilitli okuma → <paramref name="islem"/> → yazma. İşlem null dönerse hiçbir şey yazılmaz. Çalışan oturum yoksa false.

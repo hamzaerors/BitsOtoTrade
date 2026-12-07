@@ -52,7 +52,7 @@ public sealed class GeriTestEkraniTestleri
         b.JSInterop.Mode = JSRuntimeMode.Loose;
         b.Services.AddMudServices();
         var hesap = new HesapYaniti(Guid.NewGuid(), "Demo", "demo", 100_000m, An);
-        var ozet = new GeriTestOzetiYaniti(7, "tamamlandi", ["GARAN", "THYAO"], new DateOnly(2026, 11, 26), new DateOnly(2026, 12, 7), 100_000m, 0.2m, An, An, null);
+        var ozet = new GeriTestOzetiYaniti(7, "tamamlandi", ["GARAN", "THYAO"], new DateOnly(2026, 11, 26), new DateOnly(2026, 12, 7), 100_000m, 0.2m, An, An, null, "haftalik", "klasik");
         var api = new SahteApi()
             .Yanit("GET api/v1/kullanici/ben", HttpStatusCode.OK, new KullaniciYaniti(Guid.NewGuid(), "Hamza", "ben@ornek.invalid"))
             .Yanit("GET api/v1/hesaplar", HttpStatusCode.OK, new[] { hesap })
@@ -64,7 +64,7 @@ public sealed class GeriTestEkraniTestleri
             })
             .Yanit("GET api/v1/geri-testler/7", HttpStatusCode.OK, new GeriTestYaniti(ozet, "Yahoo Finance, gecikmeli", ozet.Baslangic!.Value, ozet.Bitis!.Value, 8, 55,
                 new PerformansYaniti(100_000m, 100_178.89m, 0.0018m, 0.004m, 2, 0.5m, 1.88m, 382m, -203.11m, 37.81m, 8),
-                Islemler, Gerceklesmeler, [new RiskOlayiYaniti(1, An, "AlimReddedildi", "GARAN", "üst dilim trendi SAT yönünde")]))
+                Islemler, Gerceklesmeler, [new RiskOlayiYaniti(1, An, "AlimReddedildi", "GARAN", "üst dilim trendi SAT yönünde")], "ufuk haftalık · en az puan 60"))
             .Yanit("GET api/v1/geri-testler/7/mumlar/GARAN", HttpStatusCode.OK, new[] { new MumYaniti(An, 141m, 141.5m, 140.9m, 141.2m, 1000, false) });
         b.Services.AddSingleton(api.Istemci());
         b.Services.AddSingleton<OturumDurumu>();
@@ -85,6 +85,11 @@ public sealed class GeriTestEkraniTestleri
         Assert.Contains("Ters (SAT) uyarısı", k.FindAll("[data-test=islem-satiri]")[0].TextContent);
         Assert.Contains("2 satış", k.FindAll("[data-test=islem-satiri]")[1].TextContent);
         Assert.Single(k.FindAll("[data-test=gt-olay]"));
+        // T27: testin strateji seçimi listede ve sonuçta; form varsayılanı geliştirilmiş + gün içi ve açıklaması.
+        Assert.Equal("Klasik · Haftalık trend", k.FindAll("[data-test=test-strateji]")[1].TextContent.Trim());
+        Assert.Contains("Klasik · Haftalık trend · ufuk haftalık · en az puan 60", k.Find("[data-test=sonuc-strateji]").TextContent);
+        Assert.Contains("Geliştirilmiş: alım yalnız günün ortalama fiyatı (VWAP) üstünde", k.Find("[data-test=gt-strateji-aciklama]").TextContent);
+        Assert.Contains("Gün içi: 5 dk sinyal", k.Find("[data-test=gt-strateji-aciklama]").TextContent);
 
         // İlk sekme ilk işlem yapılan pay; grafik işaretleri o paya ait ve çizim çağrısı yapıldı.
         Assert.Contains("secili", k.Find("[data-test=pay-GARAN]").ClassName);

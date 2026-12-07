@@ -29,10 +29,10 @@ internal sealed class IslemSenaryosu
     public UstTrend Trend { get; set; } = new(false, false);
     public decimal? AlimOrani { get; set; } = 0.25m;
 
-    public IslemSenaryosu(decimal tutar = 100_000m, RiskAyarlari? ayar = null)
+    public IslemSenaryosu(decimal tutar = 100_000m, RiskAyarlari? ayar = null, StratejiAyarlari? strateji = null)
     {
         Ayar = ayar ?? RiskAyarlari.Varsayilan;
-        Motor = new IslemMotoru(Ayar);
+        Motor = new IslemMotoru(Ayar, strateji);
         Kurum = new SanalAraciKurum(Ayar);
         Durum = HesapDurumu.Yeni(Guid.NewGuid(), tutar);
     }
@@ -46,7 +46,7 @@ internal sealed class IslemSenaryosu
 
     /// <summary>Önce bekleyen emirler bu mumla doldurulur, sonra mum kapanışında motor çalışır.</summary>
     public MotorSonucu Mum(int saat, int dakika, decimal kapanis, IslemYonu? uyari = null, decimal? stop = null, Sembol? sembol = null,
-        decimal? acilis = null, decimal? dusuk = null, bool gecikmis = false)
+        decimal? acilis = null, decimal? dusuk = null, bool gecikmis = false, decimal puan = 100m, bool guclu = true, decimal? vwap = null, decimal? atr = null)
     {
         var s = sembol ?? Thy;
         var mum = M(s, Gun, saat, dakika, kapanis, acilis, dusuk);
@@ -55,9 +55,9 @@ internal sealed class IslemSenaryosu
             Motor.Gerceklesti(Durum, g);
             Dolumlar.Add(g);
         }
-        var uyarilar = uyari is { } y ? new[] { new UyariGirdisi(y, stop ?? kapanis * 0.98m, gecikmis, 1) } : [];
+        var uyarilar = uyari is { } y ? new[] { new UyariGirdisi(y, stop ?? kapanis * 0.98m, gecikmis, 1, puan, guclu) } : [];
         var guncelleme = new MumGuncellemesi(mum, SeansSaatleri.Olustur(Gun, Tur, OtomatikIslemSaatAyarlari.Varsayilan),
-            new PayBilgisi(new Pay(s, Pazar, Tedbir), Sira, Limit, Likidite), uyarilar, Trend, AlimOrani);
+            new PayBilgisi(new Pay(s, Pazar, Tedbir), Sira, Limit, Likidite), uyarilar, Trend, AlimOrani, vwap, atr);
         var sonuc = Motor.MumKapandi(Durum, guncelleme);
         Olaylar.AddRange(sonuc.Olaylar);
         Emirler.AddRange(sonuc.YeniEmirler);
@@ -68,7 +68,7 @@ internal sealed class IslemSenaryosu
     public void PozisyonKur(Sembol s, long adet, decimal fiyat, decimal stop)
     {
         Durum.Nakit -= adet * fiyat;
-        Durum.Pozisyonlar[s] = new Pozisyon { Sembol = s, Adet = adet, OrtalamaMaliyet = fiyat, SonFiyat = fiyat, Stop = stop, IlkStop = stop };
+        Durum.Pozisyonlar[s] = new Pozisyon { Sembol = s, Adet = adet, OrtalamaMaliyet = fiyat, SonFiyat = fiyat, Stop = stop, IlkStop = stop, EnYuksekKapanis = fiyat };
     }
 
     public RiskOlayi? Son(RiskOlayiTuru tur) => Olaylar.LastOrDefault(o => o.Tur == tur);

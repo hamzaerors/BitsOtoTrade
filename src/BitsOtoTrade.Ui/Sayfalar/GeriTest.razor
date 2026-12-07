@@ -24,8 +24,10 @@
         <MudDatePicker @bind-Date="_bitis" Label="Bitiş (boş: son gün)" Variant="Variant.Outlined" Margin="Margin.Dense" Culture="Bicim.Tr" DateFormat="dd.MM.yyyy" Clearable="true" Style="max-width: 200px" data-test="gt-bitis" />
         <MudNumericField @bind-Value="_tutar" Label="Sanal tutar (₺)" Min="1000m" Step="10000m" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 180px" data-test="gt-tutar" />
         <MudNumericField @bind-Value="_oran" Label="Alım oranı (boş: 1 ÷ pay)" Min="0.01m" Max="1m" Step="0.05m" Variant="Variant.Outlined" Margin="Margin.Dense" Style="max-width: 200px" data-test="gt-oran" />
+        <StratejiSecici @bind-Ufuk="_ufuk" @bind-Strateji="_strateji" Onek="gt" />
         <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" OnClick="BaslatAsync" Disabled="@(_gonderiliyor || Bekleyen)" data-test="gt-baslat">Testi çalıştır</MudButton>
     </div>
+    <p class="ikincil mt-2 mb-0" style="font-size: .8rem" data-test="gt-strateji-aciklama">@StratejiAdlari.Aciklama(_ufuk, _strateji)</p>
 </Panel>
 
 <Panel Baslik="Testler" Aciklama="@($"son {_testler.Count} test")" Dolgusuz="true" Class="mb-3" data-test="testler">
@@ -37,7 +39,7 @@
     {
         <div class="tablo-kaydir">
             <table class="veri-tablo">
-                <thead><tr><th>#</th><th>Başlatma</th><th>Paylar</th><th>Dönem</th><th class="sag">Tutar</th><th>Durum</th><th></th></tr></thead>
+                <thead><tr><th>#</th><th>Başlatma</th><th>Paylar</th><th>Strateji</th><th>Dönem</th><th class="sag">Tutar</th><th>Durum</th><th></th></tr></thead>
                 <tbody>
                     @foreach (var t in _testler)
                     {
@@ -45,6 +47,7 @@
                             <td class="ikincil">@t.Id</td>
                             <td class="sayi">@Bicim.Saat(t.Olusturma)</td>
                             <td>@string.Join(", ", t.Paylar)</td>
+                            <td class="ikincil" data-test="test-strateji">@StratejiAdlari.Ozet(t.Ufuk, t.Strateji)</td>
                             <td class="sayi">@Donem(t.Baslangic, t.Bitis)</td>
                             <td class="sag">@Bicim.Fiyat(t.Tutar)</td>
                             <td>
@@ -73,6 +76,9 @@
     <div class="d-flex flex-wrap align-center gap-2 mb-2">
         <h2 class="bo-bolum-baslik" style="margin: 0" data-test="sonuc-baslik">Test #@s.Ozet.Id · @Donem(s.Baslangic, s.Bitis)</h2>
         <span class="ikincil" style="font-size: .75rem">@s.VeriKaynagi · @s.IslemGunu işlem günü · @s.UyariSayisi uyarı</span>
+    </div>
+    <div class="ikincil mb-2" style="font-size: .8rem" data-test="sonuc-strateji">
+        <strong>@StratejiAdlari.Ozet(s.Ozet.Ufuk, s.Ozet.Strateji)</strong>@(s.StratejiOzeti is { } so ? $" · {so}" : "")
     </div>
     <div class="bo-gostergeler mb-3" data-test="sonuc-ozet">
         <Gosterge Ad="Net K/Z" Deger="@($"{Isaretli(net)} ₺")" Alt="@($"{Bicim.Fiyat(pf.BaslangicTutari)} → {Bicim.Fiyat(pf.SonTutar)}")" Renk="@Renk(net)" Test="gt-net" />
@@ -169,6 +175,8 @@
     private DateTime? _bitis;
     private decimal _tutar = 100_000m;
     private decimal? _oran = 0.2m;
+    private string _ufuk = "gunici";
+    private string _strateji = "gelismis";
     private bool _gonderiliyor;
     private bool _cizilecek;
     private long? _bekleyenId;
@@ -229,7 +237,7 @@
         {
             var paylar = _paylar.Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             _bekleyenId = await Api.GeriTestBaslatAsync(new GeriTestIstegi(paylar,
-                _baslangic is { } b ? DateOnly.FromDateTime(b) : null, _bitis is { } e ? DateOnly.FromDateTime(e) : null, _tutar, _oran));
+                _baslangic is { } b ? DateOnly.FromDateTime(b) : null, _bitis is { } e ? DateOnly.FromDateTime(e) : null, _tutar, _oran, _ufuk, _strateji));
             Bildirim.Add("Test sıraya alındı; veri indirilip çalıştırılıyor.", Severity.Info);
             await ListeyiYenileAsync();
         }

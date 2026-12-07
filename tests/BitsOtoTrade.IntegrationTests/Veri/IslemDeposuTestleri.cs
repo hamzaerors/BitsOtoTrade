@@ -37,8 +37,12 @@ public sealed class IslemDeposuTestleri(VeriTabaniOrtami ortam)
         Assert.Equal("süre doldu (7 gün)", biten.BitisNedeni);
         Assert.False(await d.GuncelleAsync(hesap, (_, _) => throw new InvalidOperationException("bitmiş oturum işlenmemeli"), default));
 
-        var ikinci = await d.OturumBaslatAsync(hesap, 20_000m, An.AddDays(8), null, default);
+        // T27: oturum seçtiği ufuk ve stratejiyle başlar; Worker bunu keşif tablosundan okur.
+        var ikinci = await d.OturumBaslatAsync(hesap, 20_000m, An.AddDays(8), null, default, new StratejiSecimi(AnalizUfku.Haftalik, StratejiProfili.Klasik));
         Assert.NotEqual(id, ikinci);
+        Assert.Equal(new StratejiSecimi(AnalizUfku.Haftalik, StratejiProfili.Klasik), Assert.Single(await d.AktifDemolarAsync(default), a => a.HesapId == hesap).Strateji);
+        Assert.Equal(StratejiSecimi.Varsayilan, (await d.OturumlarAsync(hesap, default)).Single(o => o.Id == id) is var ilk
+            ? new StratejiSecimi((AnalizUfku)ilk.AnalizUfku, (StratejiProfili)ilk.StratejiProfili) : null);
         Assert.Equal(2, (await d.OturumlarAsync(hesap, default)).Count);
         Assert.Equal(20_000m, (await d.SonDurumAsync(hesap, default))!.Value.Durum.Nakit);
     }
@@ -54,7 +58,9 @@ public sealed class IslemDeposuTestleri(VeriTabaniOrtami ortam)
         {
             Assert.Equal(oturum, o);
             durum.Nakit -= 10_010m;
-            durum.Pozisyonlar[Thy] = new Pozisyon { Sembol = Thy, Adet = 100, OrtalamaMaliyet = 100.1m, SonFiyat = 100.2m, Stop = 98m, IlkStop = 98m, GirisZamani = An, UyariId = 7 };
+            durum.Pozisyonlar[Thy] = new Pozisyon { Sembol = Thy, Adet = 100, OrtalamaMaliyet = 100.1m, SonFiyat = 100.2m, Stop = 98m, IlkStop = 98m, GirisZamani = An, UyariId = 7,
+                EnYuksekKapanis = 101.4m, HedefSatildi = true };
+            durum.GunHedefineUlasti = true;
             durum.Bekleyenler.Add(new BekleyenEmir { IstemciEmirKimligi = emir, Sembol = Thy, Yon = IslemYonu.Sat, Adet = 50, Verilis = An, Neden = "kısmi kâr alma (R-06)", GecenMum = 1 });
             durum.KorumaCizgisi = 103_000m;
             durum.BugunStopOlanlar.Add(new Sembol("GARAN"));
@@ -68,6 +74,7 @@ public sealed class IslemDeposuTestleri(VeriTabaniOrtami ortam)
         Assert.Equal(89_990m, okunan.Nakit);
         var p = okunan.Pozisyonlar[Thy];
         Assert.Equal((100L, 100.1m, 98m, 7L), (p.Adet, p.OrtalamaMaliyet, p.Stop, p.UyariId!.Value));
+        Assert.Equal((101.4m, true, true), (p.EnYuksekKapanis, p.HedefSatildi, okunan.GunHedefineUlasti));   // T27 alanları
         var e = Assert.Single(okunan.Bekleyenler);
         Assert.Equal((emir, IslemYonu.Sat, 50L, 1), (e.IstemciEmirKimligi, e.Yon, e.Adet, e.GecenMum));
         Assert.Equal(103_000m, okunan.KorumaCizgisi);

@@ -117,6 +117,10 @@ public sealed class ApiIstemcisi(HttpClient http)
     public async Task DemoBaslatAsync(Guid hesap, decimal tutar, CancellationToken iptal = default) =>
         await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo", new DemoBaslatIstegi(tutar), iptal);
 
+    /// <summary>T27: analiz ufku ve strateji profiliyle başlatma.</summary>
+    public async Task DemoBaslatAsync(Guid hesap, DemoBaslatIstegi istek, CancellationToken iptal = default) =>
+        await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo", istek, iptal);
+
     public async Task DemoDurdurAsync(Guid hesap, CancellationToken iptal = default) =>
         await Gonder(HttpMethod.Post, $"api/v1/hesaplar/{hesap}/demo/durdur", null, iptal);
 

@@ -118,7 +118,7 @@ public sealed class BellekIslemDeposu(HesapDurumu durum, IReadOnlyDictionary<Sem
     public Task<IReadOnlyList<AktifDemo>> AktifDemolarAsync(CancellationToken iptal) =>
         Task.FromResult<IReadOnlyList<AktifDemo>>(Calisiyor ? [new AktifDemo(Durum.HesapId, 1, null)] : []);
 
-    public Task<long> OturumBaslatAsync(Guid h, decimal t, DateTimeOffset a, DateTimeOffset? b, CancellationToken i) => Task.FromResult(1L);
+    public Task<long> OturumBaslatAsync(Guid h, decimal t, DateTimeOffset a, DateTimeOffset? b, CancellationToken i, StratejiSecimi? s = null) => Task.FromResult(1L);
 
     public Task<bool> GuncelleAsync(Guid hesapId, Func<long, HesapDurumu, IslemKaydi?> islem, CancellationToken iptal)
     {

@@ -21,6 +21,12 @@ public sealed class Pozisyon
     public decimal SonFiyat { get; set; }
     public DateTimeOffset GirisZamani { get; set; }
     public long? UyariId { get; set; }
+
+    /// <summary>T27: girişten bu yana en yüksek 5 dk kapanışı (iz süren stop).</summary>
+    public decimal EnYuksekKapanis { get; set; }
+
+    /// <summary>T27: hedefte yarım satış yapıldı mı (bir kez).</summary>
+    public bool HedefSatildi { get; set; }
 }
 
 /// <summary>Gönderilmiş, henüz dolmamış emir. Limit fiyatı yoksa piyasa emri (hızlı dolması gereken satışlar).</summary>
@@ -66,6 +72,9 @@ public enum RiskOlayiTuru
     AlimDurduruldu,
     AlimAcildi,
     KapatmaIstendi,
+    StopYukseldi,
+    HedefSatisi,
+    GunHedefi,
 }
 
 /// <summary>Her karar gerekçesiyle kaydedilir (N-08): zaman, hesap, pay, tür, açıklama.</summary>

@@ -109,13 +109,14 @@ public sealed record TarayiciAboneligiIstegi(string Adres, string P256dh, string
 
 // ---- Demo ve işlem takibi (T14–T16). Tutarlar TL, zamanlar UTC. Ekranda "Demo · sanal para" etiketi zorunlu (G-11). ----
 
-public sealed record DemoBaslatIstegi(decimal Tutar);
+/// <summary>T27: ufuk "gunici" (varsayılan), "haftalik" ya da "aylik"; strateji "gelismis" (varsayılan) ya da "klasik".</summary>
+public sealed record DemoBaslatIstegi(decimal Tutar, string? Ufuk = null, string? Strateji = null);
 
 /// <summary>R-15: pozitif ekleme, negatif çekme; kâr/zarar sayılmaz.</summary>
 public sealed record ParaHareketiIstegi(decimal Tutar);
 
 public sealed record DemoOturumuYaniti(long Id, decimal BaslangicTutari, DateTimeOffset Baslangic, DateTimeOffset? BitisSiniri,
-    DateTimeOffset? Bitis, string? BitisNedeni, decimal? SonucTutari);
+    DateTimeOffset? Bitis, string? BitisNedeni, decimal? SonucTutari, string Ufuk = "gunici", string Strateji = "gelismis");
 
 public sealed record PozisyonYaniti(string Sembol, long Adet, decimal OrtalamaMaliyet, decimal SonFiyat, decimal Stop, decimal KarZarar,
     DateTimeOffset GirisZamani, long? UyariId);
@@ -175,11 +176,13 @@ public sealed record PerformansYaniti(decimal BaslangicTutari, decimal SonTutar,
 // ---- Ekrandan geriye dönük test (PRJ-0004 T26). Veri Yahoo'dan gecikmeli; sanal para. Ekranda "geriye dönük test" etiketi zorunlu. ----
 
 /// <summary>Tarihler boşsa verinin izin verdiği en uzun dönem. Alım oranı boşsa 1 ÷ pay sayısı.</summary>
-public sealed record GeriTestIstegi(IReadOnlyList<string> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar, decimal? AlimOrani = null);
+/// <summary>T27: ufuk "gunici" (varsayılan), "haftalik" ya da "aylik"; strateji "gelismis" (varsayılan) ya da "klasik".</summary>
+public sealed record GeriTestIstegi(IReadOnlyList<string> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar, decimal? AlimOrani = null,
+    string? Ufuk = null, string? Strateji = null);
 
 /// <summary>Durum: "bekliyor", "calisiyor", "tamamlandi", "hata". Tamamlanınca tarihler testin fiilen kapsadığı dönemdir.</summary>
 public sealed record GeriTestOzetiYaniti(long Id, string Durum, IReadOnlyList<string> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar,
-    decimal AlimOrani, DateTimeOffset Olusturma, DateTimeOffset Guncelleme, string? Hata);
+    decimal AlimOrani, DateTimeOffset Olusturma, DateTimeOffset Guncelleme, string? Hata, string Ufuk = "gunici", string Strateji = "gelismis");
 
 /// <summary>Gidiş-dönüş işlem: ilk alıştan pozisyon sıfırlanana kadar; fiyatlar adet ağırlıklı ortalama, net = brüt − komisyon.</summary>
 public sealed record GidisDonusYaniti(string Sembol, DateTimeOffset Alis, decimal AlisFiyati, DateTimeOffset Satis, decimal SatisFiyati, long Adet,
@@ -196,4 +199,5 @@ public sealed record GeriTestYaniti(
     PerformansYaniti Performans,
     IReadOnlyList<GidisDonusYaniti> Islemler,
     IReadOnlyList<IslemYaniti> Gerceklesmeler,
-    IReadOnlyList<RiskOlayiYaniti> Olaylar);
+    IReadOnlyList<RiskOlayiYaniti> Olaylar,
+    string? StratejiOzeti = null);

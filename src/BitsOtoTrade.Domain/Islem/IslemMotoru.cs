@@ -6,11 +6,14 @@ namespace BitsOtoTrade.Domain.Islem;
 /// <summary>Bir payın işlem kararı için bilgileri (piyasa kuralları, G-16).</summary>
 public sealed record PayBilgisi(Pay Pay, SiraDurumu Sira, FiyatLimiti? Limit, decimal? OrtalamaGunlukIslemTutari20);
 
-/// <summary>Bu mumda üretilmiş uyarının işlem motoru için özü.</summary>
-public sealed record UyariGirdisi(IslemYonu Yon, decimal OnerilenStop, bool Gecikmis, long? UyariId);
+/// <summary>Bu mumda üretilmiş uyarının işlem motoru için özü. Puan 0–100; güçlü = puan güçlü eşiğinde ya da üstünde.</summary>
+public sealed record UyariGirdisi(IslemYonu Yon, decimal OnerilenStop, bool Gecikmis, long? UyariId, decimal Puan = 100m, bool Guclu = true);
 
-/// <summary>Üst dilimlerin (1 saat ve günlük) trend yönü; SAT yönündeyse ya da bilinmiyorsa alım yapılmaz (güvenli taraf).</summary>
-public sealed record UstTrend(bool SaatlikSatYonunde, bool GunlukSatYonunde, bool Bilinmiyor = false);
+/// <summary>
+/// Üst dilimlerin (1 saat ve günlük) trend yönü; SAT yönündeyse ya da bilinmiyorsa alım yapılmaz (güvenli taraf).
+/// Haftalık/aylık yalnız o ufuk seçiliyse hesaplanır (T27): true yukarı, false değil, null bilinmiyor (veri yetersiz).
+/// </summary>
+public sealed record UstTrend(bool SaatlikSatYonunde, bool GunlukSatYonunde, bool Bilinmiyor = false, bool? HaftalikYukari = null, bool? AylikYukari = null);
 
 /// <summary>Bir payın kapanan 5 dakikalık mumu ve o anki karar bağlamı.</summary>
 public sealed record MumGuncellemesi(
@@ -19,7 +22,9 @@ public sealed record MumGuncellemesi(
     PayBilgisi PayBilgisi,
     IReadOnlyList<UyariGirdisi> Uyarilar,
     UstTrend UstTrend,
-    decimal? AlimOrani)
+    decimal? AlimOrani,
+    decimal? Vwap = null,
+    decimal? Atr = null)
 {
     /// <summary>Kararın verildiği an: mumun kapanışı.</summary>
     public DateTimeOffset An => Mum.Baslangic.AddMinutes(5);
@@ -31,9 +36,10 @@ public sealed record MotorSonucu(IReadOnlyList<BekleyenEmir> YeniEmirler, IReadO
 /// İşlem motoru (Demo ve 2. faz aynı motor; fark yalnız aracı kurum adaptöründe). Her kapanan 5 dakikalık mumda sabit sırayla:
 /// toplam sınır (R-04) → günlük sınır (R-03) → kâr koruma (R-05) ve kısmi kâr alma (R-06) → pozisyon stopları (R-10) →
 /// sat uyarıları → gün sonu kapatma → yeni alımlar (R-02, R-11–R-14, piyasa kuralları). Risk kuralları uyarı sinyalinden üstündür.
-/// Gerçekleşmeler motora <see cref="Gerceklesti"/> ile verilir; motor emir göndermez, emir ister.
+/// Strateji ayarları (T27: günlük hedef, iz süren stop, hedefte yarım satış, ters sinyal ve alım filtreleri) risk kurallarından sonra
+/// çalışır ve onları yalnız sıkılaştırır. Gerçekleşmeler motora <see cref="Gerceklesti"/> ile verilir; motor emir göndermez, emir ister.
 /// </summary>
-public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
+public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? strateji = null)
 {
     /// <summary>Olay metinleri kültürden bağımsız Türkçe sayı biçimiyle yazılır (sunucu dili ne olursa olsun).</summary>
     private static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
@@ -41,7 +47,10 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
 
     private readonly RiskAyarlari _a = ayarlar ?? RiskAyarlari.Varsayilan;
 
+    private readonly StratejiAyarlari _s = strateji ?? StratejiAyarlari.Klasik;
+
     public RiskAyarlari Ayarlar => _a;
+    public StratejiAyarlari Strateji => _s;
 
     public MotorSonucu MumKapandi(HesapDurumu d, MumGuncellemesi g)
     {
@@ -131,9 +140,28 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
             }
         }
 
+        // 3b. T27 günlük hedef: hedefe ulaşan gün yeni alım yapmaz; kâr hedefin yarısına geri düşerse her şey satılır, gün kârla kapanır.
+        if (!d.GunKapandi && _s.GunlukHedef is { } hedef)
+        {
+            if (!d.GunHedefineUlasti && kar >= hedef)
+            {
+                d.GunHedefineUlasti = true;
+                olaylar.Add(new(an, RiskOlayiTuru.GunHedefi, null, M($"Günlük hedef %{hedef * 100:0.##} aşıldı (kâr %{kar * 100:0.##}): yeni alım yok; kâr %{hedef * 50:0.##} altına düşerse gün kapanır.")));
+            }
+            else if (d.GunHedefineUlasti && kar <= hedef / 2)
+            {
+                d.GunKapandi = true;
+                d.GunKapanisNedeni = "günlük hedef korundu";
+                olaylar.Add(new(an, RiskOlayiTuru.GunHedefi, null, M($"Kâr %{kar * 100:0.##}, hedefin yarısına (%{hedef * 50:0.##}) indi: her şey satılıyor, gün kârla kapanıyor.")));
+                HepsiniSat(d, olaylar, an, "günlük hedef koruması", emirler);
+                return Bitir("gün kapandı (günlük hedef korundu)");
+            }
+        }
+
         // 4. R-10 pozisyon stopu ve başaşa çekme (yalnız bu mumun payı).
         if (d.Pozisyonlar.TryGetValue(g.Mum.Sembol, out poz) && !SatisBekliyor(d, poz.Sembol))
         {
+            if (g.Mum.Kapanis > poz.EnYuksekKapanis) poz.EnYuksekKapanis = g.Mum.Kapanis;
             if (g.Mum.Kapanis <= poz.Stop)
             {
                 d.BugunStopOlanlar.Add(poz.Sembol);
@@ -148,14 +176,41 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
                     olaylar.Add(new(an, RiskOlayiTuru.StopBasabasa, poz.Sembol, M($"Kâr 1R'ye ulaştı: stop {poz.Stop:N2} → başaş {poz.OrtalamaMaliyet:N2}.")));
                     poz.Stop = poz.OrtalamaMaliyet; // yalnız yukarı
                 }
+                // T27 iz süren stop: 1R kârdan sonra en yüksek kapanış − k × ATR; yalnız yukarı ve fiyat adımına aşağı yuvarlanır.
+                if (risk > 0 && _s.IzSurenStopAtr is { } k && g.Atr is { } atr && atr > 0 && poz.EnYuksekKapanis - poz.OrtalamaMaliyet >= risk)
+                {
+                    var iz = FiyatAdimi.Yuvarla(poz.EnYuksekKapanis - k * atr, YuvarlamaYonu.Asagi);
+                    if (iz > poz.Stop && iz < g.Mum.Kapanis)
+                    {
+                        olaylar.Add(new(an, RiskOlayiTuru.StopYukseldi, poz.Sembol, M($"İz süren stop: {poz.Stop:N2} → {iz:N2} (en yüksek kapanış {poz.EnYuksekKapanis:N2} − {k:0.#} × ATR).")));
+                        poz.Stop = iz;
+                    }
+                }
+                // T27 hedefte yarım satış: kâr HedefR × R'ye ulaşınca pozisyonun yarısı satılır (bir kez).
+                if (risk > 0 && _s.HedefR is { } hr && !poz.HedefSatildi && g.Mum.Kapanis - poz.OrtalamaMaliyet >= hr * risk && poz.Adet / 2 > 0)
+                {
+                    poz.HedefSatildi = true;
+                    olaylar.Add(new(an, RiskOlayiTuru.HedefSatisi, poz.Sembol, M($"Kâr {hr:0.#}R hedefine ulaştı (kapanış {g.Mum.Kapanis:N2}): yarısı satılıyor.")));
+                    emirler.Add(SatisEmri(d, olaylar, poz.Sembol, poz.Adet / 2, an, $"hedef {hr:0.#}R"));
+                }
             }
         }
 
         // 5. Sat uyarısı: eldeki payı kapatır (açığa satış yok, R-07). Gecikmiş uyarı işlem kararı vermez.
+        // T27: ayara göre her SAT uyarısında, yalnız güçlü uyarıda ya da kapanış VWAP altındayken, ya da hiç.
         if (d.Pozisyonlar.TryGetValue(g.Mum.Sembol, out poz) && !SatisBekliyor(d, poz.Sembol)
-            && g.Uyarilar.Any(u => u.Yon == IslemYonu.Sat && !u.Gecikmis))
+            && g.Uyarilar.FirstOrDefault(u => u.Yon == IslemYonu.Sat && !u.Gecikmis) is { } sat)
         {
-            emirler.Add(SatisEmri(d, olaylar, poz.Sembol, poz.Adet, an, "sat uyarısı"));
+            var vwapAlti = g.Vwap is { } v && g.Mum.Kapanis < v;
+            var cik = _s.TersSinyal switch
+            {
+                TersSinyalCikisi.Her => true,
+                TersSinyalCikisi.GucluYaDaVwapAlti => sat.Guclu || vwapAlti,
+                _ => false,
+            };
+            if (cik)
+                emirler.Add(SatisEmri(d, olaylar, poz.Sembol, poz.Adet, an,
+                    _s.TersSinyal == TersSinyalCikisi.Her ? "sat uyarısı" : sat.Guclu ? "güçlü sat uyarısı" : "sat uyarısı (VWAP altı)"));
         }
 
         // 6. Gün sonu: kapanış seansına bırakılmaz, gece pozisyon yok.
@@ -206,6 +261,15 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         if (g.UstTrend.Bilinmiyor) return (null, "üst dilim trendi bilinmiyor (veri yetersiz)");
         if (g.UstTrend.SaatlikSatYonunde || g.UstTrend.GunlukSatYonunde) return (null, "üst dilim trendi SAT yönünde");
         if (d.BugunStopOlanlar.Contains(s)) return (null, "bugün bu payda stop oldu (R-10)");
+        if (d.GunHedefineUlasti) return (null, "günlük hedefe ulaşıldı: kâr korunuyor, yeni alım yok");
+        if (_s.SonAlimSaati is { } son && saat >= son) return (null, M($"strateji son alım saati {son:HH\\:mm}"));
+        if (al.Puan < _s.EnAzAlimPuani) return (null, M($"uyarı puanı {al.Puan:0.#} < en az alım puanı {_s.EnAzAlimPuani:0.#}"));
+        if (_s.VwapFiltresi && g.Vwap is not { } vwap) return (null, "günün ortalama fiyatı (VWAP) bilinmiyor");
+        if (_s.VwapFiltresi && fiyat <= g.Vwap) return (null, M($"kapanış {fiyat:N2} günün ortalama fiyatının (VWAP {g.Vwap:N2}) üstünde değil"));
+        if (_s.Ufuk == AnalizUfku.Haftalik && g.UstTrend.HaftalikYukari != true)
+            return (null, g.UstTrend.HaftalikYukari is null ? "haftalık trend bilinmiyor (veri yetersiz)" : "haftalık trend yukarı değil");
+        if (_s.Ufuk == AnalizUfku.Aylik && g.UstTrend.AylikYukari != true)
+            return (null, g.UstTrend.AylikYukari is null ? "aylık trend bilinmiyor (veri yetersiz)" : "aylık trend yukarı değil");
         if (d.Pozisyonlar.ContainsKey(s) || d.Bekleyenler.Any(e => e.Sembol == s)) return (null, "bu payda açık pozisyon ya da bekleyen emir var");
         if (d.Pozisyonlar.Count + d.Bekleyenler.Count(e => e.Yon == IslemYonu.Al) >= _a.EnCokPozisyon) return (null, $"en çok {_a.EnCokPozisyon} pozisyon (R-12)");
         if (d.BugunAlim >= _a.GunlukEnCokAlim) return (null, $"günlük en çok {_a.GunlukEnCokAlim} alım (R-13)");
@@ -267,7 +331,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
             {
                 d.Pozisyonlar[g.Sembol] = new Pozisyon
                 {
-                    Sembol = g.Sembol, Adet = g.Adet, OrtalamaMaliyet = g.Fiyat, SonFiyat = g.Fiyat,
+                    Sembol = g.Sembol, Adet = g.Adet, OrtalamaMaliyet = g.Fiyat, SonFiyat = g.Fiyat, EnYuksekKapanis = g.Fiyat,
                     Stop = emir?.Stop ?? 0, IlkStop = emir?.Stop ?? 0, GirisZamani = g.Zaman, UyariId = g.UyariId,
                 };
             }
@@ -349,6 +413,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null)
         d.GunIciZirveKar = 0;
         d.KorumaCizgisi = null;
         d.KismiSatisYapildi = false;
+        d.GunHedefineUlasti = false;
         d.GunKapandi = d.Durduruldu;
         d.GunKapanisNedeni = d.Durduruldu ? "bot durduruldu" : null;
         d.BugunAlim = 0;

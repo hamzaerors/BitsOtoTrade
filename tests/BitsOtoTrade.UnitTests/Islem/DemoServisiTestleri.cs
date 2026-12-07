@@ -22,7 +22,7 @@ public sealed class DemoServisiTestleri
 
         public Task<IReadOnlyList<AktifDemo>> AktifDemolarAsync(CancellationToken iptal) =>
             Task.FromResult<IReadOnlyList<AktifDemo>>([new AktifDemo(Durum.HesapId, 1, null)]);
-        public Task<long> OturumBaslatAsync(Guid h, decimal t, DateTimeOffset a, DateTimeOffset? b, CancellationToken i) => throw new NotSupportedException();
+        public Task<long> OturumBaslatAsync(Guid h, decimal t, DateTimeOffset a, DateTimeOffset? b, CancellationToken i, StratejiSecimi? s = null) => throw new NotSupportedException();
         public List<string> Bitenler { get; } = [];
         public Task OturumuBitirAsync(Guid h, string n, DateTimeOffset a, RiskAyarlari r, CancellationToken i)
         {
@@ -46,12 +46,13 @@ public sealed class DemoServisiTestleri
             var k = new HesapDurumu
             {
                 HesapId = d.HesapId, Nakit = d.Nakit, YatirimTutari = d.YatirimTutari, Zirve = d.Zirve, Gun = d.Gun, GunBasiTutari = d.GunBasiTutari,
-                AlimDurduruldu = d.AlimDurduruldu, Kapatiliyor = d.Kapatiliyor,
+                AlimDurduruldu = d.AlimDurduruldu, Kapatiliyor = d.Kapatiliyor, GunHedefineUlasti = d.GunHedefineUlasti,
                 Bekleyenler = [.. d.Bekleyenler.Select(e => new BekleyenEmir { IstemciEmirKimligi = e.IstemciEmirKimligi, Sembol = e.Sembol, Yon = e.Yon,
                     Adet = e.Adet, LimitFiyat = e.LimitFiyat, Stop = e.Stop, Verilis = e.Verilis, GecenMum = e.GecenMum, Neden = e.Neden })],
             };
             foreach (var p in d.Pozisyonlar.Values)
-                k.Pozisyonlar[p.Sembol] = new Pozisyon { Sembol = p.Sembol, Adet = p.Adet, OrtalamaMaliyet = p.OrtalamaMaliyet, SonFiyat = p.SonFiyat, Stop = p.Stop, IlkStop = p.IlkStop };
+                k.Pozisyonlar[p.Sembol] = new Pozisyon { Sembol = p.Sembol, Adet = p.Adet, OrtalamaMaliyet = p.OrtalamaMaliyet, SonFiyat = p.SonFiyat, Stop = p.Stop, IlkStop = p.IlkStop,
+                    EnYuksekKapanis = p.EnYuksekKapanis, HedefSatildi = p.HedefSatildi };
             return k;
         }
     }

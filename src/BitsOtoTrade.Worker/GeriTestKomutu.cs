@@ -4,6 +4,7 @@ using BitsOtoTrade.Adapters.Simulation.Veri;
 using BitsOtoTrade.Adapters.Simulation.Zaman;
 using BitsOtoTrade.Adapters.Yahoo;
 using BitsOtoTrade.Application.Veri;
+using BitsOtoTrade.Domain.Islem;
 using BitsOtoTrade.Domain.Piyasa;
 using BitsOtoTrade.Domain.Seans;
 using BitsOtoTrade.Infrastructure.Zaman;
@@ -15,7 +16,10 @@ namespace BitsOtoTrade.Worker;
 /// <code>
 /// dotnet run --project src/BitsOtoTrade.Worker -- geri-test --paylar THYAO,GARAN --baslangic 2026-09-01 --bitis 2026-11-27
 ///     [--ayrim 2026-11-01] [--tutar 100000] [--oran 0,2] [--csv mumlar.csv | --yahoo] [--cikti klasör]
+///     [--strateji varsayilan|klasik] [--ufuk gunici|haftalik|aylik] [--puan 70] [--vwap 1|0] [--ters her|guclu|kapali]
+///     [--hedef 2|yok] [--iz 2|yok] [--gunhedef 0,01|yok] [--sonalim 16:00|yok]
 /// </code>
+/// Strateji seçenekleri (T27) önce <c>--strateji</c> ile seçilen ayara uygulanır; risk kurallarını değiştirmez.
 /// CSV verilmezse yapay veri kullanılır (yalnız yazılım denemesi). CSV, göstergelerin ısınması için başlangıçtan önceki geçmişi de
 /// içermelidir: en az 250 işlem günü günlük ve ~33 işlem günü 5 dakikalık mum.
 /// <c>--yahoo</c>: veri Yahoo Finance'tan indirilir (gecikmeli, ücretsiz; 5 dakikalık yalnız son 59 gün). Bu durumda
@@ -23,6 +27,31 @@ namespace BitsOtoTrade.Worker;
 /// </summary>
 public static class GeriTestKomutu
 {
+    /// <summary>Komut satırından strateji: temel ayar + tek tek seçenekler. Geçersiz değerde açıklamalı hata.</summary>
+    internal static StratejiAyarlari StratejiOku(Func<string, string?> al)
+    {
+        var tr = CultureInfo.GetCultureInfo("tr-TR");
+        decimal? Ondalik(string ad, decimal? mevcut) => al(ad) is not { } v ? mevcut : v == "yok" ? null : decimal.Parse(v.Replace('.', ','), tr);
+        var s = (al("--strateji") ?? "varsayilan") switch
+        {
+            "varsayilan" => StratejiAyarlari.Varsayilan,
+            "klasik" => StratejiAyarlari.Klasik,
+            var x => throw new ArgumentException($"--strateji: varsayilan ya da klasik (verilen {x})."),
+        };
+        s = s with
+        {
+            Ufuk = al("--ufuk") switch { null => s.Ufuk, "gunici" => AnalizUfku.GunIci, "haftalik" => AnalizUfku.Haftalik, "aylik" => AnalizUfku.Aylik, var x => throw new ArgumentException($"--ufuk: gunici, haftalik ya da aylik (verilen {x}).") },
+            EnAzAlimPuani = Ondalik("--puan", s.EnAzAlimPuani) ?? 60m,
+            VwapFiltresi = al("--vwap") is { } v ? v == "1" : s.VwapFiltresi,
+            TersSinyal = al("--ters") switch { null => s.TersSinyal, "her" => TersSinyalCikisi.Her, "guclu" => TersSinyalCikisi.GucluYaDaVwapAlti, "kapali" => TersSinyalCikisi.Kapali, var x => throw new ArgumentException($"--ters: her, guclu ya da kapali (verilen {x}).") },
+            HedefR = Ondalik("--hedef", s.HedefR),
+            IzSurenStopAtr = Ondalik("--iz", s.IzSurenStopAtr),
+            GunlukHedef = Ondalik("--gunhedef", s.GunlukHedef),
+            SonAlimSaati = al("--sonalim") is { } t ? (t == "yok" ? null : TimeOnly.ParseExact(t, "HH:mm", CultureInfo.InvariantCulture)) : s.SonAlimSaati,
+        };
+        return s.Dogrula() is { } hata ? throw new ArgumentException($"Strateji: {hata}") : s;
+    }
+
     public static async Task<int> CalistirAsync(string[] args, SeansTakvimi takvim)
     {
         string? Al(string ad) { var i = Array.IndexOf(args, ad); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
@@ -40,6 +69,7 @@ public static class GeriTestKomutu
             DateOnly? ayrim = Al("--ayrim") is { } ay ? DateOnly.ParseExact(ay, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
             var tutar = decimal.Parse(Al("--tutar") ?? "100000", CultureInfo.GetCultureInfo("tr-TR"));
             var oran = decimal.Parse(Al("--oran") ?? (1m / Math.Max(1, paylar.Count)).ToString("0.####", CultureInfo.GetCultureInfo("tr-TR")), CultureInfo.GetCultureInfo("tr-TR"));
+            var strateji = StratejiOku(Al);
             var cikti = Al("--cikti") ?? Path.Combine(Environment.CurrentDirectory, $"geri-test-{DateTime.Now:yyyyMMdd-HHmmss}");
 
             IPiyasaVerisi kaynak;
@@ -86,7 +116,7 @@ public static class GeriTestKomutu
             }
 
             Console.WriteLine($"Geriye dönük test: {string.Join(",", paylar.Select(p => p.Kod))} {bas:yyyy-MM-dd}…{bit:yyyy-MM-dd}, kaynak {kaynakAdi}");
-            var s = await GeriTestMotoru.CalistirAsync(kaynak, takvim, new GeriTestAyarlari(paylar, bas, bit, tutar, oran, ayrim, VeriKaynagi: kaynakAdi));
+            var s = await GeriTestMotoru.CalistirAsync(kaynak, takvim, new GeriTestAyarlari(paylar, bas, bit, tutar, oran, ayrim, VeriKaynagi: kaynakAdi, Strateji: strateji));
             Directory.CreateDirectory(cikti);
             await File.WriteAllTextAsync(Path.Combine(cikti, "rapor.md"), GeriTestMotoru.RaporMarkdown(s));
             await File.WriteAllTextAsync(Path.Combine(cikti, "islemler.csv"), GeriTestMotoru.IslemlerCsv(s));
@@ -95,6 +125,11 @@ public static class GeriTestKomutu
                 Console.WriteLine($"{d.Ad}: getiri %{d.Performans.ToplamGetiri * 100:0.##}, düşüş %{d.Performans.EnBuyukDusus * 100:0.##}, {d.Performans.IslemSayisi} işlem, kapı {d.Kapi.Genel}");
             Console.WriteLine($"Rapor: {Path.Combine(cikti, "rapor.md")}");
             return 0;
+        }
+        catch (InvalidOperationException e) when (e.Message.StartsWith("Strateji", StringComparison.Ordinal))
+        {
+            Console.Error.WriteLine($"Hata: {e.Message}");
+            return 1;
         }
         catch (Exception e) when (e is ArgumentException or FormatException or IOException or HttpRequestException)
         {

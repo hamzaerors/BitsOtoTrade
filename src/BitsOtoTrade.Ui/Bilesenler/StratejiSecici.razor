@@ -1,0 +1,22 @@
+@* PRJ-0004 T27: analiz ufku ve strateji profili seçimi (Demo başlatma ve geriye dönük test). *@
+<MudSelect T="string" Value="Ufuk" ValueChanged="UfukChanged" Label="Analiz ufku" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+           Style="max-width: 230px" data-test="@($"{Onek}-ufuk")">
+    <MudSelectItem Value="@("gunici")">Gün içi (mum ve formasyon)</MudSelectItem>
+    <MudSelectItem Value="@("haftalik")">Haftalık trend yönünde</MudSelectItem>
+    <MudSelectItem Value="@("aylik")">Aylık trend yönünde</MudSelectItem>
+</MudSelect>
+<MudSelect T="string" Value="Strateji" ValueChanged="StratejiChanged" Label="Strateji" Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true"
+           Style="max-width: 200px" data-test="@($"{Onek}-strateji")">
+    <MudSelectItem Value="@("gelismis")">Geliştirilmiş</MudSelectItem>
+    <MudSelectItem Value="@("klasik")">Klasik (eski)</MudSelectItem>
+</MudSelect>
+
+@code {
+    [Parameter] public string Ufuk { get; set; } = "gunici";
+    [Parameter] public EventCallback<string> UfukChanged { get; set; }
+    [Parameter] public string Strateji { get; set; } = "gelismis";
+    [Parameter] public EventCallback<string> StratejiChanged { get; set; }
+
+    /// <summary>data-test öneki (ör. "gt", "demo").</summary>
+    [Parameter] public string Onek { get; set; } = "strateji";
+}

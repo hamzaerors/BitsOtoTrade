@@ -36,8 +36,9 @@ public static class GeriTestRaporlayici
         CancellationToken iptal = default)
     {
         var (bas, bit) = Donem(mumlar, takvim, talep.Baslangic, talep.Bitis);
+        var strateji = (talep.Strateji ?? StratejiSecimi.Varsayilan).Ayarlar;
         var s = await GeriTestMotoru.CalistirAsync(new ListePiyasaVerisi(mumlar), takvim,
-            new GeriTestAyarlari(talep.Paylar, bas, bit, talep.Tutar, talep.AlimOrani, VeriKaynagi: kaynakAdi), iptal);
+            new GeriTestAyarlari(talep.Paylar, bas, bit, talep.Tutar, talep.AlimOrani, VeriKaynagi: kaynakAdi, Strateji: strateji), iptal);
         var donem = s.Donemler[0];
         var ilk = IstanbulSaati.Utc(bas, TimeOnly.MinValue);
         var son = IstanbulSaati.Utc(bit.AddDays(1), TimeOnly.MinValue);
@@ -57,7 +58,8 @@ public static class GeriTestRaporlayici
                 .Select(o => new GeriTestOlayi(o.Zaman, o.Tur.ToString(), o.Sembol?.Kod, o.Aciklama))],
             [.. mumlar.Where(m => m.Dilim == ZamanDilimi.BesDakika && paylar.Contains(m.Sembol) && m.Baslangic >= ilk && m.Baslangic < son)
                 .OrderBy(m => m.Sembol.Kod).ThenBy(m => m.Baslangic)
-                .Select(m => new GeriTestMumu(m.Sembol.Kod, m.Baslangic, m.Acilis, m.EnYuksek, m.EnDusuk, m.Kapanis, m.Hacim))]);
+                .Select(m => new GeriTestMumu(m.Sembol.Kod, m.Baslangic, m.Acilis, m.EnYuksek, m.EnDusuk, m.Kapanis, m.Hacim))],
+            GeriTestMotoru.StratejiMetni(strateji));
     }
 
     public static DateOnly IslemGunuSonra(SeansTakvimi takvim, DateOnly gun, int islemGunu)

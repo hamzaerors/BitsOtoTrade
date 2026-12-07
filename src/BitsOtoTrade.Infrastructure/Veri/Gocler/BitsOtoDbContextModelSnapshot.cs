@@ -176,6 +176,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
 
+                    b.Property<short>("AnalizUfku")
+                        .HasColumnType("smallint")
+                        .HasColumnName("analiz_ufku");
+
                     b.Property<DateTimeOffset>("Baslangic")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("baslangic");
@@ -206,6 +210,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .HasPrecision(20, 6)
                         .HasColumnType("numeric(20,6)")
                         .HasColumnName("sonuc_tutari");
+
+                    b.Property<short>("StratejiProfili")
+                        .HasColumnType("smallint")
+                        .HasColumnName("strateji_profili");
 
                     b.HasKey("Id")
                         .HasName("pk_demo_oturumlari");
@@ -297,6 +305,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .HasColumnType("numeric(9,6)")
                         .HasColumnName("alim_orani");
 
+                    b.Property<short>("AnalizUfku")
+                        .HasColumnType("smallint")
+                        .HasColumnName("analiz_ufku");
+
                     b.Property<DateOnly?>("Baslangic")
                         .HasColumnType("date")
                         .HasColumnName("baslangic");
@@ -335,6 +347,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                     b.Property<string>("Sonuc")
                         .HasColumnType("jsonb")
                         .HasColumnName("sonuc");
+
+                    b.Property<short>("StratejiProfili")
+                        .HasColumnType("smallint")
+                        .HasColumnName("strateji_profili");
 
                     b.Property<decimal>("Tutar")
                         .HasPrecision(20, 6)

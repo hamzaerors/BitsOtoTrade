@@ -17,11 +17,14 @@ public sealed class GecmisYukleyici(IPiyasaVerisi veri, IMumDeposu depo, SeansTa
     public const int GerekenGunluk = 250;
     public const int GerekenSaatlik = 250;
 
+    /// <summary>Günlük geçmişin takvim günü (250 işlem günü ısınma ve aylık trend için yeterli).</summary>
+    public const int GunlukTakvimGunu = 600;
+
     public async Task<GecmisYuklemeSonucu> YukleAsync(Sembol sembol, CancellationToken iptal)
     {
         var simdi = saat.SimdiUtc;
-        // 250 işlem günü ≈ 365 takvim günü; tatiller için pay bırakılır.
-        var gunluk = await veri.GecmisMumlarAsync(sembol, ZamanDilimi.BirGun, simdi.AddDays(-400), simdi, iptal);
+        // 250 işlem günü ≈ 365 takvim günü; aylık trend (T27, 13 kapanmış ay) için 600 takvim günü alınır.
+        var gunluk = await veri.GecmisMumlarAsync(sembol, ZamanDilimi.BirGun, simdi.AddDays(-GunlukTakvimGunu), simdi, iptal);
         var besBaslangic = IslemGunuOncesi(IstanbulSaati.TarihVeSaat(simdi).Tarih, GerekenSaatlik / 8 + 2);
         var bes = await veri.GecmisMumlarAsync(sembol, ZamanDilimi.BesDakika, IstanbulSaati.Utc(besBaslangic, TimeOnly.MinValue), simdi, iptal);
 

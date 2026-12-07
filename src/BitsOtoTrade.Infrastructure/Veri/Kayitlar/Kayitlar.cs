@@ -221,6 +221,10 @@ public sealed class DemoOturumuKaydi
     public DateTimeOffset? Bitis { get; set; }
     public string? BitisNedeni { get; set; }
     public decimal? SonucTutari { get; set; }
+
+    /// <summary>T27: oturum başlatılırken seçilen analiz ufku ve strateji profili (oturum boyunca değişmez).</summary>
+    public short AnalizUfku { get; set; }
+    public short StratejiProfili { get; set; }
 }
 
 /// <summary>Hesabın işlem durumu anlık görüntüsü (nakit, pozisyonlar, bekleyen emirler, gün başı, zirve, koruma, kilitler; R-09).</summary>
@@ -304,4 +308,8 @@ public sealed class GeriTestKaydi
     public DateTimeOffset Guncelleme { get; set; }
     public string? Hata { get; set; }
     public string? Sonuc { get; set; }
+
+    /// <summary>T27: <see cref="Domain.Islem.AnalizUfku"/> ve <see cref="Domain.Islem.StratejiProfili"/>.</summary>
+    public short AnalizUfku { get; set; }
+    public short StratejiProfili { get; set; }
 }

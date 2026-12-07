@@ -26,9 +26,22 @@ public sealed class DemoServisi(
     IUyariDeposu uyarilar,
     SeansTakvimi takvim,
     RiskAyarlari? ayarlar = null,
-    ILogger<DemoServisi>? log = null)
+    ILogger<DemoServisi>? log = null,
+    StratejiAyarlari? strateji = null)
 {
-    private readonly IslemMotoru _motor = new(ayarlar);
+    private readonly IslemMotoru _motor = new(ayarlar, strateji);
+    // T27: strateji verilmediyse her oturum kendi seçimiyle (ufuk + profil) çalışır; aynı ayar için motor bir kez kurulur.
+    private readonly StratejiAyarlari? _sabitStrateji = strateji;
+    private readonly Dictionary<StratejiAyarlari, IslemMotoru> _motorlar = [];
+
+    private StratejiAyarlari StratejiAyari(AktifDemo d) => _sabitStrateji ?? d.Strateji.Ayarlar;
+
+    private IslemMotoru Motor(AktifDemo d)
+    {
+        var s = StratejiAyari(d);
+        if (!_motorlar.TryGetValue(s, out var m)) _motorlar[s] = m = new IslemMotoru(_motor.Ayarlar, s);
+        return m;
+    }
     private readonly ILogger _log = log ?? NullLogger<DemoServisi>.Instance;
 
     // Paket önbelleği: aynı başlangıçlı mumlar (bir paket) için çalışan oturumlar ve alım oranları bir kez okunur (N-10).
@@ -39,6 +52,14 @@ public sealed class DemoServisi(
     private readonly Dictionary<Guid, HashSet<Sembol>> _eldekiler = [];
 
     public RiskAyarlari Ayarlar => _motor.Ayarlar;
+    /// <summary>Sabit strateji (geri test); verilmediyse her oturumun kendi seçimi kullanılır.</summary>
+    public StratejiAyarlari? SabitStrateji => _sabitStrateji;
+
+    /// <summary>ATR ve VWAP için okunan 5 dakikalık geçmiş (bir işlem günü ≈ 96 mum + ATR ısınması).</summary>
+    private const int GostergeMumu = 120;
+
+    /// <summary>Haftalık/aylık trend için okunan günlük mum (≈ 600 takvim günü; aylık 6/12 EMA'ya 13 kapanmış ay gerekir).</summary>
+    private const int UzunVadeMumu = 420;
 
     /// <summary>İşlenemeyen hesap-mum sayısı (servis durumu ve testler için).</summary>
     public int Hatalar { get; private set; }
@@ -63,7 +84,7 @@ public sealed class DemoServisi(
         var seans = takvim.Saatler(tarih);
         if (seans is null) return 0;
 
-        var baglam = await BaglamAsync(mum, sonuc, an, iptal);
+        var baglam = await BaglamAsync(mum, sonuc, an, demolar.Any(x => StratejiAyari(x).Ufuk != AnalizUfku.GunIci), iptal);
         var islenen = 0;
         foreach (var demo in demolar)
         {
@@ -88,9 +109,11 @@ public sealed class DemoServisi(
                     yeniEldekiler = Eldekiler(d);
                     // İzleme listesinden çıkarılmış olsa da elde ya da emirde olan pay işlenmeye devam eder (stop, gün sonu).
                     if (!izleniyor && !d.Pozisyonlar.ContainsKey(mum.Sembol) && d.Bekleyenler.All(e => e.Sembol != mum.Sembol)) return null;
+                    var motor = Motor(demo);
                     var dolumlar = kurum.Doldur(d, mum, baglam.Bilgi.Sira, baglam.Bilgi.Limit);
-                    foreach (var g in dolumlar) _motor.Gerceklesti(d, g);
-                    var r = _motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null));
+                    foreach (var g in dolumlar) motor.Gerceklesti(d, g);
+                    var r = motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null,
+                        baglam.Vwap, baglam.Atr));
                     yeniEldekiler = Eldekiler(d);
                     kapatmaTamam = d.KapatmaTamam;
                     (sonDolumlar, sonOlaylar) = (dolumlar, r.Olaylar);
@@ -132,10 +155,10 @@ public sealed class DemoServisi(
 
     private static HashSet<Sembol> Eldekiler(HesapDurumu d) => [.. d.Pozisyonlar.Keys, .. d.Bekleyenler.Select(e => e.Sembol)];
 
-    private sealed record Baglam(PayBilgisi Bilgi, IReadOnlyList<UyariGirdisi> Uyarilar, UstTrend Trend);
+    private sealed record Baglam(PayBilgisi Bilgi, IReadOnlyList<UyariGirdisi> Uyarilar, UstTrend Trend, decimal? Vwap, decimal? Atr);
 
     /// <summary>Mumun tüm hesaplar için ortak piyasa bağlamı: pay bilgisi, likidite, fiyat limiti, uyarılar, üst trend.</summary>
-    private async Task<Baglam> BaglamAsync(Mum mum, AnalizSonucu sonuc, DateTimeOffset an, CancellationToken iptal)
+    private async Task<Baglam> BaglamAsync(Mum mum, AnalizSonucu sonuc, DateTimeOffset an, bool uzunVade, CancellationToken iptal)
     {
         var s = mum.Sembol;
         var durum = await veri.PayDurumuAsync(s, iptal);
@@ -152,16 +175,31 @@ public sealed class DemoServisi(
         foreach (var u in sonuc.Uyarilar.Where(u => u.Dilim == ZamanDilimi.BesDakika && u.Sembol == s))
         {
             var id = await uyarilar.KimlikAsync(u.Sembol, u.Dilim, u.Yon, u.MumBaslangici, iptal);
-            girdiler.Add(new UyariGirdisi(u.Yon == FYon.Al ? IslemYonu.Al : IslemYonu.Sat, u.OnerilenStop, sonuc.Gecikmis, id));
+            girdiler.Add(new UyariGirdisi(u.Yon == FYon.Al ? IslemYonu.Al : IslemYonu.Sat, u.OnerilenStop, sonuc.Gecikmis, id, u.Puan, u.Guc == UyariGucu.Guclu));
         }
+
+        // T27: günün ortalama fiyatı (VWAP, tipik fiyat × hacim) ve 5 dk ATR (iz süren stop). Mum analiz döngüsünde kaydedildi.
+        var son5 = await mumlar.SonMumlarAsync(s, ZamanDilimi.BesDakika, GostergeMumu, an, iptal);
+        var bugun = son5.Where(m => m.Baslangic >= gununBasi).ToList();
+        var hacim = bugun.Sum(m => (decimal)m.Hacim);
+        decimal? vwap = hacim > 0 ? Math.Round(bugun.Sum(m => (m.EnYuksek + m.EnDusuk + m.Kapanis) / 3 * m.Hacim) / hacim, 4) : null;
+        var atrSerisi = BitsOtoTrade.Analysis.Gostergeler.Atr.Hesapla(son5);
+        var atr = atrSerisi.Length > 0 ? atrSerisi[^1] : null;
 
         var trend = new UstTrend(false, false, Bilinmiyor: true);
         if (girdiler.Any(g => g.Yon == IslemYonu.Al))
         {
             var saatlik = UstDilimDurumu.Hesapla(await mumlar.SonMumlarAsync(s, ZamanDilimi.BirSaat, AnalizDongusu.GecmisMumSayisi, an, iptal), an);
             var gun = UstDilimDurumu.Hesapla(await mumlar.SonMumlarAsync(s, ZamanDilimi.BirGun, AnalizDongusu.GecmisMumSayisi, an, iptal), an);
-            trend = new UstTrend(saatlik.Uyumlu(FYon.Sat), gun.Uyumlu(FYon.Sat), saatlik.Bilinmiyor || gun.Bilinmiyor);
+            bool? haftalik = null, aylik = null;
+            if (uzunVade)
+            {
+                var uzun = await mumlar.SonMumlarAsync(s, ZamanDilimi.BirGun, UzunVadeMumu, an, iptal);
+                haftalik = UzunVadeTrendi.Yukari(uzun, an, UzunVade.Hafta);
+                aylik = UzunVadeTrendi.Yukari(uzun, an, UzunVade.Ay);
+            }
+            trend = new UstTrend(saatlik.Uyumlu(FYon.Sat), gun.Uyumlu(FYon.Sat), saatlik.Bilinmiyor || gun.Bilinmiyor, haftalik, aylik);
         }
-        return new Baglam(new PayBilgisi(pay, sira, limit, likidite), girdiler, trend);
+        return new Baglam(new PayBilgisi(pay, sira, limit, likidite), girdiler, trend, vwap, atr);
     }
 }

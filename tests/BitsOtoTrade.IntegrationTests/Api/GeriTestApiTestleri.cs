@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using BitsOtoTrade.Application.Rapor;
 using BitsOtoTrade.Contracts;
+using BitsOtoTrade.Domain.Islem;
 using BitsOtoTrade.Infrastructure.Depolar;
 using BitsOtoTrade.IntegrationTests.Veri;
 
@@ -36,6 +37,7 @@ public sealed class GeriTestApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         var id = await api.GeriTestBaslatAsync(new GeriTestIstegi(["garan", "THYAO"], null, null, 100_000m));
         var liste = await api.GeriTestlerAsync();
         Assert.Equal(("bekliyor", 0.5m), (Assert.Single(liste).Durum, liste[0].AlimOrani));
+        Assert.Equal(("gunici", "gelismis"), (liste[0].Ufuk, liste[0].Strateji));   // T27 varsayılan
         Assert.Equal(["GARAN", "THYAO"], liste[0].Paylar);
         // Kullanıcı başına tek bekleyen test.
         var ikinci = await web.PostAsJsonAsync("/api/v1/geri-testler", new GeriTestIstegi(["ASELS"], null, null, 100_000m));
@@ -47,6 +49,7 @@ public sealed class GeriTestApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         var talep = await depo.BaslatAsync(ben, id, An, default);
         Assert.Equal(["GARAN", "THYAO"], talep!.Paylar.Select(p => p.Kod));
         Assert.Equal(0.5m, talep.AlimOrani);
+        Assert.Equal(StratejiSecimi.Varsayilan, talep.Strateji);
         Assert.Equal("calisiyor", (await api.GeriTestlerAsync())[0].Durum);
         Assert.Equal(HttpStatusCode.NotFound, (await web.DeleteAsync($"/api/v1/geri-testler/{id}")).StatusCode);   // çalışan test silinmez
         Assert.Contains(new BekleyenGeriTest(id, ben), await depo.BekleyenlerAsync(default));                     // Worker yeniden başlarsa yine işler
@@ -65,8 +68,9 @@ public sealed class GeriTestApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await web.GetAsync($"/api/v1/geri-testler/{id}/mumlar/ASELS")).StatusCode);
 
         // Bitince yeni test açılabilir; hata yazılan test listede açıklamasıyla görünür.
-        var id2 = await api.GeriTestBaslatAsync(new GeriTestIstegi(["ASELS"], null, null, 50_000m, 0.3m));
-        await depo.BaslatAsync(ben, id2, An, default);
+        var id2 = await api.GeriTestBaslatAsync(new GeriTestIstegi(["ASELS"], null, null, 50_000m, 0.3m, "aylik", "klasik"));
+        Assert.Equal(new StratejiSecimi(AnalizUfku.Aylik, StratejiProfili.Klasik), (await depo.BaslatAsync(ben, id2, An, default))!.Strateji);
+        Assert.Equal(("aylik", "klasik"), ((await api.GeriTestlerAsync())[0].Ufuk, (await api.GeriTestlerAsync())[0].Strateji));
         await depo.HataYazAsync(ben, id2, "Yahoo'dan veri alınamadı: ASELS.", An, default);
         var son = await api.GeriTestlerAsync();
         Assert.Equal([id2, id], son.Select(t => t.Id));
@@ -100,6 +104,8 @@ public sealed class GeriTestApiTestleri(VeriTabaniOrtami ortam) : IDisposable
             new GeriTestIstegi(["GARAN"], null, null, 10m),
             new GeriTestIstegi(["GARAN"], new DateOnly(2026, 12, 5), new DateOnly(2026, 12, 1), 100_000m),
             new GeriTestIstegi(["GARAN"], null, null, 100_000m, 2m),
+            new GeriTestIstegi(["GARAN"], null, null, 100_000m, null, "yillik"),
+            new GeriTestIstegi(["GARAN"], null, null, 100_000m, null, null, "agresif"),
         })
         {
             var y = await b.PostAsJsonAsync("/api/v1/geri-testler", istek);

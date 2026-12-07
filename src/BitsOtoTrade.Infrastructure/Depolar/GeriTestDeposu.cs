@@ -1,5 +1,6 @@
 using System.Text.Json;
 using BitsOtoTrade.Application.Rapor;
+using BitsOtoTrade.Domain.Islem;
 using BitsOtoTrade.Domain.Piyasa;
 using BitsOtoTrade.Infrastructure.Veri;
 using BitsOtoTrade.Infrastructure.Veri.Kayitlar;
@@ -26,6 +27,7 @@ public sealed class GeriTestDeposu(VeriTabaniFabrikasi fabrika) : IGeriTestDepos
         {
             KullaniciId = kullanici, Durum = (short)GeriTestDurumu.Bekliyor, Paylar = string.Join(',', t.Paylar.Select(p => p.Kod)),
             Baslangic = t.Baslangic, Bitis = t.Bitis, Tutar = t.Tutar, AlimOrani = t.AlimOrani, Olusturma = an, Guncelleme = an,
+            AnalizUfku = (short)(t.Strateji ?? StratejiSecimi.Varsayilan).Ufuk, StratejiProfili = (short)(t.Strateji ?? StratejiSecimi.Varsayilan).Profil,
         };
         db.GeriTestler.Add(kayit);
         try { await db.SaveChangesAsync(iptal); }
@@ -41,10 +43,10 @@ public sealed class GeriTestDeposu(VeriTabaniFabrikasi fabrika) : IGeriTestDepos
     {
         await using var db = fabrika.Ac(HesapKapsami.KullaniciIcin(kullanici));
         var kayitlar = await db.GeriTestler.AsNoTracking().Where(g => g.KullaniciId == kullanici).OrderByDescending(g => g.Id)
-            .Select(g => new { g.Id, g.Durum, g.Paylar, g.Baslangic, g.Bitis, g.Tutar, g.AlimOrani, g.Olusturma, g.Guncelleme, g.Hata })
+            .Select(g => new { g.Id, g.Durum, g.Paylar, g.Baslangic, g.Bitis, g.Tutar, g.AlimOrani, g.Olusturma, g.Guncelleme, g.Hata, g.AnalizUfku, g.StratejiProfili })
             .ToListAsync(iptal);
         return [.. kayitlar.Select(g => new GeriTestKaydiOzeti(g.Id, (GeriTestDurumu)g.Durum, g.Paylar.Split(','), g.Baslangic, g.Bitis, g.Tutar,
-            g.AlimOrani, g.Olusturma, g.Guncelleme, g.Hata))];
+            g.AlimOrani, g.Olusturma, g.Guncelleme, g.Hata, Secim(g.AnalizUfku, g.StratejiProfili)))];
     }
 
     /// <summary>Test ve (tamamlandıysa) raporu; kullanıcının değilse null.</summary>
@@ -54,7 +56,7 @@ public sealed class GeriTestDeposu(VeriTabaniFabrikasi fabrika) : IGeriTestDepos
         var g = await db.GeriTestler.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.KullaniciId == kullanici, iptal);
         if (g is null) return null;
         var ozet = new GeriTestKaydiOzeti(g.Id, (GeriTestDurumu)g.Durum, g.Paylar.Split(','), g.Baslangic, g.Bitis, g.Tutar, g.AlimOrani,
-            g.Olusturma, g.Guncelleme, g.Hata);
+            g.Olusturma, g.Guncelleme, g.Hata, Secim(g.AnalizUfku, g.StratejiProfili));
         return (ozet, g.Sonuc is null ? null : JsonSerializer.Deserialize<GeriTestRaporu>(g.Sonuc, Json));
     }
 
@@ -81,8 +83,11 @@ public sealed class GeriTestDeposu(VeriTabaniFabrikasi fabrika) : IGeriTestDepos
         g.Durum = (short)GeriTestDurumu.Calisiyor;
         g.Guncelleme = an;
         await db.SaveChangesAsync(iptal);
-        return new GeriTestTalebi([.. g.Paylar.Split(',').Select(p => new Sembol(p))], g.Baslangic, g.Bitis, g.Tutar, g.AlimOrani);
+        return new GeriTestTalebi([.. g.Paylar.Split(',').Select(p => new Sembol(p))], g.Baslangic, g.Bitis, g.Tutar, g.AlimOrani,
+            Secim(g.AnalizUfku, g.StratejiProfili));
     }
+
+    private static StratejiSecimi Secim(short ufuk, short profil) => new((AnalizUfku)ufuk, (StratejiProfili)profil);
 
     public async Task TamamlaAsync(Guid kullanici, long id, GeriTestRaporu rapor, DateTimeOffset an, CancellationToken iptal)
     {

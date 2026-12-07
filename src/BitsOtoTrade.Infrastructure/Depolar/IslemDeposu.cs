@@ -21,18 +21,24 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
     public async Task<IReadOnlyList<AktifDemo>> AktifDemolarAsync(CancellationToken iptal)
     {
         await using var db = fabrika.AcPiyasa();
-        return await db.Database.SqlQuery<AktifDemo>($"SELECT hesap_id AS \"HesapId\", oturum_id AS \"OturumId\", bitis_siniri AS \"BitisSiniri\" FROM aktif_demolar ORDER BY hesap_id")
+        return await db.Database.SqlQuery<AktifDemo>($"SELECT hesap_id AS \"HesapId\", oturum_id AS \"OturumId\", bitis_siniri AS \"BitisSiniri\", analiz_ufku AS \"AnalizUfku\", strateji_profili AS \"StratejiProfili\" FROM aktif_demolar ORDER BY hesap_id")
             .ToListAsync(iptal);
     }
 
-    public async Task<long> OturumBaslatAsync(Guid hesapId, decimal tutar, DateTimeOffset an, DateTimeOffset? bitisSiniri, CancellationToken iptal)
+    public async Task<long> OturumBaslatAsync(Guid hesapId, decimal tutar, DateTimeOffset an, DateTimeOffset? bitisSiniri, CancellationToken iptal,
+        StratejiSecimi? strateji = null)
     {
         DemoKurallari.TutariDogrula(tutar);
         await using var db = fabrika.Ac(HesapKapsami.Tek(hesapId));
         await using var tx = await db.Database.BeginTransactionAsync(iptal);
         if (await db.DemoOturumlari.AnyAsync(o => o.HesapId == hesapId && o.Bitis == null, iptal))
             throw new InvalidOperationException("Bu hesapta çalışan bir Demo oturumu var; önce durdurun.");
-        var oturum = new DemoOturumuKaydi { HesapId = hesapId, BaslangicTutari = tutar, Baslangic = an, BitisSiniri = bitisSiniri };
+        var secim = strateji ?? StratejiSecimi.Varsayilan;
+        var oturum = new DemoOturumuKaydi
+        {
+            HesapId = hesapId, BaslangicTutari = tutar, Baslangic = an, BitisSiniri = bitisSiniri,
+            AnalizUfku = (short)secim.Ufuk, StratejiProfili = (short)secim.Profil,
+        };
         db.DemoOturumlari.Add(oturum);
         await db.SaveChangesAsync(iptal);
 
@@ -160,22 +166,23 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
 /// <summary><see cref="HesapDurumu"/>'nun JSON biçimi (jsonb). Alan eklemek geriye uyumludur; eksik alan varsayılanı alır.</summary>
 internal static class DurumBelgesi
 {
-    private sealed record PozisyonB(string Sembol, long Adet, decimal OrtalamaMaliyet, decimal Stop, decimal IlkStop, decimal SonFiyat, DateTimeOffset GirisZamani, long? UyariId);
+    private sealed record PozisyonB(string Sembol, long Adet, decimal OrtalamaMaliyet, decimal Stop, decimal IlkStop, decimal SonFiyat, DateTimeOffset GirisZamani, long? UyariId,
+        decimal EnYuksekKapanis = 0, bool HedefSatildi = false);
     private sealed record EmirB(Guid Kimlik, string Sembol, IslemYonu Yon, long Adet, decimal? LimitFiyat, decimal Stop, DateTimeOffset Verilis, int GecenMum, string Neden, long? UyariId);
     private sealed record Belge(
         decimal Nakit, decimal YatirimTutari, decimal Zirve, DateOnly? Gun, decimal GunBasiTutari, decimal GunIciZirveKar, decimal? KorumaCizgisi,
         bool KismiSatisYapildi, bool GunKapandi, string? GunKapanisNedeni, bool Durduruldu, int BugunAlim, List<string> BugunStopOlanlar,
         List<PozisyonB> Pozisyonlar, List<EmirB> Bekleyenler, bool AlimDurduruldu = false, bool Kapatiliyor = false,
-        decimal GunIciEnYuksek = 0, decimal GunIciEnDusuk = 0);
+        decimal GunIciEnYuksek = 0, decimal GunIciEnDusuk = 0, bool GunHedefineUlasti = false);
 
     private static readonly JsonSerializerOptions Secenek = new(JsonSerializerDefaults.Web);
 
     public static string Yaz(HesapDurumu d) => JsonSerializer.Serialize(new Belge(
         d.Nakit, d.YatirimTutari, d.Zirve, d.Gun, d.GunBasiTutari, d.GunIciZirveKar, d.KorumaCizgisi, d.KismiSatisYapildi, d.GunKapandi,
         d.GunKapanisNedeni, d.Durduruldu, d.BugunAlim, [.. d.BugunStopOlanlar.Select(s => s.Kod)],
-        [.. d.Pozisyonlar.Values.Select(p => new PozisyonB(p.Sembol.Kod, p.Adet, p.OrtalamaMaliyet, p.Stop, p.IlkStop, p.SonFiyat, p.GirisZamani, p.UyariId))],
+        [.. d.Pozisyonlar.Values.Select(p => new PozisyonB(p.Sembol.Kod, p.Adet, p.OrtalamaMaliyet, p.Stop, p.IlkStop, p.SonFiyat, p.GirisZamani, p.UyariId, p.EnYuksekKapanis, p.HedefSatildi))],
         [.. d.Bekleyenler.Select(e => new EmirB(e.IstemciEmirKimligi, e.Sembol.Kod, e.Yon, e.Adet, e.LimitFiyat, e.Stop, e.Verilis, e.GecenMum, e.Neden, e.UyariId))],
-        d.AlimDurduruldu, d.Kapatiliyor, d.GunIciEnYuksek, d.GunIciEnDusuk), Secenek);
+        d.AlimDurduruldu, d.Kapatiliyor, d.GunIciEnYuksek, d.GunIciEnDusuk, d.GunHedefineUlasti), Secenek);
 
     public static HesapDurumu Coz(string json, Guid hesapId)
     {
@@ -186,6 +193,7 @@ internal static class DurumBelgesi
             GunIciZirveKar = b.GunIciZirveKar, KorumaCizgisi = b.KorumaCizgisi, KismiSatisYapildi = b.KismiSatisYapildi, GunKapandi = b.GunKapandi,
             GunKapanisNedeni = b.GunKapanisNedeni, Durduruldu = b.Durduruldu, BugunAlim = b.BugunAlim,
             AlimDurduruldu = b.AlimDurduruldu, Kapatiliyor = b.Kapatiliyor, GunIciEnYuksek = b.GunIciEnYuksek, GunIciEnDusuk = b.GunIciEnDusuk,
+            GunHedefineUlasti = b.GunHedefineUlasti,
             BugunStopOlanlar = [.. (b.BugunStopOlanlar ?? []).Select(k => new Sembol(k))],
             Bekleyenler = [.. (b.Bekleyenler ?? []).Select(e => new BekleyenEmir
             {
@@ -198,6 +206,8 @@ internal static class DurumBelgesi
             {
                 Sembol = new Sembol(p.Sembol), Adet = p.Adet, OrtalamaMaliyet = p.OrtalamaMaliyet, Stop = p.Stop, IlkStop = p.IlkStop,
                 SonFiyat = p.SonFiyat, GirisZamani = p.GirisZamani, UyariId = p.UyariId,
+                // Eski kayıtta alan yoksa en yüksek kapanış en az maliyet ve son fiyattır.
+                EnYuksekKapanis = Math.Max(p.EnYuksekKapanis, Math.Max(p.OrtalamaMaliyet, p.SonFiyat)), HedefSatildi = p.HedefSatildi,
             };
         return d;
     }

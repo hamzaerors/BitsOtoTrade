@@ -107,6 +107,7 @@ public sealed class DemoEkraniTestleri
         Assert.NotNull(k.Find("[data-test=demo-etiketi]"));
         Assert.NotNull(k.Find("[data-test=yapay-etiketi]"));
         Assert.Empty(k.FindAll("[data-test=demo-baslat]"));     // çalışırken başlatma formu yok
+        Assert.Equal("Strateji: Geliştirilmiş · Gün içi", k.Find("[data-test=demo-strateji]").TextContent.Trim());   // T27
         Assert.Single(k.FindAll("[data-test=bekleyen]"));
         Assert.Equal(2, k.FindAll("[data-test=hisse-islem]").Count);
         Assert.Contains(k.FindAll("[data-test=hisse-kz]"), x => x.TextContent.Contains("-10,50"));  // ASELS: 490 − 0,25 − 500,25
@@ -178,6 +179,12 @@ public sealed class DemoEkraniTestleri
         k2.WaitForAssertion(() => Assert.NotNull(k2.Find("[data-test=demo-baslat]")));
         k2.Find("[data-test=demo-baslat-dugme]").Click();
         k2.WaitForAssertion(() => Assert.Contains(api2.Istekler, i => i.Method == HttpMethod.Post && i.RequestUri!.AbsolutePath.EndsWith("/demo")));
+        // T27: başlatma isteği seçilen ufku ve stratejiyi taşır (varsayılan gün içi, geliştirilmiş); açıklama görünür.
+        var govde = Assert.Single(api2.Govdeler, g => g.Yol.EndsWith("/demo")).Govde;
+        Assert.Contains("\"ufuk\":\"gunici\"", govde);
+        Assert.Contains("\"strateji\":\"gelismis\"", govde);
+        Assert.NotNull(k2.Find("[data-test=demo-ufuk]"));
+        Assert.Contains("Risk kuralları (R-01–R-15) her seçimde aynıdır", k2.Find("[data-test=demo-strateji-aciklama]").TextContent);
     }
 }
 

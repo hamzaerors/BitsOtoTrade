@@ -24,7 +24,8 @@ public sealed record GeriTestAyarlari(
     decimal AlimOrani,
     DateOnly? Ayrim = null,
     RiskAyarlari? Risk = null,
-    string VeriKaynagi = "yapay");
+    string VeriKaynagi = "yapay",
+    StratejiAyarlari? Strateji = null);
 
 public sealed record DonemSonucu(
     string Ad,
@@ -67,7 +68,8 @@ public static class GeriTestMotoru
         foreach (var p in a.Paylar) await new GecmisYukleyici(kaynak, mumlar, takvim, saat).YukleAsync(p, iptal);
         var dongu = new AnalizDongusu(mumlar, formasyonlar, uyarilar, new BellekServisDurumu(), takvim, saat);
         // Sıra durumu testin saatine göre: kaynağın kendi saati (tüm mumlar erişilsin diye bitişe kurulu) kullanılmaz.
-        var demo = new DemoServisi(islem, new SanalAraciKurum(risk), new TestSaatliVeri(kaynak, saat, takvim), mumlar, uyarilar, takvim, risk);
+        var demo = new DemoServisi(islem, new SanalAraciKurum(risk), new TestSaatliVeri(kaynak, saat, takvim), mumlar, uyarilar, takvim, risk,
+            strateji: a.Strateji ?? StratejiAyarlari.Varsayilan);
         await dongu.BaslatAsync(a.Paylar, iptal);
 
         int gunSayisi = 0, mumSayisi = 0;
@@ -149,6 +151,7 @@ public static class GeriTestMotoru
         r.AppendLine($"- Sanal tutar: {a.Tutar.ToString("N2", Tr)} ₺ · alım oranı pay başına %{(a.AlimOrani * 100).ToString("0.##", Tr)}");
         r.AppendLine($"- Ayrım: {(a.Ayrim is { } ay ? $"{ay:dd.MM.yyyy} öncesi örneklem içi (ayar), sonrası örneklem dışı (doğrulama)" : "yok (tek dönem)")}");
         r.AppendLine($"- Veri kaynağı: {a.VeriKaynagi}");
+        r.AppendLine($"- Strateji: {StratejiMetni(a.Strateji ?? StratejiAyarlari.Varsayilan)}");
         r.AppendLine($"- Motor: canlıdakiyle aynı (R-01–R-15, K-032 açık risk tavanı); kayma ve komisyon dahil; bekleyen stop yok (kapanışta kontrol).");
         r.AppendLine($"- Formasyon tespiti {s.Formasyon.ToString("N0", Tr)}; sonuçlanmamış uyarı {s.AcikKalanUyari}.").AppendLine();
         if (a.VeriKaynagi == "yapay")
@@ -214,6 +217,19 @@ public static class GeriTestMotoru
              .Append(o.Aciklama.Replace(';', ',').Replace('\n', ' ')).Append('\n');
         return r.ToString();
     }
+
+    /// <summary>Strateji ayarlarının tek satır özeti (rapor ve ekran).</summary>
+    public static string StratejiMetni(StratejiAyarlari s) => string.Join(" · ", new[]
+    {
+        s.Ufuk switch { AnalizUfku.Haftalik => "ufuk haftalık", AnalizUfku.Aylik => "ufuk aylık", _ => "ufuk gün içi" },
+        $"en az puan {s.EnAzAlimPuani.ToString("0.#", Tr)}",
+        s.VwapFiltresi ? "VWAP üstü alım" : null,
+        s.TersSinyal switch { TersSinyalCikisi.Her => "her SAT uyarısında çıkış", TersSinyalCikisi.GucluYaDaVwapAlti => "güçlü SAT ya da VWAP altında çıkış", _ => "SAT uyarısıyla çıkış yok" },
+        s.HedefR is { } h ? $"{h.ToString("0.#", Tr)}R'de yarım satış" : null,
+        s.IzSurenStopAtr is { } k ? $"{k.ToString("0.#", Tr)} ATR iz süren stop" : null,
+        s.GunlukHedef is { } g ? $"günlük hedef %{(g * 100).ToString("0.##", Tr)}" : null,
+        s.SonAlimSaati is { } t ? "son alım " + t.ToString("HH:mm", CultureInfo.InvariantCulture) : null,
+    }.OfType<string>());
 
     private static string DilimAdi(string d) => d switch { "BesDakika" => "5 dk", "BirSaat" => "1 saat", "BirGun" => "Günlük", _ => d };
 

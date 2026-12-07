@@ -8,7 +8,9 @@ namespace BitsOtoTrade.Application.Rapor;
 // API isteği kaydeder; Worker (geri test motoruna ve Yahoo'ya yalnız o bağlanır) testi çalıştırıp sonucu yazar; ekran sonucu gösterir.
 
 /// <summary>Kullanıcının istediği test. Tarihler boşsa verinin izin verdiği en uzun dönem (ısınmadan sonraki ilk gün → son kapanmış gün).</summary>
-public sealed record GeriTestTalebi(IReadOnlyList<Sembol> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar, decimal AlimOrani);
+/// T27: analiz ufku ve strateji profili (boşsa gün içi, geliştirilmiş).
+public sealed record GeriTestTalebi(IReadOnlyList<Sembol> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar, decimal AlimOrani,
+    StratejiSecimi? Strateji = null);
 
 public enum GeriTestDurumu : short { Bekliyor = 0, Calisiyor = 1, Tamamlandi = 2, Hata = 3 }
 
@@ -35,12 +37,13 @@ public sealed record GeriTestRaporu(
     IReadOnlyList<GidisDonus> Islemler,
     IReadOnlyList<GeriTestGerceklesmesi> Gerceklesmeler,
     IReadOnlyList<GeriTestOlayi> Olaylar,
-    IReadOnlyList<GeriTestMumu> Mumlar);
+    IReadOnlyList<GeriTestMumu> Mumlar,
+    string? Strateji = null);
 
 /// <summary>Listede görünen satır; rapor yalnız tamamlanmış testte vardır.</summary>
 public sealed record GeriTestKaydiOzeti(
     long Id, GeriTestDurumu Durum, IReadOnlyList<string> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar, decimal AlimOrani,
-    DateTimeOffset Olusturma, DateTimeOffset Guncelleme, string? Hata);
+    DateTimeOffset Olusturma, DateTimeOffset Guncelleme, string? Hata, StratejiSecimi? Strateji = null);
 
 /// <summary>Worker'ın işleyeceği test (keşif tablosundan; kullanıcı kimliği yalnız kapsam açmak için).</summary>
 public sealed record BekleyenGeriTest(long Id, Guid KullaniciId);
