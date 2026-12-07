@@ -60,7 +60,8 @@ public sealed class YahooPiyasaVerisi(HttpClient http, SeansTakvimi takvim, ISaa
         var yol = $"/v8/finance/chart/{Uri.EscapeDataString(sembol.Kod + ".IS")}?interval={aralik}&period1={p1.ToString(CultureInfo.InvariantCulture)}&period2={p2.ToString(CultureInfo.InvariantCulture)}&includePrePost=false&events=div%2Csplits";
         var json = await GetirAsync(yol, iptal);
         var g = YahooCozumleyici.Coz(json, sembol, dilim, takvim);
-        return g.Mumlar.Where(m => m.Baslangic >= baslangic && m.Baslangic < bitis && Bitis(m) <= simdi).ToList();
+        // Günlük mumun kapanışı çözümleyicide veri saatine göre denetlenir (gün başı damgası + 1 gün, kapanıştan saatler sonradır).
+        return g.Mumlar.Where(m => m.Baslangic >= baslangic && m.Baslangic < bitis && (m.Dilim == ZamanDilimi.BirGun || Bitis(m) <= simdi)).ToList();
     }
 
     public Task<PayDurumu?> PayDurumuAsync(Sembol sembol, CancellationToken iptal)

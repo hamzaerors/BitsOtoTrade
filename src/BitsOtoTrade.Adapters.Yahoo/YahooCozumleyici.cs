@@ -15,7 +15,7 @@ public sealed record YahooGrafigi(IReadOnlyList<Mum> Mumlar, DateTimeOffset? Ver
 /// <list type="bullet">
 /// <item>5 dakikalık: yalnız sürekli işlem dilimleri (10:00–17:55) alınır; 09:55 açılış ve 18:00 kapanış seansı çubukları ile
 /// işlem görmeyen (boş) çubuklar atlanır. Sonu, verinin son işlem anını (regularMarketTime) geçmeyen çubuklar kapanmış sayılır.</item>
-/// <item>Günlük: temettü ve bölünmeye göre düzeltilir (adjclose / close oranı); günün kapanışı veri saatinden sonraysa (seans sürüyor) alınmaz.</item>
+/// <item>Günlük: temettü ve bölünmeye göre düzeltilir (adjclose / close oranı); veri saati kapanış fiyatı belirleme başlangıcından (18:05) önceyse (seans sürüyor) alınmaz.</item>
 /// <item>Fiyatlar priceHint basamağına yuvarlanır; tutarsız çubukta en yüksek/en düşük açılış ve kapanışı kapsayacak biçimde genişletilir.</item>
 /// </list>
 /// </summary>
@@ -67,7 +67,8 @@ public static class YahooCozumleyici
             else
             {
                 baslangic = IstanbulSaati.Utc(tarih, TimeOnly.MinValue);
-                if (veriSaati is { } vs && IstanbulSaati.Utc(tarih, seans.KapanisBitis) > vs) continue; // gün sürüyor
+                // Kapanış fiyatı 18:05'ten sonra belirlenir; Yahoo'nun son işlem anı (ör. 18:09:43) seans bitişinden (18:10) önce kalabilir.
+                if (veriSaati is { } vs && IstanbulSaati.Utc(tarih, seans.KapanisFiyatBelirleme) > vs) continue; // gün sürüyor
                 if (duz is { } d && Sayi(d, i) is { } a && a > 0) oran = a / c;
             }
             decimal Y(decimal x) => Math.Round(x * oran, basamak, MidpointRounding.AwayFromZero);

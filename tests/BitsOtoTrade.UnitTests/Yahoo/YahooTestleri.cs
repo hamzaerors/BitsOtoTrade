@@ -75,6 +75,15 @@ public sealed class YahooTestleri
     }
 
     [Fact]
+    public void Gunluk_kapanis_seansi_bitmeden_son_islemle_alinir()
+    {
+        // Gerçek yanıtta seans sonrası son işlem anı 18:09:43 (seans bitişi 18:10): günün mumu yine de alınmalı.
+        var veriSaati = IstanbulSaati.Utc(Gun, new TimeOnly(18, 9, 43)).ToUnixTimeSeconds();
+        var json = Yanit(veriSaati, [(Ts(Gun, 9, 30), 105m, 106m, 104m, 105.5m, 500)], duzeltilmis: [105.5m]);
+        Assert.Single(YahooCozumleyici.Coz(json, Thy, ZamanDilimi.BirGun, Takvim).Mumlar);
+    }
+
+    [Fact]
     public void Yahoo_hatasi_anlamli_iletilir()
     {
         var e = Assert.Throws<YahooHatasi>(() => YahooCozumleyici.Coz(
@@ -115,6 +124,17 @@ public sealed class YahooTestleri
         Assert.Contains("interval=5m", u.Query);
         Assert.Contains($"period1={IstanbulSaati.Utc(Gun, TimeOnly.MinValue).ToUnixTimeSeconds()}", u.Query);
         Assert.Contains("BitsOtoTrade", sahte.Istekler[1].Headers.UserAgent.ToString());   // ajansız istek Yahoo'da 429 alır
+    }
+
+    [Fact]
+    public async Task Bugunun_gunluk_mumu_kapanistan_sonra_verilir()
+    {
+        // Saat 19:00 (seans bitti), Yahoo son işlem 18:09:43: bugünün günlük mumu gelmeli.
+        var sahte = new SahteYahoo(_ => Json(Yanit(IstanbulSaati.Utc(Gun, new TimeOnly(18, 9, 43)).ToUnixTimeSeconds(),
+            [(Ts(Gun, 9, 30), 105m, 106m, 104m, 105.5m, 500)], duzeltilmis: [105.5m])));
+        var m = await new YahooPiyasaVerisi(new HttpClient(sahte), Takvim, Saat)
+            .GecmisMumlarAsync(Thy, ZamanDilimi.BirGun, Saat.SimdiUtc.AddDays(-10), Saat.SimdiUtc, default);
+        Assert.Equal(IstanbulSaati.Utc(Gun, TimeOnly.MinValue), Assert.Single(m).Baslangic);
     }
 
     [Fact]

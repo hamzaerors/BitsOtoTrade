@@ -90,6 +90,7 @@ public static class GeriTestKomutu
             Directory.CreateDirectory(cikti);
             await File.WriteAllTextAsync(Path.Combine(cikti, "rapor.md"), GeriTestMotoru.RaporMarkdown(s));
             await File.WriteAllTextAsync(Path.Combine(cikti, "islemler.csv"), GeriTestMotoru.IslemlerCsv(s));
+            await File.WriteAllTextAsync(Path.Combine(cikti, "olaylar.csv"), GeriTestMotoru.OlaylarCsv(s));
             foreach (var d in s.Donemler)
                 Console.WriteLine($"{d.Ad}: getiri %{d.Performans.ToplamGetiri * 100:0.##}, düşüş %{d.Performans.EnBuyukDusus * 100:0.##}, {d.Performans.IslemSayisi} işlem, kapı {d.Kapi.Genel}");
             Console.WriteLine($"Rapor: {Path.Combine(cikti, "rapor.md")}");

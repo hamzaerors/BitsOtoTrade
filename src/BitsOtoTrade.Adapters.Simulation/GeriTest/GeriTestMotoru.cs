@@ -205,6 +205,16 @@ public static class GeriTestMotoru
         return r.ToString();
     }
 
+    /// <summary>Risk olayları (alım retleri ve nedenleri dahil): bir payda neden işlem açılmadığını görmek için.</summary>
+    public static string OlaylarCsv(GeriTestSonucu s)
+    {
+        var r = new StringBuilder("zaman;tur;sembol;aciklama\n");
+        foreach (var o in s.Olaylar.OrderBy(o => o.Zaman))
+            r.Append(CultureInfo.InvariantCulture, $"{IstanbulSaati.YereleCevir(o.Zaman):yyyy-MM-dd HH:mm};{o.Tur};{o.Sembol?.Kod};")
+             .Append(o.Aciklama.Replace(';', ',').Replace('\n', ' ')).Append('\n');
+        return r.ToString();
+    }
+
     private static string DilimAdi(string d) => d switch { "BesDakika" => "5 dk", "BirSaat" => "1 saat", "BirGun" => "Günlük", _ => d };
 
     private static string Metin(KriterDurumu d) => d switch { KriterDurumu.Gecti => "Geçti", KriterDurumu.Kaldi => "Kaldı", _ => "Veri yetersiz" };
