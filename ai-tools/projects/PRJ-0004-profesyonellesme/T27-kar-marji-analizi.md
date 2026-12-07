@@ -85,3 +85,21 @@ Klasik strateji karşılaştırma için seçilebilir olarak kaldı. Demo oturumu
 - **BIST 100 rejim filtresi:** Endeks günün VWAP'ı altındayken ya da günlük trend aşağıyken alım yapılmaz. Bu dönemdeki kayıpların çoğu piyasanın genel düştüğü günlerde oluştu. 2026-12-01'de "seçilmedi" kararı verilmişti; yeniden değerlendirilebilir.
 - **Gece taşıma (haftalık/aylık swing):** Mevcut kural gece pozisyonu yasaklıyor. Haftalık/aylık ufukta pozisyonu günlerce taşımak ayrı bir strateji olur ve yeni risk kuralları gerektirir.
 - **Maliyet:** Kayma varsayımı her yönde %0,1. Likit paylarda gerçek kayma daha düşük olabilir. Aracı kurum tarifesi ve gerçek dolumlarla güncellenmesi (R-08) sonucu doğrudan iyileştirir.
+
+## 5 hisse uygulama testi (07.12.2026, Geriye dönük test ekranı)
+
+ENERY, SKBNK, EDATA, GARAN, THYAO · 100.000 ₺ sanal · alım oranı 0,2 · Yahoo gecikmeli veri · strateji ve ufuk ekrandan seçildi
+(testler #5–#10, ekran görüntüleri `ai-tools/.temp/islem-ekrani/bes-*.png`).
+
+| Koşu | Dönem | Net K/Z | Getiri | En büyük düşüş | İşlem | Kazanma | Kâr faktörü | Kârlı gün |
+|---|---|---|---|---|---|---|---|---|
+| Geliştirilmiş · Gün içi | 26.11–07.12 | −833,70 ₺ | −%0,83 | %2,61 | 25 | %32 | 0,77 | 2/8 |
+| Klasik · Gün içi | 26.11–07.12 | −3.594,82 ₺ | −%3,59 | %3,61 | 60 | %23 | 0,48 | 2/8 |
+| Geliştirilmiş · Haftalık | 26.11–07.12 | −883,84 ₺ | −%0,88 | %1,15 | 14 | %29 | 0,46 | 3/8 |
+| Geliştirilmiş · Aylık | 26.11–07.12 | −557,75 ₺ | −%0,56 | %1,15 | 11 | %27 | 0,51 | 2/7 |
+| Geliştirilmiş · Gün içi | 07.12 | −409,84 ₺ | −%0,41 | %0,52 | 2 | %0 | 0 | 0/1 |
+| Klasik · Gün içi | 07.12 | −619,82 ₺ | −%0,62 | %0,64 | 4 | %0 | 0 | 0/1 |
+
+Pay bazında (Geliştirilmiş · Gün içi): EDATA +832, ENERY +185, SKBNK −568, GARAN −626, THYAO −657 ₺.
+Sonuç: geliştirilmiş strateji zararı Klasik'e göre ~%77 azalttı, işlem sayısını 60'tan 25'e indirdi; ancak hiçbir seçenek bu dönemde
+kâr üretmedi. Kâr kanıtlanmadı; başarı kapısı "kaldı" olarak kalır.
