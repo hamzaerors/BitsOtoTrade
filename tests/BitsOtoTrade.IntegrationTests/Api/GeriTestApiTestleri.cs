@@ -68,9 +68,10 @@ public sealed class GeriTestApiTestleri(VeriTabaniOrtami ortam) : IDisposable
         Assert.Equal(HttpStatusCode.NotFound, (await web.GetAsync($"/api/v1/geri-testler/{id}/mumlar/ASELS")).StatusCode);
 
         // Bitince yeni test açılabilir; hata yazılan test listede açıklamasıyla görünür.
-        var id2 = await api.GeriTestBaslatAsync(new GeriTestIstegi(["ASELS"], null, null, 50_000m, 0.3m, "aylik", "klasik"));
-        Assert.Equal(new StratejiSecimi(AnalizUfku.Aylik, StratejiProfili.Klasik), (await depo.BaslatAsync(ben, id2, An, default))!.Strateji);
-        Assert.Equal(("aylik", "klasik"), ((await api.GeriTestlerAsync())[0].Ufuk, (await api.GeriTestlerAsync())[0].Strateji));
+        var id2 = await api.GeriTestBaslatAsync(new GeriTestIstegi(["ASELS"], null, null, 50_000m, 0.3m, "aylik", "gelismis", BistFiltresi: false, GeceTasima: true));
+        Assert.Equal(new StratejiSecimi(AnalizUfku.Aylik, StratejiProfili.Gelismis, false, true), (await depo.BaslatAsync(ben, id2, An, default))!.Strateji);
+        var secimli = (await api.GeriTestlerAsync())[0];
+        Assert.Equal(("aylik", "gelismis", false, true), (secimli.Ufuk, secimli.Strateji, secimli.BistFiltresi, secimli.GeceTasima));
         await depo.HataYazAsync(ben, id2, "Yahoo'dan veri alınamadı: ASELS.", An, default);
         var son = await api.GeriTestlerAsync();
         Assert.Equal([id2, id], son.Select(t => t.Id));

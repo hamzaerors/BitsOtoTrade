@@ -71,7 +71,7 @@ public sealed class GeriTestRaporuTestleri
     {
         var y = new YapayPiyasaVerisi(Takvim, new SanalSaat(IstanbulSaati.Utc(Bit.AddDays(1), new TimeOnly(19, 0))));
         var liste = new List<Mum>();
-        foreach (var p in paylar)
+        foreach (var p in paylar.Append(BitsOtoTrade.Application.Islem.DemoServisi.EndeksSembolu))
             foreach (var (dilim, gun) in new[] { (ZamanDilimi.BirGun, 420), (ZamanDilimi.BesDakika, besDakikaGun) })
                 liste.AddRange(await y.GecmisMumlarAsync(p, dilim, IstanbulSaati.Utc(Bas.AddDays(-gun), TimeOnly.MinValue), IstanbulSaati.Utc(Bit.AddDays(1), TimeOnly.MinValue), default));
         return liste;

@@ -28,6 +28,7 @@ internal sealed class IslemSenaryosu
     public FiyatLimiti? Limit { get; set; }
     public UstTrend Trend { get; set; } = new(false, false);
     public decimal? AlimOrani { get; set; } = 0.25m;
+    public EndeksDurumu? Endeks { get; set; }
 
     public IslemSenaryosu(decimal tutar = 100_000m, RiskAyarlari? ayar = null, StratejiAyarlari? strateji = null)
     {
@@ -57,7 +58,7 @@ internal sealed class IslemSenaryosu
         }
         var uyarilar = uyari is { } y ? new[] { new UyariGirdisi(y, stop ?? kapanis * 0.98m, gecikmis, 1, puan, guclu) } : [];
         var guncelleme = new MumGuncellemesi(mum, SeansSaatleri.Olustur(Gun, Tur, OtomatikIslemSaatAyarlari.Varsayilan),
-            new PayBilgisi(new Pay(s, Pazar, Tedbir), Sira, Limit, Likidite), uyarilar, Trend, AlimOrani, vwap, atr);
+            new PayBilgisi(new Pay(s, Pazar, Tedbir), Sira, Limit, Likidite), uyarilar, Trend, AlimOrani, vwap, atr, Endeks);
         var sonuc = Motor.MumKapandi(Durum, guncelleme);
         Olaylar.AddRange(sonuc.Olaylar);
         Emirler.AddRange(sonuc.YeniEmirler);

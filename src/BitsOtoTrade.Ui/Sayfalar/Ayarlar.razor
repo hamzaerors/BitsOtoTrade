@@ -114,6 +114,8 @@
         "tl" => p.Deger.ToString("N0", Bicim.Tr) + " ₺",
         "kat" => p.Deger.ToString("0.##", Bicim.Tr) + " ×",
         "mum" => $"{p.Deger:0} mum",
+        "hassasoran" => (p.Deger * 100).ToString("0.####", Bicim.Tr) + "%",
+        "adim" => $"{p.Deger:0} fiyat adımı",
         _ => p.Deger.ToString("0.##", Bicim.Tr),
     };
 }

@@ -27,7 +27,10 @@ public static class GeriTestUclari
                 return Results.BadRequest(new HataYaniti(hata));
             if (StratejiSecimi.Coz(istek.Ufuk, istek.Strateji) is not { } secim)
                 return Results.BadRequest(new HataYaniti("Analiz ufku gunici, haftalik ya da aylik; strateji gelismis ya da klasik olmalı."));
-            var id = await d.EkleAsync(p.KullaniciId(), talep! with { Strateji = secim }, saat.SimdiUtc, c);
+            var id = await d.EkleAsync(p.KullaniciId(), talep! with
+            {
+                Strateji = secim with { BistFiltresi = istek.BistFiltresi ?? true, GeceTasima = istek.GeceTasima ?? false },
+            }, saat.SimdiUtc, c);
             return id is null
                 ? Results.Conflict(new HataYaniti("Bekleyen ya da çalışan bir testiniz var; bitmesini bekleyin."))
                 : Results.Created($"/api/v1/geri-testler/{id}", new { Id = id });
@@ -60,7 +63,8 @@ public static class GeriTestUclari
 
     private static GeriTestOzetiYaniti Ozet(GeriTestKaydiOzeti o) =>
         new(o.Id, Durum(o.Durum), o.Paylar, o.Baslangic, o.Bitis, o.Tutar, o.AlimOrani, o.Olusturma, o.Guncelleme, o.Hata,
-            StratejiSecimi.UfukKodu((o.Strateji ?? StratejiSecimi.Varsayilan).Ufuk), StratejiSecimi.ProfilKodu((o.Strateji ?? StratejiSecimi.Varsayilan).Profil));
+            StratejiSecimi.UfukKodu((o.Strateji ?? StratejiSecimi.Varsayilan).Ufuk), StratejiSecimi.ProfilKodu((o.Strateji ?? StratejiSecimi.Varsayilan).Profil),
+            (o.Strateji ?? StratejiSecimi.Varsayilan).BistFiltresi, (o.Strateji ?? StratejiSecimi.Varsayilan).GeceTasima);
 
     private static string Durum(GeriTestDurumu d) => d switch
     {

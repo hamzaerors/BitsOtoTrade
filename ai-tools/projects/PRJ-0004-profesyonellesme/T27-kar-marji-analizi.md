@@ -103,3 +103,34 @@ ENERY, SKBNK, EDATA, GARAN, THYAO · 100.000 ₺ sanal · alım oranı 0,2 · Ya
 Pay bazında (Geliştirilmiş · Gün içi): EDATA +832, ENERY +185, SKBNK −568, GARAN −626, THYAO −657 ₺.
 Sonuç: geliştirilmiş strateji zararı Klasik'e göre ~%77 azalttı, işlem sayısını 60'tan 25'e indirdi; ancak hiçbir seçenek bu dönemde
 kâr üretmedi. Kâr kanıtlanmadı; başarı kapısı "kaldı" olarak kalır.
+
+## T28: üç önerinin uygulanması ve uzun dönem araştırması (07.12.2026, K-037)
+
+**Değişen ölçüm koşulları.** Yahoo'dan 5 dakikalık veri artık son 60 işlem günü (`range=60d`) alınıyor: test dönemi 26.11 yerine
+29.10'da başlıyor (8 → 27 işlem günü). Maliyet R-08'e göre gerçekçi: komisyon binde 1 × 1,05 (BSMV) + borsa payı yüz binde 2,5 =
+bir yönde %0,1075 (gidiş-dönüş %0,215); kayma alışta 1 fiyat adımı (gidiş-dönüş bir alış-satış farkı: GARAN'da ≈ %0,07, EDATA'da
+≈ %0,28). Piyasa: BIST 100 Eylül başından ~%23 düştü (14.400 → 11.100); dönem içinde −%2,2.
+
+**Sinyal kalitesi.** Maliyet öncesi kazanç cironun −%0,05 ile −%0,12'si (geliştirilmiş, 16 pay): gün içi sinyallerin kendi başına
+üstünlüğü yok; gidiş-dönüş ~%0,3 maliyet zararın neredeyse tamamı.
+
+**Karşılaştırma (27 işlem günü, 100.000 ₺, alım oranı 0,25; E = ayar grubu, D = doğrulama grubu, 16'şar pay).**
+
+| Varyant | E getiri | D getiri | Ortalama | E/D işlem |
+|---|---|---|---|---|
+| Klasik | −%14,40 | −%14,70 | −%14,55 | 228/153 |
+| Geliştirilmiş (T27) | −%9,41 | −%8,26 | −%8,84 | 115/77 |
+| + BIST 100 bugün artıda (yeni varsayılan) | −%5,85 | −%6,27 | −%6,06 | 81/60 |
+| + BIST 100 günlük trend yukarı | %0 | %0 | %0 | 0/0 (endeks dönem boyunca düşüşte) |
+| Gece taşıma + BIST 100 artıda + 3R + 6 ATR | +%4,58 | −%5,26 | −%0,34 | 55/44 |
+| Aynısı, haftalık ufuk | −%2,03 | −%1,85 | −%1,94 | 28/7 |
+| Aynısı, gece taşımasız | −%9,49 | −%6,68 | −%8,09 | 90/58 |
+
+Kârlı gün sayısı (26 gün): geliştirilmiş E 10, D 8; gece taşımalı E 11, D 7. Gece taşımada en çok taşıma günü (5/10/20) sonucu
+değiştirmedi; pozisyonlar daha önce stop/iz süren stopla çıkıyor.
+
+**Karar.** (1) BIST 100 "bugün artıda" filtresi her iki grupta zararı azalttığı için geliştirilmiş stratejide varsayılan açık.
+(2) Gece taşıma seçimli (varsayılan kapalı): iki grubun ortalamasında en iyi sonuç (−%0,34), fakat gruplar arası fark büyük (+%4,58 /
+−%5,26) ve açılış boşluğu riski taşır; kullanıcı bilerek seçer. (3) Günlük trend filtresi düşüş piyasasında hiç alım yaptırmadı (zarar
+0); seçenek olarak komut satırında var, ekranda yok. Yalnız alım yönlü (R-07) bir sistemle düşen piyasada kâr kanıtlanmadı; başarı
+kapısı "kaldı".

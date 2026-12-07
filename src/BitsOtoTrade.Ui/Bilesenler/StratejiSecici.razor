@@ -10,12 +10,21 @@
     <MudSelectItem Value="@("gelismis")">Geliştirilmiş</MudSelectItem>
     <MudSelectItem Value="@("klasik")">Klasik (eski)</MudSelectItem>
 </MudSelect>
+@* T28: yalnız geliştirilmiş stratejide geçerli. *@
+<MudCheckBox T="bool" Value="BistFiltresi" ValueChanged="BistFiltresiChanged" Disabled="@(Strateji == "klasik")" Dense="true" Color="Color.Primary"
+             Label="BIST 100 filtresi" data-test="@($"{Onek}-bist")" />
+<MudCheckBox T="bool" Value="GeceTasima" ValueChanged="GeceTasimaChanged" Disabled="@(Strateji == "klasik")" Dense="true" Color="Color.Primary"
+             Label="Gece taşı" data-test="@($"{Onek}-gece")" />
 
 @code {
     [Parameter] public string Ufuk { get; set; } = "gunici";
     [Parameter] public EventCallback<string> UfukChanged { get; set; }
     [Parameter] public string Strateji { get; set; } = "gelismis";
     [Parameter] public EventCallback<string> StratejiChanged { get; set; }
+    [Parameter] public bool BistFiltresi { get; set; } = true;
+    [Parameter] public EventCallback<bool> BistFiltresiChanged { get; set; }
+    [Parameter] public bool GeceTasima { get; set; }
+    [Parameter] public EventCallback<bool> GeceTasimaChanged { get; set; }
 
     /// <summary>data-test öneki (ör. "gt", "demo").</summary>
     [Parameter] public string Onek { get; set; } = "strateji";

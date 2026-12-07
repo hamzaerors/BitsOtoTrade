@@ -15,6 +15,12 @@ public sealed record UyariGirdisi(IslemYonu Yon, decimal OnerilenStop, bool Geci
 /// </summary>
 public sealed record UstTrend(bool SaatlikSatYonunde, bool GunlukSatYonunde, bool Bilinmiyor = false, bool? HaftalikYukari = null, bool? AylikYukari = null);
 
+/// <summary>
+/// BIST 100 (XU100) durumu, karar anına kadar kapanmış mumlardan (T28): son 5 dk kapanışı, 5 dk EMA 20, önceki günün kapanışı ve
+/// kapanmış günlük mumlarda EMA 10 &gt; EMA 30. Bilinmeyen alan null (o filtre alım yaptırmaz).
+/// </summary>
+public sealed record EndeksDurumu(decimal Son, decimal? Ema20, decimal? OncekiKapanis, bool? GunlukYukari);
+
 /// <summary>Bir payın kapanan 5 dakikalık mumu ve o anki karar bağlamı.</summary>
 public sealed record MumGuncellemesi(
     Mum Mum,
@@ -24,7 +30,8 @@ public sealed record MumGuncellemesi(
     UstTrend UstTrend,
     decimal? AlimOrani,
     decimal? Vwap = null,
-    decimal? Atr = null)
+    decimal? Atr = null,
+    EndeksDurumu? Endeks = null)
 {
     /// <summary>Kararın verildiği an: mumun kapanışı.</summary>
     public DateTimeOffset An => Mum.Baslangic.AddMinutes(5);
@@ -213,7 +220,31 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
                     _s.TersSinyal == TersSinyalCikisi.Her ? "sat uyarısı" : sat.Guclu ? "güçlü sat uyarısı" : "sat uyarısı (VWAP altı)"));
         }
 
-        // 6. Gün sonu: kapanış seansına bırakılmaz, gece pozisyon yok.
+        // 6. Gün sonu: kapanış seansına bırakılmaz, gece pozisyon yok. T28 gece taşıma seçiliyse yalnız taşınmayacaklar satılır.
+        if (g.Seans.KapatmaZamani(saat) && _s.GeceTasima)
+        {
+            d.Bekleyenler.RemoveAll(e => e.Yon == IslemYonu.Al);
+            var tasinan = new List<string>();
+            foreach (var p in d.Pozisyonlar.Values.ToList())
+            {
+                var bekleyen = d.Bekleyenler.Where(e => e.Sembol == p.Sembol && e.Yon == IslemYonu.Sat).Sum(e => e.Adet);
+                if (p.Adet - bekleyen <= 0) continue;
+                var neden = p.TasinanGun >= _s.EnCokTasimaGunu ? M($"gün sonu (en çok {_s.EnCokTasimaGunu} gün taşındı)")
+                    : _s.Tasima == TasimaKosulu.Kardakiler && p.SonFiyat * (1 - _a.Komisyon) <= p.OrtalamaMaliyet ? "gün sonu (zararda, taşınmaz)"
+                    : null;
+                if (neden is not null) emirler.Add(SatisEmri(d, olaylar, p.Sembol, p.Adet - bekleyen, an, neden));
+                else tasinan.Add(p.Sembol.Kod);
+            }
+            if (!d.GunKapandi)
+            {
+                d.GunKapandi = true;
+                d.GunKapanisNedeni = "gün sonu";
+                olaylar.Add(new(an, RiskOlayiTuru.GeceTasima, null, tasinan.Count > 0
+                    ? M($"{saat:HH\\:mm}: {string.Join(", ", tasinan)} ertesi güne taşınıyor (gece taşıma).")
+                    : M($"{saat:HH\\:mm}: taşınacak pozisyon yok.")));
+            }
+            return Bitir("gün sonu kapatma zamanı");
+        }
         if (g.Seans.KapatmaZamani(saat))
         {
             if (!d.GunKapandi)
@@ -270,6 +301,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
             return (null, g.UstTrend.HaftalikYukari is null ? "haftalık trend bilinmiyor (veri yetersiz)" : "haftalık trend yukarı değil");
         if (_s.Ufuk == AnalizUfku.Aylik && g.UstTrend.AylikYukari != true)
             return (null, g.UstTrend.AylikYukari is null ? "aylık trend bilinmiyor (veri yetersiz)" : "aylık trend yukarı değil");
+        if (EndeksReddi(g.Endeks) is { } endeksReddi) return (null, endeksReddi);
         if (d.Pozisyonlar.ContainsKey(s) || d.Bekleyenler.Any(e => e.Sembol == s)) return (null, "bu payda açık pozisyon ya da bekleyen emir var");
         if (d.Pozisyonlar.Count + d.Bekleyenler.Count(e => e.Yon == IslemYonu.Al) >= _a.EnCokPozisyon) return (null, $"en çok {_a.EnCokPozisyon} pozisyon (R-12)");
         if (d.BugunAlim >= _a.GunlukEnCokAlim) return (null, $"günlük en çok {_a.GunlukEnCokAlim} alım (R-13)");
@@ -287,7 +319,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
         var adet = Math.Min(oranAdet, riskAdet);
         // R-02: alım, stop olursa günlük kayıp sınırını aşacaksa küçültülür (komisyon ve kayma dahil).
         var gunlukPay = d.Deger(_a) - d.GunBasiTutari * (1 - _a.GunlukKayipSiniri);
-        var adetBasiKayip = riskBasina + limitFiyat * 2 * (_a.Komisyon + _a.Kayma);
+        var adetBasiKayip = riskBasina + limitFiyat * (2 * _a.Komisyon + _a.KaymaOrani(limitFiyat));
         adet = Math.Min(adet, (long)Math.Floor(Math.Max(0, gunlukPay) / adetBasiKayip));
         // K-032: açık risk tavanı. Tavana sığmayan alım küçültülür; hiç yer yoksa gerekçeyle reddedilir.
         var kalanRisk = _a.AcikRiskTavani * d.YatirimTutari - AcikRisk(d);
@@ -405,8 +437,29 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
             $"Kullanıcı hepsini sat ve durdur dedi: {d.Pozisyonlar.Count} pozisyon sonraki mumlarda satılacak, sonra deneme biter.");
     }
 
+    /// <summary>T28 BIST 100 filtresi: geçerse null, geçmezse ret gerekçesi.</summary>
+    private string? EndeksReddi(EndeksDurumu? e)
+    {
+        if (_s.Endeks == EndeksFiltresi.Kapali) return null;
+        if (e is null) return "BIST 100 verisi yok (endeks filtresi)";
+        string? Momentum() => e.Ema20 is not { } ema ? "BIST 100 gün içi ortalaması bilinmiyor"
+            : e.Son <= ema ? M($"BIST 100 ({e.Son:N2}) 5 dk ortalamasının (EMA 20 {ema:N2}) altında") : null;
+        string? Degisim() => e.OncekiKapanis is not { } o ? "BIST 100 önceki kapanışı bilinmiyor"
+            : e.Son <= o ? M($"BIST 100 bugün eksi (%{(e.Son / o - 1) * 100:0.##})") : null;
+        return _s.Endeks switch
+        {
+            EndeksFiltresi.GunIciMomentum => Momentum(),
+            EndeksFiltresi.GunDegisimi => Degisim(),
+            EndeksFiltresi.GunlukTrend => e.GunlukYukari switch { null => "BIST 100 günlük trendi bilinmiyor", false => "BIST 100 günlük trendi yukarı değil", _ => null },
+            EndeksFiltresi.MomentumVeDegisim => Momentum() ?? Degisim(),
+            _ => null,
+        };
+    }
+
     private void GunuBaslat(HesapDurumu d, DateOnly tarih, DateTimeOffset an, List<RiskOlayi> olaylar)
     {
+        // T28: önceki günden taşınan pozisyonların gece sayısı (gece taşıma kapalıyken gün sonunda pozisyon kalmaz).
+        if (d.Gun != default) foreach (var p in d.Pozisyonlar.Values) p.TasinanGun++;
         d.Gun = tarih;
         d.GunBasiTutari = d.Deger(_a);
         d.GunIciEnYuksek = d.GunIciEnDusuk = Math.Round(d.GunBasiTutari, 2);

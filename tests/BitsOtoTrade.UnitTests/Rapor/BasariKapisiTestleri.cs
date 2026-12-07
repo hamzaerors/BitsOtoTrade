@@ -21,10 +21,10 @@ public sealed class BasariKapisiTestleri
     [Fact]
     public void Maliyet_riske_gore_R_den_dusulur()
     {
-        // Gidiş-dönüş 2 × (0,0005 + 0,001) = %0,3; risk %2 → 0,15 R.
-        Assert.Equal(1.85m, BasariKapisi.NetR(U(2m), Risk));
-        Assert.Equal(-1.15m, BasariKapisi.NetR(U(-1m), Risk));
-        Assert.Equal(-1.3m, BasariKapisi.NetR(U(-1m, 0.01m), Risk));     // dar stopta maliyet daha ağır
+        // T28: gidiş-dönüş 2 × (0,001 × 1,05 + 0,000025 + 0,001 kayma) = %0,415; risk %2 → 0,2075 R.
+        Assert.Equal(1.7925m, BasariKapisi.NetR(U(2m), Risk));
+        Assert.Equal(-1.2075m, BasariKapisi.NetR(U(-1m), Risk));
+        Assert.Equal(-1.415m, BasariKapisi.NetR(U(-1m, 0.01m), Risk));     // dar stopta maliyet daha ağır
     }
 
     [Fact]

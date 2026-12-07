@@ -61,6 +61,46 @@ public sealed class DemoServisi(
     /// <summary>Haftalık/aylık trend için okunan günlük mum (≈ 600 takvim günü; aylık 6/12 EMA'ya 13 kapanmış ay gerekir).</summary>
     private const int UzunVadeMumu = 420;
 
+    /// <summary>BIST 100 endeksi (T28 piyasa yönü filtresi). Veri kaynağı bu kodla endeks mumlarını verir (Yahoo: XU100.IS).</summary>
+    public static readonly Sembol EndeksSembolu = new("XU100");
+
+    private DateTimeOffset? _endeksAni;
+    private EndeksDurumu? _endeks;
+
+    /// <summary>
+    /// Karar anına kadar kapanmış endeks mumlarından durum. Son 5 dk mumu 30 dakikadan eskiyse ya da veri okunamazsa null
+    /// (filtre alım yaptırmaz, güvenli taraf).
+    /// </summary>
+    private async Task<EndeksDurumu?> EndeksAsync(DateTimeOffset an, CancellationToken iptal)
+    {
+        if (_endeksAni == an) return _endeks;
+        _endeksAni = an;
+        _endeks = null;
+        try
+        {
+            var gunBasi = IstanbulSaati.Utc(IstanbulSaati.TarihVeSaat(an).Tarih, TimeOnly.MinValue);
+            var bes = (await veri.GecmisMumlarAsync(EndeksSembolu, ZamanDilimi.BesDakika, an.AddDays(-7), an, iptal))
+                .Where(m => m.Baslangic.AddMinutes(5) <= an).OrderBy(m => m.Baslangic).ToList();
+            if (bes.Count == 0 || an - bes[^1].Baslangic > TimeSpan.FromMinutes(30)) return null;
+            var ema = BitsOtoTrade.Analysis.Gostergeler.Ema.Hesapla(bes.Select(m => m.Kapanis).ToList(), 20)[^1];
+            var once = bes.LastOrDefault(m => m.Baslangic < gunBasi)?.Kapanis;
+            var gunluk = (await veri.GecmisMumlarAsync(EndeksSembolu, ZamanDilimi.BirGun, an.AddDays(-120), gunBasi, iptal))
+                .Where(m => m.Baslangic < gunBasi).OrderBy(m => m.Baslangic).Select(m => m.Kapanis).ToList();
+            bool? yukari = null;
+            if (gunluk.Count >= 31)
+            {
+                var (k, u) = (BitsOtoTrade.Analysis.Gostergeler.Ema.Hesapla(gunluk, 10)[^1], BitsOtoTrade.Analysis.Gostergeler.Ema.Hesapla(gunluk, 30)[^1]);
+                if (k is { } kk && u is { } uu) yukari = kk > uu;
+            }
+            _endeks = new EndeksDurumu(bes[^1].Kapanis, ema, once, yukari);
+        }
+        catch (Exception hata) when (hata is not OperationCanceledException)
+        {
+            _log.LogWarning(hata, "BIST 100 verisi okunamadı; endeks filtresi bu mumda alım yaptırmaz");
+        }
+        return _endeks;
+    }
+
     /// <summary>İşlenemeyen hesap-mum sayısı (servis durumu ve testler için).</summary>
     public int Hatalar { get; private set; }
 
@@ -85,6 +125,9 @@ public sealed class DemoServisi(
         if (seans is null) return 0;
 
         var baglam = await BaglamAsync(mum, sonuc, an, demolar.Any(x => StratejiAyari(x).Ufuk != AnalizUfku.GunIci), iptal);
+        // T28: BIST 100 durumu yalnız AL uyarısı varken ve endeks filtresi kullanan oturum varsa okunur (mum anı başına bir kez).
+        var endeks = baglam.Uyarilar.Any(u => u.Yon == IslemYonu.Al) && demolar.Any(x => StratejiAyari(x).Endeks != EndeksFiltresi.Kapali)
+            ? await EndeksAsync(an, iptal) : null;
         var islenen = 0;
         foreach (var demo in demolar)
         {
@@ -113,7 +156,7 @@ public sealed class DemoServisi(
                     var dolumlar = kurum.Doldur(d, mum, baglam.Bilgi.Sira, baglam.Bilgi.Limit);
                     foreach (var g in dolumlar) motor.Gerceklesti(d, g);
                     var r = motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null,
-                        baglam.Vwap, baglam.Atr));
+                        baglam.Vwap, baglam.Atr, endeks));
                     yeniEldekiler = Eldekiler(d);
                     kapatmaTamam = d.KapatmaTamam;
                     (sonDolumlar, sonOlaylar) = (dolumlar, r.Olaylar);

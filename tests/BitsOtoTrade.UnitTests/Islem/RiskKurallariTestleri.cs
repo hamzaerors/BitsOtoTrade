@@ -8,7 +8,7 @@ namespace BitsOtoTrade.UnitTests.Islem;
 /// <summary>R-01–R-15 ve otomatik işlem piyasa kuralları: her kural için geçer ve reddeder testi.</summary>
 public sealed class RiskKurallariTestleri
 {
-    private static readonly RiskAyarlari Masrafsiz = RiskAyarlari.Varsayilan with { Komisyon = 0, Kayma = 0 };
+    private static readonly RiskAyarlari Masrafsiz = RiskAyarlari.Varsayilan with { KomisyonOrani = 0, BorsaPayi = 0, KaymaAdimi = 0, Kayma = 0 };
     private static readonly Sembol Garan = new("GARAN");
 
     private static IslemSenaryosu AlimSonrasi(out BekleyenEmir emir)
@@ -251,9 +251,9 @@ public sealed class RiskKurallariTestleri
         var s = AlimSonrasi(out var e);
         s.Mum(10, 20, 100.1m, acilis: 100m);
         var d = Assert.Single(s.Dolumlar);
-        Assert.Equal(100.1m, d.Fiyat);                          // 100 × 1,001 = 100,1 (limit 100,2 altında)
+        Assert.Equal(100.1m, d.Fiyat);                          // T28: açılış 100 + 1 fiyat adımı (0,1) = 100,1 (limit 100,2 altında)
         Assert.Equal(249, d.Adet);
-        Assert.Equal(Math.Round(d.Adet * 100.1m * 0.0005m, 2), d.Komisyon);
+        Assert.Equal(Math.Round(d.Adet * 100.1m * 0.001075m, 2), d.Komisyon); // binde 1 × 1,05 BSMV + yüz binde 2,5 borsa payı
         Assert.Equal(100_000m - d.Adet * 100.1m - d.Komisyon, s.Durum.Nakit);
         Assert.Equal(98m, s.Durum.Pozisyonlar[Thy].Stop);
         Assert.Empty(s.Durum.Bekleyenler);

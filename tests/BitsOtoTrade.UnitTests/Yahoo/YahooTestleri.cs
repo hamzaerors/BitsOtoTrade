@@ -138,12 +138,23 @@ public sealed class YahooTestleri
     }
 
     [Fact]
-    public async Task Bes_dakikalik_baslangic_59_gunle_sinirlanir()
+    public async Task Bes_dakikalik_eski_baslangicta_son_60_islem_gunu_istenir()
     {
         var sahte = new SahteYahoo(_ => Json(Yanit(Ts(Gun, 18, 9), [])));
         await new YahooPiyasaVerisi(new HttpClient(sahte), Takvim, Saat)
             .GecmisMumlarAsync(Thy, ZamanDilimi.BesDakika, Saat.SimdiUtc.AddDays(-200), Saat.SimdiUtc, default);
-        Assert.Contains($"period1={Saat.SimdiUtc.AddDays(-59).ToUnixTimeSeconds()}", sahte.Istekler.Single().RequestUri!.Query);
+        var sorgu = sahte.Istekler.Single().RequestUri!.Query;
+        Assert.Contains("range=60d", sorgu);
+        Assert.DoesNotContain("period1", sorgu);
+    }
+
+    [Fact]
+    public async Task Bes_dakikalik_yakin_baslangicta_donem_istenir()
+    {
+        var sahte = new SahteYahoo(_ => Json(Yanit(Ts(Gun, 18, 9), [])));
+        await new YahooPiyasaVerisi(new HttpClient(sahte), Takvim, Saat)
+            .GecmisMumlarAsync(Thy, ZamanDilimi.BesDakika, Saat.SimdiUtc.AddDays(-10), Saat.SimdiUtc, default);
+        Assert.Contains($"period1={Saat.SimdiUtc.AddDays(-10).ToUnixTimeSeconds()}", sahte.Istekler.Single().RequestUri!.Query);
     }
 
     [Fact]

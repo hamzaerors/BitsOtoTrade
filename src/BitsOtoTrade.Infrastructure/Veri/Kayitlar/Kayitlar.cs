@@ -225,6 +225,10 @@ public sealed class DemoOturumuKaydi
     /// <summary>T27: oturum başlatılırken seçilen analiz ufku ve strateji profili (oturum boyunca değişmez).</summary>
     public short AnalizUfku { get; set; }
     public short StratejiProfili { get; set; }
+
+    /// <summary>T28: BIST 100 filtresi ve gece taşıma seçimi.</summary>
+    public bool BistFiltresi { get; set; } = true;
+    public bool GeceTasima { get; set; }
 }
 
 /// <summary>Hesabın işlem durumu anlık görüntüsü (nakit, pozisyonlar, bekleyen emirler, gün başı, zirve, koruma, kilitler; R-09).</summary>
@@ -312,4 +316,8 @@ public sealed class GeriTestKaydi
     /// <summary>T27: <see cref="Domain.Islem.AnalizUfku"/> ve <see cref="Domain.Islem.StratejiProfili"/>.</summary>
     public short AnalizUfku { get; set; }
     public short StratejiProfili { get; set; }
+
+    /// <summary>T28: BIST 100 filtresi ve gece taşıma seçimi.</summary>
+    public bool BistFiltresi { get; set; } = true;
+    public bool GeceTasima { get; set; }
 }

@@ -5,9 +5,10 @@ namespace BitsOtoTrade.Application.Islem;
 
 /// <summary>Çalışan bir Demo oturumu (arka plan servisinin hangi hesapları işleyeceği; hesap ayrıntısı içermez).</summary>
 /// <summary>Çalışan Demo oturumu; T27: oturumun analiz ufku ve strateji profili.</summary>
-public sealed record AktifDemo(Guid HesapId, long OturumId, DateTimeOffset? BitisSiniri, short AnalizUfku = 0, short StratejiProfili = 0)
+public sealed record AktifDemo(Guid HesapId, long OturumId, DateTimeOffset? BitisSiniri, short AnalizUfku = 0, short StratejiProfili = 0,
+    bool BistFiltresi = true, bool GeceTasima = false)
 {
-    public StratejiSecimi Strateji => new((AnalizUfku)AnalizUfku, (StratejiProfili)StratejiProfili);
+    public StratejiSecimi Strateji => new((AnalizUfku)AnalizUfku, (StratejiProfili)StratejiProfili, BistFiltresi, GeceTasima);
 }
 
 /// <summary>Bir mumda üretilen ve tek işlemde (atomik) kaydedilecek sonuç.</summary>

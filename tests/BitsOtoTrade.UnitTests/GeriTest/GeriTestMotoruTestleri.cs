@@ -43,7 +43,8 @@ public sealed class GeriTestMotoruTestleri
         var y = Yapay();
         var csv = new StringBuilder("sembol;dilim;baslangic;acilis;yuksek;dusuk;kapanis;hacim;duzeltilmis\n");
         var tr = CultureInfo.GetCultureInfo("tr-TR");
-        foreach (var p in Paylar)
+        // T28: BIST 100 (endeks filtresi) da CSV'ye yazılır; yapay kaynak her kod için mum üretir.
+        foreach (var p in Paylar.Append(BitsOtoTrade.Application.Islem.DemoServisi.EndeksSembolu))
             foreach (var (dilim, kod, gun) in new[] { (ZamanDilimi.BirGun, "1g", 420), (ZamanDilimi.BesDakika, "5dk", 70) })
                 foreach (var m in await y.GecmisMumlarAsync(p, dilim, IstanbulSaati.Utc(Bas.AddDays(-gun), TimeOnly.MinValue), IstanbulSaati.Utc(Bit.AddDays(1), TimeOnly.MinValue), default))
                 {

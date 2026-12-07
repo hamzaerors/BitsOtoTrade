@@ -9,7 +9,7 @@ namespace BitsOtoTrade.UnitTests.Islem;
 /// <summary>PRJ-0004 T27: strateji ayarları (çıkış, hedef, iz süren stop, günlük hedef, alım filtreleri, analiz ufku). Her seçenek için geçer ve reddeder.</summary>
 public sealed class StratejiTestleri
 {
-    private static readonly RiskAyarlari Masrafsiz = RiskAyarlari.Varsayilan with { Komisyon = 0, Kayma = 0 };
+    private static readonly RiskAyarlari Masrafsiz = RiskAyarlari.Varsayilan with { KomisyonOrani = 0, BorsaPayi = 0, KaymaAdimi = 0, Kayma = 0 };
 
     private static IslemSenaryosu Senaryo(StratejiAyarlari s) => new(100_000m, Masrafsiz, s);
 

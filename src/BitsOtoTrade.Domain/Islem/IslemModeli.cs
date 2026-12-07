@@ -27,6 +27,9 @@ public sealed class Pozisyon
 
     /// <summary>T27: hedefte yarım satış yapıldı mı (bir kez).</summary>
     public bool HedefSatildi { get; set; }
+
+    /// <summary>T28: pozisyon kaç gece taşındı (her yeni günde bir artar).</summary>
+    public int TasinanGun { get; set; }
 }
 
 /// <summary>Gönderilmiş, henüz dolmamış emir. Limit fiyatı yoksa piyasa emri (hızlı dolması gereken satışlar).</summary>
@@ -75,6 +78,7 @@ public enum RiskOlayiTuru
     StopYukseldi,
     HedefSatisi,
     GunHedefi,
+    GeceTasima,
 }
 
 /// <summary>Her karar gerekçesiyle kaydedilir (N-08): zaman, hesap, pay, tür, açıklama.</summary>

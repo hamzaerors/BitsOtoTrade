@@ -55,7 +55,7 @@ public sealed class HesapDurumu
     /// Bekleyen alım emirleri için ayrılan nakit nakitte durur (dolunca düşülür).
     /// </summary>
     public decimal Deger(RiskAyarlari a) =>
-        Nakit + Pozisyonlar.Values.Sum(p => p.Adet * p.SonFiyat * (1 - a.Komisyon - a.Kayma));
+        Nakit + Pozisyonlar.Values.Sum(p => p.Adet * p.SonFiyat * (1 - a.Komisyon));
 
     /// <summary>Gün içi kâr oranı (gün başına göre).</summary>
     public decimal GunKari(RiskAyarlari a) => GunBasiTutari == 0 ? 0 : Deger(a) / GunBasiTutari - 1;

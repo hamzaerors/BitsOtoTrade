@@ -77,6 +77,7 @@ public static class IslemOzeti
         "StopYukseldi" => "İz süren stop",
         "HedefSatisi" => "Hedefte yarım satış",
         "GunHedefi" => "Günlük hedef",
+        "GeceTasima" => "Gece taşıma",
         _ => tur,
     };
 
@@ -85,7 +86,7 @@ public static class IslemOzeti
     {
         "GunlukSinir" or "ToplamSinir" or "StopTetiklendi" => "hata",
         "AlimReddedildi" or "EmirIptal" => "uyari",
-        "KorumaKuruldu" or "KorumaYukseldi" or "KorumaTetiklendi" or "KismiKarAlma" or "StopBasabasa" or "StopYukseldi" or "HedefSatisi" or "GunHedefi" => "basari",
+        "KorumaKuruldu" or "KorumaYukseldi" or "KorumaTetiklendi" or "KismiKarAlma" or "StopBasabasa" or "StopYukseldi" or "HedefSatisi" or "GunHedefi" or "GeceTasima" => "basari",
         _ => "notr",
     };
 }

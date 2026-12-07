@@ -1,5 +1,6 @@
 using BitsOtoTrade.Adapters.Simulation.GeriTest;
 using BitsOtoTrade.Adapters.Yahoo;
+using BitsOtoTrade.Application.Islem;
 using BitsOtoTrade.Application.Rapor;
 using BitsOtoTrade.Application.Zaman;
 using BitsOtoTrade.Domain.Piyasa;
@@ -65,9 +66,15 @@ public sealed class GeriTestArkaPlanServisi(IGeriTestDeposu depo, SeansTakvimi t
         var simdi = saat.SimdiUtc;
         foreach (var eski in _onbellek.Where(x => simdi - x.Value.Zaman > OnbellekSuresi).Select(x => x.Key).ToList()) _onbellek.Remove(eski);
         var eksik = paylar.Where(p => !_onbellek.ContainsKey(p)).ToList();
-        if (eksik.Count > 0)
+        // T28: BIST 100 (endeks filtresi) paylarla birlikte indirilir; alınamazsa test çalışır, filtre o testte alım yaptırmaz.
+        var endeks = DemoServisi.EndeksSembolu;
+        var endeksEksik = !_onbellek.ContainsKey(endeks);
+        if (eksik.Count > 0 || endeksEksik)
         {
-            var y = await YahooIndirici.IndirAsync(new YahooPiyasaVerisi(_http, takvim, saat), saat, eksik, iptal: durdur);
+            var y = await YahooIndirici.IndirAsync(new YahooPiyasaVerisi(_http, takvim, saat), saat, eksik, iptal: durdur, ekler: endeksEksik ? new[] { endeks } : null);
+            var endeksMumlari = y.Mumlar.Where(m => m.Sembol == endeks).ToList();
+            if (endeksMumlari.Any(m => m.Dilim == ZamanDilimi.BesDakika)) _onbellek[endeks] = (simdi, endeksMumlari);
+            else if (endeksEksik) log.LogWarning("BIST 100 verisi indirilemedi; endeks filtresi bu testte alım yaptırmaz");
             var hatali = new List<string>();
             foreach (var p in eksik)
             {
@@ -79,7 +86,8 @@ public sealed class GeriTestArkaPlanServisi(IGeriTestDeposu depo, SeansTakvimi t
                 throw new InvalidOperationException($"Yahoo'dan veri alınamadı: {string.Join(", ", hatali)}" +
                     (y.Hatalar.Count > 0 ? $" ({string.Join("; ", y.Hatalar.Take(3))})" : "") + ". Pay kodunu ve bağlantıyı kontrol edin.");
         }
-        return [.. paylar.SelectMany(p => _onbellek[p].Mumlar)];
+        return [.. paylar.Where(p => p != endeks).SelectMany(p => _onbellek[p].Mumlar),
+            .. _onbellek.TryGetValue(endeks, out var e) ? e.Mumlar : []];
     }
 
     public override void Dispose()

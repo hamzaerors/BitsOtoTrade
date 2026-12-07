@@ -49,7 +49,7 @@ Otomatik işlemde geçerlidir (Demo ve 2. faz). Değerler ayardır.
 | R-05 | Kâr koruma | %3 eşik, zirve − 1 puan | planlandı |
 | R-06 | Kâr hedefi | %3–5; %5'te yarısı satılır | planlandı |
 | R-07 | Yön | Yalnız alım; açığa satış yok | planlandı |
-| R-08 | Komisyon ve kayma | Tahmini; tarifeyle güncellenir | bekliyor (Q-001) |
+| R-08 | Komisyon ve kayma | Binde 1 komisyon + %5 BSMV + yüz binde 2,5 borsa payı; alışta 1 fiyat adımı kayma (K-037); aracı kurum tarifesiyle güncellenir | planlandı (tarife Q-001) |
 | R-09 | Yeniden başlatmada durum korunur | — | planlandı |
 | R-10 | Pozisyon stopu | Giriş − 1,5 × ATR(14, 5 dk); %1–%3; başaşa çekme | planlandı |
 | R-11 | Pozisyon büyüklüğü | İşlem başı risk %1; alım oranıyla küçüğü | planlandı |

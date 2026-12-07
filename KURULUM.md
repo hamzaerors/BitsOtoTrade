@@ -50,7 +50,7 @@ $env:BITSOTO_TEST_DB_SAHIP = "Host=localhost;Database=bitsoto_test;Username=bits
 dotnet test BitsOtoTrade.slnx
 ```
 
-Beklenen (T27 sonrası, `gelistirme`): **birim 423, entegrasyon 111 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
+Beklenen (T28 sonrası, `gelistirme`): **birim 439, entegrasyon 111 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
 testleri "Skipped" görünür; atlanan test geçmiş sayılmaz. Daha önce testleri canlı `bitsoto` veritabanında çalıştırdıysanız
 oradaki test kullanıcılarını temizlemek için veritabanını silip 3. adımı yeniden yapabilirsiniz.
 
@@ -143,7 +143,7 @@ kurallarla çalıştırır ve sonucu kaydeder (birkaç saniye; 3 pay ~10 sn). Ek
 - risk olayları ve alım retleri (neden işlem açılmadığı).
 
 Notlar: Worker'ın Yahoo'ya erişebilmesi gerekir (canlı veri kaynağı `yapay` olsa bile test verisi Yahoo'dandır). Tarih boşsa mümkün
-olan en uzun dönem test edilir (Yahoo 5 dk verisi ~59 gün, ilk ~33 işlem günü ısınma). Kullanıcı başına aynı anda bir test çalışır; en
+olan en uzun dönem test edilir (Yahoo 5 dk verisi son 60 işlem günü, ilk ~33 işlem günü ısınma; test ≈ 27 işlem günü). Kullanıcı başına aynı anda bir test çalışır; en
 yeni 20 test saklanır. Testler kullanıcıya özeldir (RLS). Kapatmak için Worker ayarı `GeriTest:Acik=false`.
 
 ## 6c. Analiz ufku ve strateji (PRJ-0004 T27)
@@ -159,6 +159,13 @@ Risk kuralları (R-01–R-15) her seçimde aynıdır. Gerekçe ve ölçümler: `
 Komut satırında aynı seçenekler: `geri-test ... --strateji varsayilan|klasik --ufuk gunici|haftalik|aylik` ve ayrıntı için
 `--ters her|guclu|kapali --hedef 2 --iz 3 --gunhedef 0,005 --vwap 1 --puan 60 --sonalim 16:00` (`yok` kapatır).
 Göç: `dotnet ef database update -p src\BitsOtoTrade.Infrastructure` (StratejiSecimi).
+
+**T28 eklemeleri (K-037).** Geliştirilmiş stratejide iki onay kutusu: *BIST 100 filtresi* (varsayılan açık: endeks bugün önceki
+kapanışının altındaysa yeni alım yok; endeks verisi okunamazsa alım yok) ve *Gece taşı* (varsayılan kapalı: pozisyonlar gün sonunda
+satılmaz, en çok 10 işlem günü taşınır; 3R'de yarım satış, 6 ATR iz süren stop; açılış boşluğunda stop açılıştan dolar). Maliyet
+(R-08): binde 1 komisyon + %5 BSMV + yüz binde 2,5 borsa payı, alışta 1 fiyat adımı kayma; Ayarlar ekranında görünür. Komut satırı:
+`--endeks kapali|degisim|momentum|gunluk|ikisi --gece 1 --tasima hepsi|kar --tasimagun 10`. Geri test BIST 100 verisini (XU100)
+paylarla birlikte Yahoo'dan indirir. Göç: `dotnet ef database update -p src\BitsOtoTrade.Infrastructure` (BistFiltresiGeceTasima).
 
 ## 7. Kabul kontrolü (sizin yapacaklarınız)
 

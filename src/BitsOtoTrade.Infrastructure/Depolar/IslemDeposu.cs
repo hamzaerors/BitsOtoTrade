@@ -21,7 +21,7 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
     public async Task<IReadOnlyList<AktifDemo>> AktifDemolarAsync(CancellationToken iptal)
     {
         await using var db = fabrika.AcPiyasa();
-        return await db.Database.SqlQuery<AktifDemo>($"SELECT hesap_id AS \"HesapId\", oturum_id AS \"OturumId\", bitis_siniri AS \"BitisSiniri\", analiz_ufku AS \"AnalizUfku\", strateji_profili AS \"StratejiProfili\" FROM aktif_demolar ORDER BY hesap_id")
+        return await db.Database.SqlQuery<AktifDemo>($"SELECT hesap_id AS \"HesapId\", oturum_id AS \"OturumId\", bitis_siniri AS \"BitisSiniri\", analiz_ufku AS \"AnalizUfku\", strateji_profili AS \"StratejiProfili\", bist_filtresi AS \"BistFiltresi\", gece_tasima AS \"GeceTasima\" FROM aktif_demolar ORDER BY hesap_id")
             .ToListAsync(iptal);
     }
 
@@ -37,7 +37,7 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
         var oturum = new DemoOturumuKaydi
         {
             HesapId = hesapId, BaslangicTutari = tutar, Baslangic = an, BitisSiniri = bitisSiniri,
-            AnalizUfku = (short)secim.Ufuk, StratejiProfili = (short)secim.Profil,
+            AnalizUfku = (short)secim.Ufuk, StratejiProfili = (short)secim.Profil, BistFiltresi = secim.BistFiltresi, GeceTasima = secim.GeceTasima,
         };
         db.DemoOturumlari.Add(oturum);
         await db.SaveChangesAsync(iptal);
@@ -167,7 +167,7 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
 internal static class DurumBelgesi
 {
     private sealed record PozisyonB(string Sembol, long Adet, decimal OrtalamaMaliyet, decimal Stop, decimal IlkStop, decimal SonFiyat, DateTimeOffset GirisZamani, long? UyariId,
-        decimal EnYuksekKapanis = 0, bool HedefSatildi = false);
+        decimal EnYuksekKapanis = 0, bool HedefSatildi = false, int TasinanGun = 0);
     private sealed record EmirB(Guid Kimlik, string Sembol, IslemYonu Yon, long Adet, decimal? LimitFiyat, decimal Stop, DateTimeOffset Verilis, int GecenMum, string Neden, long? UyariId);
     private sealed record Belge(
         decimal Nakit, decimal YatirimTutari, decimal Zirve, DateOnly? Gun, decimal GunBasiTutari, decimal GunIciZirveKar, decimal? KorumaCizgisi,
@@ -180,7 +180,7 @@ internal static class DurumBelgesi
     public static string Yaz(HesapDurumu d) => JsonSerializer.Serialize(new Belge(
         d.Nakit, d.YatirimTutari, d.Zirve, d.Gun, d.GunBasiTutari, d.GunIciZirveKar, d.KorumaCizgisi, d.KismiSatisYapildi, d.GunKapandi,
         d.GunKapanisNedeni, d.Durduruldu, d.BugunAlim, [.. d.BugunStopOlanlar.Select(s => s.Kod)],
-        [.. d.Pozisyonlar.Values.Select(p => new PozisyonB(p.Sembol.Kod, p.Adet, p.OrtalamaMaliyet, p.Stop, p.IlkStop, p.SonFiyat, p.GirisZamani, p.UyariId, p.EnYuksekKapanis, p.HedefSatildi))],
+        [.. d.Pozisyonlar.Values.Select(p => new PozisyonB(p.Sembol.Kod, p.Adet, p.OrtalamaMaliyet, p.Stop, p.IlkStop, p.SonFiyat, p.GirisZamani, p.UyariId, p.EnYuksekKapanis, p.HedefSatildi, p.TasinanGun))],
         [.. d.Bekleyenler.Select(e => new EmirB(e.IstemciEmirKimligi, e.Sembol.Kod, e.Yon, e.Adet, e.LimitFiyat, e.Stop, e.Verilis, e.GecenMum, e.Neden, e.UyariId))],
         d.AlimDurduruldu, d.Kapatiliyor, d.GunIciEnYuksek, d.GunIciEnDusuk, d.GunHedefineUlasti), Secenek);
 
@@ -208,6 +208,7 @@ internal static class DurumBelgesi
                 SonFiyat = p.SonFiyat, GirisZamani = p.GirisZamani, UyariId = p.UyariId,
                 // Eski kayıtta alan yoksa en yüksek kapanış en az maliyet ve son fiyattır.
                 EnYuksekKapanis = Math.Max(p.EnYuksekKapanis, Math.Max(p.OrtalamaMaliyet, p.SonFiyat)), HedefSatildi = p.HedefSatildi,
+                TasinanGun = p.TasinanGun,
             };
         return d;
     }

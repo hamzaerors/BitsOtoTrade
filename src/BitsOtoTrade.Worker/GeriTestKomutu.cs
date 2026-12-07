@@ -3,6 +3,7 @@ using BitsOtoTrade.Adapters.Simulation.GeriTest;
 using BitsOtoTrade.Adapters.Simulation.Veri;
 using BitsOtoTrade.Adapters.Simulation.Zaman;
 using BitsOtoTrade.Adapters.Yahoo;
+using BitsOtoTrade.Application.Islem;
 using BitsOtoTrade.Application.Veri;
 using BitsOtoTrade.Domain.Islem;
 using BitsOtoTrade.Domain.Piyasa;
@@ -48,6 +49,15 @@ public static class GeriTestKomutu
             IzSurenStopAtr = Ondalik("--iz", s.IzSurenStopAtr),
             GunlukHedef = Ondalik("--gunhedef", s.GunlukHedef),
             SonAlimSaati = al("--sonalim") is { } t ? (t == "yok" ? null : TimeOnly.ParseExact(t, "HH:mm", CultureInfo.InvariantCulture)) : s.SonAlimSaati,
+            Endeks = al("--endeks") switch
+            {
+                null => s.Endeks, "kapali" => EndeksFiltresi.Kapali, "momentum" => EndeksFiltresi.GunIciMomentum, "degisim" => EndeksFiltresi.GunDegisimi,
+                "gunluk" => EndeksFiltresi.GunlukTrend, "ikisi" => EndeksFiltresi.MomentumVeDegisim,
+                var x => throw new ArgumentException($"--endeks: kapali, momentum, degisim, gunluk ya da ikisi (verilen {x})."),
+            },
+            GeceTasima = al("--gece") is { } g ? g == "1" : s.GeceTasima,
+            Tasima = al("--tasima") switch { null => s.Tasima, "hepsi" => TasimaKosulu.Hepsi, "kar" => TasimaKosulu.Kardakiler, var x => throw new ArgumentException($"--tasima: hepsi ya da kar (verilen {x}).") },
+            EnCokTasimaGunu = al("--tasimagun") is { } tg ? int.Parse(tg, CultureInfo.InvariantCulture) : s.EnCokTasimaGunu,
         };
         return s.Dogrula() is { } hata ? throw new ArgumentException($"Strateji: {hata}") : s;
     }
@@ -80,7 +90,7 @@ public static class GeriTestKomutu
                 Console.WriteLine($"Yahoo Finance'tan indiriliyor (gecikmeli veri): {string.Join(",", paylar.Select(p => p.Kod))} …");
                 using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
                 var sistem = new SistemSaati();
-                var y = await YahooIndirici.IndirAsync(new YahooPiyasaVerisi(http, takvim, sistem), sistem, paylar);
+                var y = await YahooIndirici.IndirAsync(new YahooPiyasaVerisi(http, takvim, sistem), sistem, paylar, ekler: [DemoServisi.EndeksSembolu]);
                 foreach (var h in y.Hatalar) Console.Error.WriteLine($"Yahoo: {h}");
                 if (YahooIndirici.BesDakikaKapsami(y.Mumlar) is not { } kapsam) { Console.Error.WriteLine("Hata: 5 dakikalık veri indirilemedi."); return 3; }
                 if (Al("--csv-kaydet") is { } kayit)

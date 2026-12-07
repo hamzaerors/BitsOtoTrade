@@ -137,7 +137,8 @@ public static class DemoUclari
             return Results.BadRequest(new HataYaniti("Analiz ufku gunici, haftalik ya da aylik; strateji gelismis ya da klasik olmalı."));
         try
         {
-            var id = await d.OturumBaslatAsync(hesapId, istek.Tutar, an, DemoKurallari.BitisSiniri(an, kullanici.SistemSahibi), c, secim);
+            var id = await d.OturumBaslatAsync(hesapId, istek.Tutar, an, DemoKurallari.BitisSiniri(an, kullanici.SistemSahibi), c,
+                secim with { BistFiltresi = istek.BistFiltresi ?? true, GeceTasima = istek.GeceTasima ?? false });
             return Results.Created($"/api/v1/hesaplar/{hesapId}/demo", new { Id = id });
         }
         catch (ArgumentOutOfRangeException e) { return Results.BadRequest(new HataYaniti(e.Message.Split(" (Parameter")[0])); }
@@ -154,7 +155,7 @@ public static class DemoUclari
         // İlk mumdan önce gün başı henüz kurulmadı: o anki tutar gösterilir (sınırlar ondan hesaplanır).
         var gunBasi = durum.Gun is null ? deger : durum.GunBasiTutari;
         var pozisyonlar = durum.Pozisyonlar.Values.OrderBy(x => x.Sembol.Kod).Select(x => new PozisyonYaniti(x.Sembol.Kod, x.Adet, x.OrtalamaMaliyet,
-            x.SonFiyat, x.Stop, Math.Round(x.Adet * (x.SonFiyat * (1 - a.Komisyon - a.Kayma) - x.OrtalamaMaliyet), 2), x.GirisZamani, x.UyariId)).ToList();
+            x.SonFiyat, x.Stop, Math.Round(x.Adet * (x.SonFiyat * (1 - a.Komisyon) - x.OrtalamaMaliyet), 2), x.GirisZamani, x.UyariId)).ToList();
         var bekleyenler = durum.Bekleyenler.Select(e => new BekleyenEmirYaniti(e.Sembol.Kod, Yon(e.Yon), e.Adet, e.LimitFiyat, e.Verilis, e.Neden)).ToList();
         return Results.Ok(new DemoDurumuYaniti(Oturum(oturum), oturum.Bitis is null, Math.Round(deger, 2), Math.Round(durum.Nakit, 2), durum.YatirimTutari,
             Math.Round(durum.Zirve, 2), Math.Round(gunBasi, 2), durum.Gun is null ? 0 : Math.Round(durum.GunKari(a), 6), durum.KorumaCizgisi,
@@ -197,7 +198,7 @@ public static class DemoUclari
 
     private static DemoOturumuYaniti Oturum(DemoOturumuKaydi o) =>
         new(o.Id, o.BaslangicTutari, o.Baslangic, o.BitisSiniri, o.Bitis, o.BitisNedeni, o.SonucTutari,
-            StratejiSecimi.UfukKodu((AnalizUfku)o.AnalizUfku), StratejiSecimi.ProfilKodu((StratejiProfili)o.StratejiProfili));
+            StratejiSecimi.UfukKodu((AnalizUfku)o.AnalizUfku), StratejiSecimi.ProfilKodu((StratejiProfili)o.StratejiProfili), o.BistFiltresi, o.GeceTasima);
 
     private static string Yon(IslemYonu y) => y == IslemYonu.Al ? "al" : "sat";
 

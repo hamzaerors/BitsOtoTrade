@@ -189,6 +189,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .HasColumnType("numeric(20,6)")
                         .HasColumnName("baslangic_tutari");
 
+                    b.Property<bool>("BistFiltresi")
+                        .HasColumnType("boolean")
+                        .HasColumnName("bist_filtresi");
+
                     b.Property<DateTimeOffset?>("Bitis")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("bitis");
@@ -201,6 +205,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                     b.Property<DateTimeOffset?>("BitisSiniri")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("bitis_siniri");
+
+                    b.Property<bool>("GeceTasima")
+                        .HasColumnType("boolean")
+                        .HasColumnName("gece_tasima");
 
                     b.Property<Guid>("HesapId")
                         .HasColumnType("uuid")
@@ -313,6 +321,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .HasColumnType("date")
                         .HasColumnName("baslangic");
 
+                    b.Property<bool>("BistFiltresi")
+                        .HasColumnType("boolean")
+                        .HasColumnName("bist_filtresi");
+
                     b.Property<DateOnly?>("Bitis")
                         .HasColumnType("date")
                         .HasColumnName("bitis");
@@ -320,6 +332,10 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                     b.Property<short>("Durum")
                         .HasColumnType("smallint")
                         .HasColumnName("durum");
+
+                    b.Property<bool>("GeceTasima")
+                        .HasColumnType("boolean")
+                        .HasColumnName("gece_tasima");
 
                     b.Property<DateTimeOffset>("Guncelleme")
                         .HasColumnType("timestamp with time zone")

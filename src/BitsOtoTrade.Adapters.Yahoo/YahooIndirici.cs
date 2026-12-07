@@ -8,17 +8,18 @@ public sealed record IndirmeSonucu(IReadOnlyList<Mum> Mumlar, IReadOnlyList<stri
 
 /// <summary>
 /// Geriye dönük test için Yahoo'dan toplu indirme: her pay için günlük (varsayılan 600 gün: 250 işlem günü ısınma + test) ve
-/// 5 dakikalık (Yahoo sınırı: son 59 gün). Pay başına ayrı hata: biri başarısız olursa diğerleri yine indirilir.
+/// 5 dakikalık (Yahoo sınırı: son 60 işlem günü, PRJ-0004 T28). Pay başına ayrı hata: biri başarısız olursa diğerleri yine indirilir.
 /// </summary>
 public static class YahooIndirici
 {
     public static async Task<IndirmeSonucu> IndirAsync(YahooPiyasaVerisi kaynak, ISaat saat, IReadOnlyList<Sembol> paylar,
-        int gunlukGun = 600, int besDakikaGun = 59, CancellationToken iptal = default)
+        int gunlukGun = 600, int besDakikaGun = 100, CancellationToken iptal = default, IReadOnlyList<Sembol>? ekler = null)
     {
         var mumlar = new List<Mum>();
         var hatalar = new List<string>();
         var simdi = saat.SimdiUtc;
-        foreach (var p in paylar)
+        // Ekler (ör. BIST 100, T28) payların yanında indirilir; alınamazsa hata listesine yazılır, test yine çalışır.
+        foreach (var p in paylar.Concat(ekler ?? []).Distinct())
         {
             try
             {

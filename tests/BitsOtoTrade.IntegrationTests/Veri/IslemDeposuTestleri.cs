@@ -37,10 +37,11 @@ public sealed class IslemDeposuTestleri(VeriTabaniOrtami ortam)
         Assert.Equal("süre doldu (7 gün)", biten.BitisNedeni);
         Assert.False(await d.GuncelleAsync(hesap, (_, _) => throw new InvalidOperationException("bitmiş oturum işlenmemeli"), default));
 
-        // T27: oturum seçtiği ufuk ve stratejiyle başlar; Worker bunu keşif tablosundan okur.
-        var ikinci = await d.OturumBaslatAsync(hesap, 20_000m, An.AddDays(8), null, default, new StratejiSecimi(AnalizUfku.Haftalik, StratejiProfili.Klasik));
+        // T27/T28: oturum seçtiği ufuk, strateji, BIST 100 filtresi ve gece taşımayla başlar; Worker bunu keşif tablosundan okur.
+        var secim = new StratejiSecimi(AnalizUfku.Haftalik, StratejiProfili.Gelismis, BistFiltresi: false, GeceTasima: true);
+        var ikinci = await d.OturumBaslatAsync(hesap, 20_000m, An.AddDays(8), null, default, secim);
         Assert.NotEqual(id, ikinci);
-        Assert.Equal(new StratejiSecimi(AnalizUfku.Haftalik, StratejiProfili.Klasik), Assert.Single(await d.AktifDemolarAsync(default), a => a.HesapId == hesap).Strateji);
+        Assert.Equal(secim, Assert.Single(await d.AktifDemolarAsync(default), a => a.HesapId == hesap).Strateji);
         Assert.Equal(StratejiSecimi.Varsayilan, (await d.OturumlarAsync(hesap, default)).Single(o => o.Id == id) is var ilk
             ? new StratejiSecimi((AnalizUfku)ilk.AnalizUfku, (StratejiProfili)ilk.StratejiProfili) : null);
         Assert.Equal(2, (await d.OturumlarAsync(hesap, default)).Count);

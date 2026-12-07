@@ -229,6 +229,15 @@ public static class GeriTestMotoru
         s.IzSurenStopAtr is { } k ? $"{k.ToString("0.#", Tr)} ATR iz süren stop" : null,
         s.GunlukHedef is { } g ? $"günlük hedef %{(g * 100).ToString("0.##", Tr)}" : null,
         s.SonAlimSaati is { } t ? "son alım " + t.ToString("HH:mm", CultureInfo.InvariantCulture) : null,
+        s.Endeks switch
+        {
+            EndeksFiltresi.GunIciMomentum => "BIST 100 5 dk EMA 20 üstünde",
+            EndeksFiltresi.GunDegisimi => "BIST 100 bugün artıda",
+            EndeksFiltresi.GunlukTrend => "BIST 100 günlük trend yukarı",
+            EndeksFiltresi.MomentumVeDegisim => "BIST 100 artıda ve EMA 20 üstünde",
+            _ => null,
+        },
+        s.GeceTasima ? $"gece taşıma ({(s.Tasima == TasimaKosulu.Kardakiler ? "kârdakiler, " : "")}en çok {s.EnCokTasimaGunu} gün)" : "gün içinde kapanış",
     }.OfType<string>());
 
     private static string DilimAdi(string d) => d switch { "BesDakika" => "5 dk", "BirSaat" => "1 saat", "BirGun" => "Günlük", _ => d };

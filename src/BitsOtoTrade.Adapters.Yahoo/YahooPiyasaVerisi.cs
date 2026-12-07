@@ -25,8 +25,11 @@ public sealed record YahooAyarlari
     /// <summary>Sıradan denenen sunucular (biri hata verirse diğeri).</summary>
     public IReadOnlyList<string> Sunucular { get; init; } = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
 
-    /// <summary>Yahoo 5 dakikalık veriyi yalnız son 60 gün için verir; sınırda hata almamak için 59 gün.</summary>
+    /// <summary>Yahoo 5 dakikalık veriyi period1 ile yalnız son 60 gün için verir; sınırda hata almamak için 59 gün.</summary>
     public int BesDakikaGunSiniri { get; init; } = 59;
+
+    /// <summary>Daha eski başlangıçta istenen "range" (işlem günü): Yahoo 5 dakikalık veriyi son 60 işlem günü için verir.</summary>
+    public int BesDakikaIslemGunu { get; init; } = 60;
 }
 
 /// <summary>
@@ -46,18 +49,21 @@ public sealed class YahooPiyasaVerisi(HttpClient http, SeansTakvimi takvim, ISaa
         var simdi = saat.SimdiUtc;
         var son = bitis < simdi ? bitis : simdi;
         var bas = baslangic;
-        if (dilim == ZamanDilimi.BesDakika && bas < simdi.AddDays(-_a.BesDakikaGunSiniri))
-        {
-            bas = simdi.AddDays(-_a.BesDakikaGunSiniri);
-            _log.LogInformation("Yahoo 5 dakikalık veriyi yalnız son {Gun} gün için verir; {Sembol} için istenen başlangıç {Istenen:yyyy-MM-dd} yerine {Bas:yyyy-MM-dd}.",
-                _a.BesDakikaGunSiniri, sembol, baslangic, bas);
-        }
+        // Yahoo 5 dakikalık veride period1 ile yalnız son 60 takvim gününü kabul eder; "range=60d" ise son 60 İŞLEM gününü verir
+        // (≈ 3 ay). Daha eski başlangıç istenince bu aralık kullanılır ve sonuç istenen döneme süzülür (PRJ-0004 T28).
+        var islemGunuAraligi = dilim == ZamanDilimi.BesDakika && bas < simdi.AddDays(-_a.BesDakikaGunSiniri);
+        if (islemGunuAraligi)
+            _log.LogInformation("Yahoo 5 dakikalık veriyi yalnız son {Gun} işlem günü için verir; {Sembol} için istenen başlangıç {Istenen:yyyy-MM-dd}.",
+                _a.BesDakikaIslemGunu, sembol, baslangic);
         if (bas >= son) return [];
         // Günlük çubuk günün başında damgalanır; aralığın başındaki günü kaçırmamak için bir gün önceden istenir.
         var p1 = (dilim == ZamanDilimi.BirGun ? bas.AddDays(-1) : bas).ToUnixTimeSeconds();
         var p2 = son.ToUnixTimeSeconds();
         var aralik = dilim == ZamanDilimi.BesDakika ? "5m" : "1d";
-        var yol = $"/v8/finance/chart/{Uri.EscapeDataString(sembol.Kod + ".IS")}?interval={aralik}&period1={p1.ToString(CultureInfo.InvariantCulture)}&period2={p2.ToString(CultureInfo.InvariantCulture)}&includePrePost=false&events=div%2Csplits";
+        var donem = islemGunuAraligi
+            ? $"range={_a.BesDakikaIslemGunu.ToString(CultureInfo.InvariantCulture)}d"
+            : $"period1={p1.ToString(CultureInfo.InvariantCulture)}&period2={p2.ToString(CultureInfo.InvariantCulture)}";
+        var yol = $"/v8/finance/chart/{Uri.EscapeDataString(sembol.Kod + ".IS")}?interval={aralik}&{donem}&includePrePost=false&events=div%2Csplits";
         var json = await GetirAsync(yol, iptal);
         var g = YahooCozumleyici.Coz(json, sembol, dilim, takvim);
         // Günlük mumun kapanışı çözümleyicide veri saatine göre denetlenir (gün başı damgası + 1 gün, kapanıştan saatler sonradır).

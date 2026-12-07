@@ -107,7 +107,7 @@ public sealed class DemoEkraniTestleri
         Assert.NotNull(k.Find("[data-test=demo-etiketi]"));
         Assert.NotNull(k.Find("[data-test=yapay-etiketi]"));
         Assert.Empty(k.FindAll("[data-test=demo-baslat]"));     // çalışırken başlatma formu yok
-        Assert.Equal("Strateji: Geliştirilmiş · Gün içi", k.Find("[data-test=demo-strateji]").TextContent.Trim());   // T27
+        Assert.Equal("Strateji: Geliştirilmiş · Gün içi · BIST 100", k.Find("[data-test=demo-strateji]").TextContent.Trim());   // T27
         Assert.Single(k.FindAll("[data-test=bekleyen]"));
         Assert.Equal(2, k.FindAll("[data-test=hisse-islem]").Count);
         Assert.Contains(k.FindAll("[data-test=hisse-kz]"), x => x.TextContent.Contains("-10,50"));  // ASELS: 490 − 0,25 − 500,25

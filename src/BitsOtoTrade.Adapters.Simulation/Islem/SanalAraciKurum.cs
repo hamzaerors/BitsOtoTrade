@@ -7,8 +7,8 @@ namespace BitsOtoTrade.Adapters.Simulation.Islem;
 /// <summary>
 /// Demo'nun sanal aracı kurumu (R-08, R-14). Emir, verildiği mumdan sonraki mumda dolar; sürekli işlem dışında
 /// (devre kesici, durdurma, bilinmiyor) hiçbir emir dolmaz. Kayma ve komisyon uygulanır; fiyatlar fiyat adımına yuvarlanır.
-/// Alım limiti: mumun en düşüğü limite inmişse, açılış + kayma ile limitin küçüğünden dolar.
-/// Satış (piyasa): açılış − kayma, taban fiyatın altına inmeden.
+/// Alım limiti: mumun en düşüğü limite inmişse, açılış + kayma adımı (R-08, varsayılan 1 fiyat adımı) ile limitin küçüğünden dolar.
+/// Satış (piyasa): açılıştan (fiyat adımına aşağı), taban fiyatın altına inmeden. Gidiş-dönüş kayma bir alış-satış farkıdır.
 /// </summary>
 public sealed class SanalAraciKurum(RiskAyarlari? ayarlar = null) : IEmirDoldurucu
 {
@@ -25,12 +25,13 @@ public sealed class SanalAraciKurum(RiskAyarlari? ayarlar = null) : IEmirDolduru
             {
                 var lim = e.LimitFiyat ?? throw new InvalidOperationException("Alım emri limitli olmalı (R-14).");
                 if (mum.EnDusuk > lim) continue;
-                fiyat = Math.Min(lim, FiyatAdimi.Yuvarla(mum.Acilis * (1 + _a.Kayma), YuvarlamaYonu.Yukari));
+                var acilis = FiyatAdimi.Yuvarla(mum.Acilis, YuvarlamaYonu.Yukari);
+                fiyat = Math.Min(lim, acilis + _a.KaymaAdimi * FiyatAdimi.Bul(acilis));
                 if (limit is { } l && fiyat > l.Tavan) fiyat = l.Tavan;
             }
             else
             {
-                fiyat = FiyatAdimi.Yuvarla(mum.Acilis * (1 - _a.Kayma), YuvarlamaYonu.Asagi);
+                fiyat = FiyatAdimi.Yuvarla(mum.Acilis, YuvarlamaYonu.Asagi);
                 if (limit is { } l && fiyat < l.Taban) fiyat = l.Taban;
                 if (fiyat < FiyatAdimi.EnDusukFiyat) fiyat = FiyatAdimi.EnDusukFiyat;
             }

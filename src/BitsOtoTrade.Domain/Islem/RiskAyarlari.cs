@@ -1,3 +1,5 @@
+using BitsOtoTrade.Domain.Piyasa;
+
 namespace BitsOtoTrade.Domain.Islem;
 
 /// <summary>
@@ -39,8 +41,33 @@ public sealed record RiskAyarlari
     /// <summary>R-14: dolmayan limit alım bu kadar mum sonra iptal.</summary>
     public int EmirIptalMum { get; init; } = 2;
 
-    /// <summary>R-08: tahmini komisyon (onbinde 5) ve kayma (%0,1); aracı kurum tarifesiyle güncellenir.</summary>
-    public decimal Komisyon { get; init; } = 0.0005m;
+    /// <summary>
+    /// R-08 (PRJ-0004 T28): aracı kurum komisyonu, işlem tutarının binde 1'i (çevrim içi kurum tarifesi; bankalarda binde 1,5–2).
+    /// Aracı kurum seçilince (Q-001) tarifesiyle güncellenir.
+    /// </summary>
+    public decimal KomisyonOrani { get; init; } = 0.001m;
+
+    /// <summary>R-08: komisyon üzerinden alınan banka ve sigorta muameleleri vergisi (BSMV, %5).</summary>
+    public decimal Bsmv { get; init; } = 0.05m;
+
+    /// <summary>R-08: Borsa İstanbul pay piyasası borsa payı (işlem tutarının yüz binde 2,5'i).</summary>
+    public decimal BorsaPayi { get; init; } = 0.000025m;
+
+    /// <summary>R-08: bir yönde toplam maliyet oranı = komisyon × (1 + BSMV) + borsa payı (varsayılan %0,1075).</summary>
+    public decimal Komisyon => KomisyonOrani * (1 + Bsmv) + BorsaPayi;
+
+    /// <summary>
+    /// R-08 kayma, fiyat adımı cinsinden: alış açılışın bu kadar adım üstünden dolar, satış açılıştan. Likit BIST paylarında
+    /// alış-satış farkı bir fiyat adımıdır; gidiş-dönüş maliyeti bir adım olur (düşük fiyatlı payda oranca daha yüksek).
+    /// </summary>
+    public int KaymaAdimi { get; init; } = 1;
+
+    /// <summary>Fiyatı bilinen işlem için gidiş-dönüş kayma oranı (adım ÷ fiyat).</summary>
+    public decimal KaymaOrani(decimal fiyat) => fiyat > 0 ? KaymaAdimi * FiyatAdimi.Bul(fiyat) / fiyat : 0;
+
+    /// <summary>
+    /// Fiyatı bilinmeyen hesaplarda (uyarı başarı kapısı) bir yöndeki tahmini kayma oranı: gidiş-dönüş bir adımın ortalama payı.
+    /// </summary>
     public decimal Kayma { get; init; } = 0.001m;
 
     /// <summary>Piyasa kuralı: tavana bu orandan yakınsa otomatik alım yok.</summary>
