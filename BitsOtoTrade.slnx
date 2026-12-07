@@ -2,6 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/BitsOtoTrade.Adapters.Notifications/BitsOtoTrade.Adapters.Notifications.csproj" />
     <Project Path="src/BitsOtoTrade.Adapters.Simulation/BitsOtoTrade.Adapters.Simulation.csproj" />
+    <Project Path="src/BitsOtoTrade.Adapters.Yahoo/BitsOtoTrade.Adapters.Yahoo.csproj" />
     <Project Path="src/BitsOtoTrade.Analysis/BitsOtoTrade.Analysis.csproj" />
     <Project Path="src/BitsOtoTrade.Api/BitsOtoTrade.Api.csproj" />
     <Project Path="src/BitsOtoTrade.Application/BitsOtoTrade.Application.csproj" />

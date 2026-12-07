@@ -25,6 +25,7 @@ builder.Logging.AddProvider(new BitsOtoTrade.Infrastructure.Gunluk.DosyaGunlukSa
 // Bağlantı dizesi user-secrets ya da ConnectionStrings__BitsOto ile; repoda yok. Yoksa yalnız sağlık ucu çalışır.
 var baglanti = ayar.GetConnectionString("BitsOto");
 builder.Services.AddSingleton(new VeriTabaniFabrikasi(baglanti ?? "Host=tanimsiz"));
+builder.Services.AddSingleton<BitsOtoTrade.Infrastructure.Isletim.VeriKaynagiBilgisi>();
 builder.Services.AddSingleton<ISaat>(new SistemSaati());
 builder.Services.AddSingleton(_ => new SeansTakvimi(ayar.GetSection("Seans:Tatiller").Get<DateOnly[]>() ?? [], ayar.GetSection("Seans:YarimGunler").Get<DateOnly[]>() ?? []));
 builder.Services.AddSingleton<HesapDeposu>();

@@ -134,10 +134,10 @@ public static class Uclar
             await d.TarayiciAboneliginiSilAsync(p.KullaniciId(), adres, c);
             return Results.NoContent();
         }).Produces(StatusCodes.Status204NoContent);
-        k.MapGet("/ortam", (IConfiguration ayar) =>
+        k.MapGet("/ortam", async (VeriKaynagiBilgisi vk, CancellationToken c) =>
         {
-            var kaynak = ayar["Veri:Kaynak"] ?? "yapay";
-            return new OrtamYaniti(kaynak, kaynak == "yapay");
+            var kaynak = await vk.KaynakAsync(c);
+            return new OrtamYaniti(kaynak, VeriKaynagiBilgisi.YapayMi(kaynak));
         });
     }
 
@@ -217,14 +217,14 @@ public static class Uclar
         return Results.Ok(kayitlar.Select(Donusum.Formasyon));
     }
 
-    private static async Task<IResult> OzetAsync(string sembol, string? dilim, IMumDeposu d, ISaat saat, IConfiguration ayar, CancellationToken c)
+    private static async Task<IResult> OzetAsync(string sembol, string? dilim, IMumDeposu d, ISaat saat, VeriKaynagiBilgisi vk, CancellationToken c)
     {
         if (!SembolMu(sembol, out var s) || Donusum.Dilim(dilim ?? "1g") is not { } z) return Results.BadRequest(new HataYaniti("Geçersiz pay ya da dilim."));
         var mumlar = await d.SonMumlarAsync(s, z, AnalizDongusu.GecmisMumSayisi, saat.SimdiUtc, c);
         if (mumlar.Count == 0) return Results.NotFound();
         var o = GenelDurumOzeti.Hesapla(new AnalizSerisi(mumlar), FormasyonTarayici.Tumu());
         return Results.Ok(new GenelDurumYaniti(s.Kod, Donusum.Dilim(z), o.Trend.ToString(), o.Fiyat, o.Ema50, o.Ema100, o.Ema200,
-            o.Rsi, o.RsiBolgesi, o.MacdSinyalUstunde, o.HacimKati, (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
+            o.Rsi, o.RsiBolgesi, o.MacdSinyalUstunde, o.HacimKati, await vk.YapayMiAsync(c)));
     }
 
     /// <summary>Grafikteki göstergeler: mumlarla aynı zamanlarda EMA 50/100/200, RSI 14, MACD 12-26-9 (ısınmamış değer null).</summary>
@@ -274,7 +274,7 @@ public static class Uclar
     }
 
     /// <summary>G-19: kullanıcının izlediği paylarda son <paramref name="gun"/> günün uyarı başarısı.</summary>
-    private static async Task<IResult> UyariBasarisiAsync(int? gun, ClaimsPrincipal p, HesapDeposu h, UyariSonucDeposu d, ISaat saat, IConfiguration ayar, CancellationToken c)
+    private static async Task<IResult> UyariBasarisiAsync(int? gun, ClaimsPrincipal p, HesapDeposu h, UyariSonucDeposu d, ISaat saat, VeriKaynagiBilgisi vk, CancellationToken c)
     {
         var semboller = new HashSet<string>();
         foreach (var hesap in await h.KullanicininHesaplariAsync(p.KullaniciId(), c))
@@ -284,12 +284,12 @@ public static class Uclar
         var satirlar = UyariBasariRaporu.Hesapla(sonuclanan).Select(x =>
             new UyariBasariSatiriYaniti(x.Grup, x.Grup == "dilim" ? Donusum.Dilim(Enum.Parse<ZamanDilimi>(x.Deger)) : x.Deger, x.Adet, x.Hedef, x.Stop,
                 x.SureDoldu, x.Isabet, x.OrtalamaGetiri, x.BeklenenDegerR)).ToList();
-        return Results.Ok(new UyariBasariRaporuYaniti(bas, sonuclanan.Count, acik, satirlar, (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
+        return Results.Ok(new UyariBasariRaporuYaniti(bas, sonuclanan.Count, acik, satirlar, await vk.YapayMiAsync(c)));
     }
 
     /// <summary>K-031: uyarılar izlenen paylardan (son <paramref name="gun"/> gün), düşüş ve ihlal verilen Demo hesabın son denemesinden.</summary>
     private static async Task<IResult> BasariKapisiAsync(Guid? hesap, int? gun, ClaimsPrincipal p, HesapDeposu h, UyariSonucDeposu d, IslemDeposu islem,
-        Domain.Islem.RiskAyarlari risk, ISaat saat, IConfiguration ayar, CancellationToken c)
+        Domain.Islem.RiskAyarlari risk, ISaat saat, VeriKaynagiBilgisi vk, CancellationToken c)
     {
         var hesaplar = await h.KullanicininHesaplariAsync(p.KullaniciId(), c);
         if (hesap is { } hid && hesaplar.All(x => x.Id != hid)) return Results.NotFound();
@@ -308,7 +308,7 @@ public static class Uclar
             _ => "veri-yetersiz",
         };
         return Results.Ok(new BasariKapisiYaniti(Durum(s.Genel), [.. s.Kriterler.Select(x => new KapiKriteriYaniti(x.Kod, x.Ad, x.Deger, x.Esik, Durum(x.Durum)))],
-            gunler.Count, (ayar["Veri:Kaynak"] ?? "yapay") == "yapay"));
+            gunler.Count, await vk.YapayMiAsync(c)));
     }
 
     private static async Task<IResult> ServisAsync(IServisDurumuDeposu d, SeansTakvimi takvim, ISaat saat, CancellationToken c)

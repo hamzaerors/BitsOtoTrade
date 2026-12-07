@@ -56,7 +56,7 @@ public sealed class GeriTestMotoruTestleri
         var c = await GeriTestMotoru.CalistirAsync(new ListePiyasaVerisi(okunan.Mumlar), Takvim, Ayar(kaynak: "CSV"));
         var a = await GeriTestMotoru.CalistirAsync(Yapay(), Takvim, Ayar());
         Assert.Equal(Izi(a), Izi(c));
-        Assert.Contains("CSV verisinde pazar, tedbir ve sıra durumu yoktur", GeriTestMotoru.RaporMarkdown(c));
+        Assert.Contains("pazar, tedbir ve sıra durumu yoktur", GeriTestMotoru.RaporMarkdown(c));
     }
 
     [Fact]

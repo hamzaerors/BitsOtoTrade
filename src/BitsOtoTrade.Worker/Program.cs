@@ -2,6 +2,8 @@ using BitsOtoTrade.Adapters.Notifications.EPosta;
 using BitsOtoTrade.Adapters.Notifications.Tarayici;
 using BitsOtoTrade.Adapters.Simulation.Islem;
 using BitsOtoTrade.Adapters.Simulation.Veri;
+using BitsOtoTrade.Adapters.Yahoo;
+using BitsOtoTrade.Domain.Piyasa;
 using BitsOtoTrade.Application.Bildirim;
 using BitsOtoTrade.Application.Analiz;
 using BitsOtoTrade.Application.Bakim;
@@ -37,6 +39,14 @@ if (args.Contains("geri-test"))
     Environment.ExitCode = await GeriTestKomutu.CalistirAsync(args, takvimAyari);
     return;
 }
+// Yahoo'dan gecikmeli geçmiş veriyi CSV'ye indirme (PRJ-0004 T25): veritabanı gerekmez.
+if (args.Contains("veri-indir"))
+{
+    var takvimAyari = new SeansTakvimi(builder.Configuration.GetSection("Seans:Tatiller").Get<DateOnly[]>() ?? [],
+        builder.Configuration.GetSection("Seans:YarimGunler").Get<DateOnly[]>() ?? []);
+    Environment.ExitCode = await VeriIndirKomutu.CalistirAsync(args, takvimAyari);
+    return;
+}
 
 // Hatalı ayarla açılmaz (PRJ-0004 T12). Bağlantı dizesi user-secrets (geliştirme) ya da ortam değişkeni
 // ConnectionStrings__BitsOto ile verilir; repoda yok.
@@ -60,8 +70,10 @@ builder.Services.AddSingleton<IServisDurumuDeposu, ServisDurumuDeposu>();
 builder.Services.AddSingleton<IIzlenenSemboller, IzlenenSemboller>();
 builder.Services.AddSingleton<IPiyasaVerisi>(sp => veriKaynagi switch
 {
-    // Aracı kurum seçilene kadar (Q-001) yalnız yapay veri; gerçek veri adaptörü T19'da.
+    // Aracı kurum seçilene kadar (Q-001): yapay veri ya da Yahoo'dan ücretsiz gecikmeli veri (yalnız test ve Demo; T25).
     "yapay" => new YapayPiyasaVerisi(sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<ISaat>()),
+    "yahoo" => new YahooPiyasaVerisi(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, sp.GetRequiredService<SeansTakvimi>(),
+        sp.GetRequiredService<ISaat>(), YahooAyarlariOku(builder.Configuration), sp.GetRequiredService<ILogger<YahooPiyasaVerisi>>()),
     _ => throw new InvalidOperationException($"Bilinmeyen veri kaynağı: {veriKaynagi}"),
 });
 builder.Services.AddSingleton<GecmisYukleyici>();
@@ -120,4 +132,13 @@ foreach (var k in await host.Services.GetRequiredService<HazirlikDenetimi>().Cal
     if (k.Ad is "veritabani" or "migration") throw new InvalidOperationException($"Worker başlatılmadı: {k.Ad}: {k.Aciklama}.");
     baslangicLog.Log(k.Durum == KontrolDurumu.Hata ? LogLevel.Error : LogLevel.Warning, "Denetim {Ad}: {Aciklama}", k.Ad, k.Aciklama);
 }
+// Yapay ve gerçek (gecikmeli) mumlar aynı veritabanında karışmaz (kırmızı çizgi 7, T25).
+await VeriKaynagiBilgisi.DogrulaVeKaydetAsync(host.Services.GetRequiredService<VeriTabaniFabrikasi>(), veriKaynagi, DateTimeOffset.UtcNow, CancellationToken.None);
 host.Run();
+
+static YahooAyarlari YahooAyarlariOku(IConfiguration ayar) => new()
+{
+    YoklamaAraligi = TimeSpan.FromSeconds(ayar.GetValue("Veri:Yahoo:YoklamaSaniye", 60)),
+    Pazarlar = ayar.GetSection("Veri:Yahoo:Pazarlar").GetChildren()
+        .ToDictionary(c => c.Key.ToUpperInvariant(), c => Enum.Parse<Pazar>(c.Value!, ignoreCase: true)),
+};

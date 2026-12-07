@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="..\BitsOtoTrade.Application\BitsOtoTrade.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="BitsOtoTrade.UnitTests" />
+  </ItemGroup>
+</Project>

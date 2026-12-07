@@ -2,9 +2,11 @@ using System.Globalization;
 using BitsOtoTrade.Adapters.Simulation.GeriTest;
 using BitsOtoTrade.Adapters.Simulation.Veri;
 using BitsOtoTrade.Adapters.Simulation.Zaman;
+using BitsOtoTrade.Adapters.Yahoo;
 using BitsOtoTrade.Application.Veri;
 using BitsOtoTrade.Domain.Piyasa;
 using BitsOtoTrade.Domain.Seans;
+using BitsOtoTrade.Infrastructure.Zaman;
 
 namespace BitsOtoTrade.Worker;
 
@@ -12,10 +14,12 @@ namespace BitsOtoTrade.Worker;
 /// Geriye dönük test komutu (G-18). Veritabanı kullanmaz; sonuç klasöre yazılır.
 /// <code>
 /// dotnet run --project src/BitsOtoTrade.Worker -- geri-test --paylar THYAO,GARAN --baslangic 2026-09-01 --bitis 2026-11-27
-///     [--ayrim 2026-11-01] [--tutar 100000] [--oran 0,2] [--csv mumlar.csv] [--cikti klasör]
+///     [--ayrim 2026-11-01] [--tutar 100000] [--oran 0,2] [--csv mumlar.csv | --yahoo] [--cikti klasör]
 /// </code>
 /// CSV verilmezse yapay veri kullanılır (yalnız yazılım denemesi). CSV, göstergelerin ısınması için başlangıçtan önceki geçmişi de
 /// içermelidir: en az 250 işlem günü günlük ve ~33 işlem günü 5 dakikalık mum.
+/// <c>--yahoo</c>: veri Yahoo Finance'tan indirilir (gecikmeli, ücretsiz; 5 dakikalık yalnız son 59 gün). Bu durumda
+/// <c>--baslangic</c>/<c>--bitis</c> verilmezse ısınmadan sonraki ilk işlem gününden son kapanmış güne kadar test edilir.
 /// </summary>
 public static class GeriTestKomutu
 {
@@ -26,8 +30,13 @@ public static class GeriTestKomutu
         {
             var paylar = (Al("--paylar") ?? throw new ArgumentException("--paylar gerekli (ör. THYAO,GARAN)."))
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(p => new Sembol(p.ToUpperInvariant())).ToList();
-            var bas = DateOnly.ParseExact(Al("--baslangic") ?? throw new ArgumentException("--baslangic gerekli (yyyy-MM-dd)."), "yyyy-MM-dd", CultureInfo.InvariantCulture);
-            var bit = DateOnly.ParseExact(Al("--bitis") ?? throw new ArgumentException("--bitis gerekli (yyyy-MM-dd)."), "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var yahoo = args.Contains("--yahoo");
+            if (yahoo && Al("--csv") is not null) throw new ArgumentException("--csv ve --yahoo birlikte verilemez.");
+            DateOnly? Tarih(string ad) => Al(ad) is { } t ? DateOnly.ParseExact(t, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+            var istenenBas = Tarih("--baslangic");
+            var istenenBit = Tarih("--bitis");
+            if (!yahoo && istenenBas is null) throw new ArgumentException("--baslangic gerekli (yyyy-MM-dd).");
+            if (!yahoo && istenenBit is null) throw new ArgumentException("--bitis gerekli (yyyy-MM-dd).");
             DateOnly? ayrim = Al("--ayrim") is { } ay ? DateOnly.ParseExact(ay, "yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
             var tutar = decimal.Parse(Al("--tutar") ?? "100000", CultureInfo.GetCultureInfo("tr-TR"));
             var oran = decimal.Parse(Al("--oran") ?? (1m / Math.Max(1, paylar.Count)).ToString("0.####", CultureInfo.GetCultureInfo("tr-TR")), CultureInfo.GetCultureInfo("tr-TR"));
@@ -35,7 +44,28 @@ public static class GeriTestKomutu
 
             IPiyasaVerisi kaynak;
             string kaynakAdi;
-            if (Al("--csv") is { } csv)
+            DateOnly bas, bit;
+            if (yahoo)
+            {
+                Console.WriteLine($"Yahoo Finance'tan indiriliyor (gecikmeli veri): {string.Join(",", paylar.Select(p => p.Kod))} …");
+                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+                var sistem = new SistemSaati();
+                var y = await YahooIndirici.IndirAsync(new YahooPiyasaVerisi(http, takvim, sistem), sistem, paylar);
+                foreach (var h in y.Hatalar) Console.Error.WriteLine($"Yahoo: {h}");
+                if (YahooIndirici.BesDakikaKapsami(y.Mumlar) is not { } kapsam) { Console.Error.WriteLine("Hata: 5 dakikalık veri indirilemedi."); return 3; }
+                if (Al("--csv-kaydet") is { } kayit)
+                {
+                    await using var w = new StreamWriter(kayit);
+                    CsvDisaAktarici.Yaz(w, y.Mumlar);
+                }
+                // Isınma: saatlik göstergeler için ~33 işlem günü 5 dakikalık geçmiş (GecmisYukleyici).
+                bas = istenenBas ?? IslemGunuSonra(takvim, kapsam.Ilk, GecmisYukleyici.GerekenSaatlik / 8 + 2);
+                bit = istenenBit ?? kapsam.Son;
+                kaynak = new ListePiyasaVerisi(y.Mumlar);
+                kaynakAdi = $"Yahoo Finance, gecikmeli ({y.Mumlar.Count:N0} mum; 5 dk {kapsam.Ilk:yyyy-MM-dd}…{kapsam.Son:yyyy-MM-dd})";
+                if (bas > bit) { Console.Error.WriteLine($"Hata: ısınma için yeterli 5 dakikalık veri yok (ilk gün {kapsam.Ilk:yyyy-MM-dd}, test başlangıcı {bas:yyyy-MM-dd})."); return 3; }
+            }
+            else if (Al("--csv") is { } csv)
             {
                 using var okuyucu = new StreamReader(csv);
                 var sonuc = CsvIceAktarici.Oku(okuyucu);
@@ -46,9 +76,11 @@ public static class GeriTestKomutu
                 }
                 kaynak = new ListePiyasaVerisi(sonuc.Mumlar);
                 kaynakAdi = $"CSV ({Path.GetFileName(csv)}, {sonuc.Mumlar.Count:N0} mum)";
+                (bas, bit) = (istenenBas!.Value, istenenBit!.Value);
             }
             else
             {
+                (bas, bit) = (istenenBas!.Value, istenenBit!.Value);
                 kaynak = new YapayPiyasaVerisi(takvim, new SanalSaat(IstanbulSaati.Utc(bit.AddDays(1), new TimeOnly(19, 0))));
                 kaynakAdi = "yapay";
             }
@@ -63,10 +95,20 @@ public static class GeriTestKomutu
             Console.WriteLine($"Rapor: {Path.Combine(cikti, "rapor.md")}");
             return 0;
         }
-        catch (Exception e) when (e is ArgumentException or FormatException or IOException)
+        catch (Exception e) when (e is ArgumentException or FormatException or IOException or HttpRequestException)
         {
             Console.Error.WriteLine($"Hata: {e.Message}");
             return 1;
         }
+    }
+
+    private static DateOnly IslemGunuSonra(SeansTakvimi takvim, DateOnly gun, int islemGunu)
+    {
+        for (var n = 0; n < islemGunu; )
+        {
+            gun = gun.AddDays(1);
+            if (takvim.GunTuru(gun) != SeansGunuTuru.Tatil) n++;
+        }
+        return gun;
     }
 }

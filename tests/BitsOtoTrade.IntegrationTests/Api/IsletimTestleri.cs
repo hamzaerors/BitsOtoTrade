@@ -53,6 +53,19 @@ public sealed class BaslangicDenetimiTestleri
     }
 
     [Fact]
+    public void Yahoo_kaynagi_ve_ayarlari_denetlenir()
+    {
+        // T25: "yahoo" bilinen kaynak; yoklama aralığı ve pazar adları denetlenir.
+        Assert.Empty(BaslangicDenetimi.Hatalar(Ayar(("ConnectionStrings:BitsOto", Uygulama), ("Veri:Kaynak", "yahoo"), ("Veri:Yahoo:YoklamaSaniye", "60"),
+            ("Veri:Yahoo:Pazarlar:THYAO", "YildizPazar")), BaslangicDenetimi.Bilesen.Worker, gelistirme: false));
+        var h = BaslangicDenetimi.Hatalar(Ayar(("ConnectionStrings:BitsOto", Uygulama), ("Veri:Kaynak", "yahoo"), ("Veri:Yahoo:YoklamaSaniye", "5"),
+            ("Veri:Yahoo:Pazarlar:THYAO", "Yildiz")), BaslangicDenetimi.Bilesen.Worker, gelistirme: false);
+        Assert.Equal(2, h.Count);
+        Assert.Contains(h, x => x.Contains("Veri:Yahoo:YoklamaSaniye 15–600", StringComparison.Ordinal));
+        Assert.Contains(h, x => x.Contains("Veri:Yahoo:Pazarlar:THYAO 'Yildiz'", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Worker_baglantisiz_ve_hatali_bildirim_ayariyla_acilmaz()
     {
         var h = BaslangicDenetimi.Hatalar(Ayar(("Smtp:Sunucu", "smtp"), ("Smtp:Port", "70000"), ("Smtp:Gonderen", "adres-degil"),

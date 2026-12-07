@@ -50,7 +50,7 @@ $env:BITSOTO_TEST_DB_SAHIP = "Host=localhost;Database=bitsoto_test;Username=bits
 dotnet test BitsOtoTrade.slnx
 ```
 
-Beklenen (`main` `ea3ea93`): **birim 365, entegrasyon 106 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
+Beklenen (T25 sonrası, `gelistirme`): **birim 378, entegrasyon 109 geçti, 0 atlandı**. Ortam değişkenleri yoksa veritabanı
 testleri "Skipped" görünür; atlanan test geçmiş sayılmaz. Daha önce testleri canlı `bitsoto` veritabanında çalıştırdıysanız
 oradaki test kullanıcılarını temizlemek için veritabanını silip 3. adımı yeniden yapabilirsiniz.
 
@@ -86,6 +86,49 @@ kullanıcıdan girişte kod istenir. Üretimde (Development dışı) 2FA zorunlu
 adresini doğrulayıcı uygulamasına ekleyin ve ilk kodla `POST /api/v1/kurulum/totp-onay` yapın (README, "Servisleri çalıştırma").
 Aynı 2FA kodu iki kez kabul edilmez: onaydan sonra giriş için doğrulayıcının bir sonraki kodunu bekleyin.
 Sonra `Kurulum:Anahtar`ı user-secrets'tan silin: `dotnet user-secrets --project src\BitsOtoTrade.Api remove "Kurulum:Anahtar"`.
+
+## 6a. Yahoo verisiyle çalıştırma (ücretsiz, ~15 dk gecikmeli; PRJ-0004 T25)
+
+Aracı kurum verisi gelene kadar gerçek fiyatlarla test için Yahoo Finance kullanılabilir. Veri **gecikmelidir** (BIST için ~15 dk),
+resmi bir API değildir ve yalnız test, geriye dönük test ve Demo içindir. Panoda "Gecikmeli veri" bandı görünür.
+
+**Geriye dönük test (veritabanı gerekmez):**
+
+```powershell
+# Gerçek veriyle doğrudan test: indirir, ısınmadan sonraki ilk günden son kapanmış güne kadar test eder.
+dotnet run --project src\BitsOtoTrade.Worker -- geri-test --yahoo --paylar THYAO,GARAN,ASELS,BIMAS,KCHOL --cikti "$PWD\geri-test-yahoo"
+# Veriyi dosyaya indirip aynı dosyayla tekrar tekrar test etmek için:
+dotnet run --project src\BitsOtoTrade.Worker -- veri-indir --paylar THYAO,GARAN,ASELS,BIMAS,KCHOL --cikti "$PWD\yahoo.csv"
+dotnet run --project src\BitsOtoTrade.Worker -- geri-test --csv "$PWD\yahoo.csv" --baslangic 2026-11-26 --bitis 2026-12-07 --paylar THYAO,GARAN
+```
+
+Yollar tam verilmeli (`$PWD\...`): `dotnet run` programı proje klasöründe çalıştırır. Yahoo 5 dakikalık veriyi yalnız **son 60 gün**
+için verir; göstergelerin ısınması ~33 işlem günü yediği için Yahoo ile test dönemi şimdilik son ~8 işlem günüdür. Worker Yahoo ile
+çalıştıkça 5 dakikalık mumlar veritabanında birikir.
+
+**Canlı (gecikmeli) çalıştırma: ayrı veritabanı gerekir.** Yapay ve gerçek mumlar karışmasın diye Worker, yapay veri bulunan
+veritabanında Yahoo ile **başlamaz** (kırmızı çizgi 7). Mevcut `bitsoto` veritabanınız yapay veri içerir; Yahoo için ikinci bir
+veritabanı açın (bir kez):
+
+```powershell
+psql -U postgres -c "CREATE DATABASE bitsoto_yahoo OWNER bitsoto_sahip ENCODING 'UTF8'"
+psql -U postgres -c "GRANT CONNECT ON DATABASE bitsoto_yahoo TO bitsoto_uygulama"
+psql -U postgres -d bitsoto_yahoo -c "ALTER SCHEMA public OWNER TO bitsoto_sahip; REVOKE CREATE ON SCHEMA public FROM PUBLIC; ALTER DEFAULT PRIVILEGES FOR ROLE bitsoto_sahip IN SCHEMA public GRANT USAGE, SELECT ON SEQUENCES TO bitsoto_uygulama;"
+$env:BITSOTO_DB = "Host=localhost;Database=bitsoto_yahoo;Username=bitsoto_sahip;Password=<sahip parolası>"
+dotnet ef database update -p src\BitsOtoTrade.Infrastructure
+```
+
+Sonra API ve Worker'ın bağlantı dizesinde (user-secrets, 5. bölüm) `Database=bitsoto` yerine `Database=bitsoto_yahoo` yazın ve
+Worker'ın kaynağını değiştirin:
+
+```powershell
+dotnet user-secrets --project src\BitsOtoTrade.Worker set "Veri:Kaynak" "yahoo"
+```
+
+Geri dönmek için `Veri:Kaynak`ı silin (`remove "Veri:Kaynak"`) ve bağlantı dizesini `bitsoto`ya çevirin. API etiketi kendi ayarından
+değil Worker'ın veritabanına yazdığı kaynaktan okur. Otomatik alım yalnız `Veri:Yahoo:Pazarlar` listesindeki paylarda yapılır
+(Worker `appsettings.json`: BIST 30'dan 16 pay, Yıldız Pazar). Yahoo pazar ve tedbir bilgisi vermez; listede olmayan payda uyarı
+üretilir ama Demo alım yapmaz. Tedbirli payı listeye eklemeyin.
 
 ## 7. Kabul kontrolü (sizin yapacaklarınız)
 

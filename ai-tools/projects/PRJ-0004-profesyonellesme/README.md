@@ -2,8 +2,8 @@
 
 ## Proje Hafızası
 - ID: `PRJ-0004` | Ana Task: `DEV-0002` | Durum: `in-progress` | Öncelik: `P1` | Workstream: `development`
-- Created / Updated: `2026-12-01` / `2026-12-01`. Owner: `project-planner`
-- İlerleme: `Tasks: 23/24` (T24 ertelendi)
+- Created / Updated: `2026-12-01` / `2026-12-07`. Owner: `project-planner`
+- İlerleme: `Tasks: 24/25` (T24 ertelendi)
 - 2026-12-01: Plan yazıldı. Kaynak: ikinci kod incelemesi ve `ai-tools/.temp/analysis/profesyonellik-onerileri.md` (analiz dokümanı incelemesi).
 - 2026-12-01 (kullanıcı): "Önerileri uygula." Kararlar K-031–K-034 (aşağıda). Sektör sınırı ve BIST 100 rejim filtresi seçilmedi.
 - 2026-12-01 (kullanıcı, PRJ-0004 sürerken): Bu iş bitince (1) mobil ve web tarafının paralel ilerleyip ilerlemediği gösterilecek; (2) veri sağlayıcı olarak aracı kurum Matriks MQTT market dokümanına (analistdocs.matriksdata.com/mqtt/market) göre ayarlanacak, ileride farklı aracı kurumlar eklenebilecek, mobil ve web altyapısı buna göre kurulacak; API anahtarları sonra verilecek. Ayrı proje (PRJ-0005) olarak planlanacak.
@@ -68,6 +68,7 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 | T22 | Kullanıcı isteği: 2FA geliştirmede herkes için zorunlu değil (K-035; üretimde kapatılamaz) ve geliştirme test kullanıcısı (parolayla giriş) | - | Kodsuz parola girişi; üretimde ayar reddi; test kullanıcısı açılışta oluşur | Orta | [x] | [ ] | [x] | [x] |
 | T23 | Kullanıcı isteği: kullanıcı Profil'den 2FA'yı açar/kapatır (parola + kod; zorunluyken kapatma yok) | T22 | Aç/kapa akışı testleri; açan kullanıcıdan kod istenir (mutasyonla doğrulandı) | Orta | [x] | [ ] | [x] | [x] |
 | T24 | (ertelendi) 2FA'yı herkes için yeniden zorunlu yap: geliştirme tamamlanınca `Guvenlik:IkiAdimZorunlu` true, geliştirme test kullanıcısı kaldırılır | Geliştirme tamamlanır | Giriş kodsuz reddedilir; test kullanıcısı ayarı yok | Orta | [ ] | [ ] | [ ] | [ ] |
+| T25 | Kullanıcı isteği: Yahoo Finance'tan ücretsiz gecikmeli veri (geçmiş + yoklamalı canlı 5 dk), `veri-indir` ve `geri-test --yahoo`, ekranda gecikmeli veri bandı, yapay/gerçek veri karışmasın diye veri kaynağı koruması (K-036) | - | Çözümleme, HTTP, CSV, koruma ve bant testleri; gerçek veriyle geri test ve Worker uçtan uca çalıştı | Orta | [x] | [ ] | [x] | [x] |
 
 ## Doğrulama Kapısı
 - Her task: `dotnet build` uyarısız, `dotnet test` geçer, validator ve kb-audit temiz, pre-commit geçer.
@@ -99,3 +100,4 @@ T06 → T09 (performans) ; T10, T11 bağımsız ; T12 → T13 ; T15 → T16, T17
 - 2026-12-01: T19 tamam: Analiz dokümanı (Claude Docs, rev 173) güncellendi: D1 atıfları zaten düzeltilmişti (G-14, G-15, R-08); D2 mimari ve kütüphane satırları Blazor WebAssembly PWA + MAUI Blazor Hybrid (K-025/K-026), kapsam dışı satırı zaten günceldi; D3 R-05 gün içi kâr zirvesinin 1 puan altı (örnekli); D4 R-06 günde bir kez; D5 acil durdurma kullanıcı seçimi (K-033); D6 R-04 alım ertesi işlem günü (K-034); D7 N-03 kesintide kaçan mum analiz edilir, işlem yapılmaz. R-12'ye açık risk tavanı (K-032); kararlar tablosuna K-030–K-034 satırları. Kararlar strateji dosyasında (07-open-questions.md) zaten kayıtlı. Kullanıcıda doğrulama bekliyor.
 - 2026-12-01: T21 tamam: Kapanış: Release 0 uyarı, birim 363 + entegrasyon 101 geçti, CI yeşil, denetimler temiz; makbuz-T21.md. main'e birleştirme yapılmadı (onay bekler). Kullanıcıda doğrulama bekliyor.
 - 2026-12-01 (kullanıcı): 2FA geliştirme tamamlanana kadar devre dışı, basit test kullanıcısıyla giriş; yeni kullanıcılar Profil'den 2FA'yı açıp kapatabilsin; işler bitince main'e birleştir. T22–T23 yapıldı, T24 (yeniden zorunlu yapma) ertelendi (K-035).
+- 2026-12-07 (kullanıcı): "Yahoo üzerinden ücretsiz gecikmeli veri alınabilecek şekilde revize et; testleri Yahoo verisiyle yapacağız, gerekli bağlantıları ekle." T25 yapıldı: ortam ağına query1/query2.finance.yahoo.com eklendi (kullanıcı onayı). Yeni proje Adapters.Yahoo (YahooCozumleyici, YahooPiyasaVerisi, YahooIndirici); Worker `Veri:Kaynak=yahoo`, `veri-indir`, `geri-test --yahoo`; Worker kaynağı servis_durumu'na yazar ve farklı kaynaktan mum içeren veritabanında başlamaz; API "yapay" etiketini bu kayıttan okur. Gerçek veri analizde bir sıfıra bölme hatası ortaya çıkardı (ters OBO, boyun tepeleri aynı mum): regresyon testiyle düzeltildi. Gerçek veriyle geri test (5 pay, 26.11–07.12): getiri %-2,4, 29 işlem, kapı Kaldı. Birim 378, entegrasyon 109 geçti. Kullanıcıda doğrulama bekliyor.

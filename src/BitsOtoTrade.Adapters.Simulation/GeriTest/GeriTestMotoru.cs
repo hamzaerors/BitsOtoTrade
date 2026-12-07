@@ -154,7 +154,7 @@ public static class GeriTestMotoru
         if (a.VeriKaynagi == "yapay")
             r.AppendLine("> **Yapay veri:** fiyatlar yazılım testi için üretilmiştir; bu sonuçlar strateji başarısını göstermez.").AppendLine();
         else
-            r.AppendLine("> CSV verisinde pazar, tedbir ve sıra durumu yoktur: Yıldız Pazar, tedbirsiz ve sürekli işlemde varsayıldı.").AppendLine();
+            r.AppendLine("> Bu veride (CSV ya da Yahoo) pazar, tedbir ve sıra durumu yoktur: Yıldız Pazar, tedbirsiz ve sürekli işlemde varsayıldı.").AppendLine();
 
         foreach (var d in s.Donemler)
         {

@@ -12,6 +12,7 @@
     <ProjectReference Include="..\BitsOtoTrade.Application\BitsOtoTrade.Application.csproj" />
     <ProjectReference Include="..\BitsOtoTrade.Infrastructure\BitsOtoTrade.Infrastructure.csproj" />
     <ProjectReference Include="..\BitsOtoTrade.Adapters.Simulation\BitsOtoTrade.Adapters.Simulation.csproj" />
+    <ProjectReference Include="..\BitsOtoTrade.Adapters.Yahoo\BitsOtoTrade.Adapters.Yahoo.csproj" />
     <ProjectReference Include="..\BitsOtoTrade.Adapters.Notifications\BitsOtoTrade.Adapters.Notifications.csproj" />
   </ItemGroup>
 </Project>

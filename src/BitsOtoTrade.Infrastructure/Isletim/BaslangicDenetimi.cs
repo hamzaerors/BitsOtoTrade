@@ -11,8 +11,13 @@ public static class BaslangicDenetimi
 {
     public enum Bilesen { Api, Worker }
 
-    /// <summary>Bilinen veri kaynakları. Gerçek veri adaptörü eklendiğinde buraya eklenir (Q-001, PRJ-0005).</summary>
-    public static readonly IReadOnlyList<string> VeriKaynaklari = ["yapay"];
+    /// <summary>
+    /// Bilinen veri kaynakları: "yapay" (yazılım testi) ve "yahoo" (ücretsiz, ~15 dk gecikmeli; yalnız test ve Demo, T25).
+    /// Aracı kurum verisi eklendiğinde buraya eklenir (Q-001, PRJ-0005).
+    /// </summary>
+    public static readonly IReadOnlyList<string> VeriKaynaklari = ["yapay", "yahoo"];
+
+    private static readonly string[] Pazarlar = ["YildizPazar", "AnaPazar", "AltPazar", "YakinIzlemePazari", "PiyasaOncesiIslemPlatformu"];
 
     public static IReadOnlyList<string> Hatalar(IConfiguration ayar, Bilesen bilesen, bool gelistirme)
     {
@@ -38,6 +43,13 @@ public static class BaslangicDenetimi
 
         var kaynak = ayar["Veri:Kaynak"] ?? "yapay";
         if (!VeriKaynaklari.Contains(kaynak)) h.Add($"Veri:Kaynak '{kaynak}' bilinmiyor (geçerli: {string.Join(", ", VeriKaynaklari)}).");
+        if (kaynak == "yahoo")
+        {
+            Aralik(ayar, "Veri:Yahoo:YoklamaSaniye", 15, 600, h);
+            foreach (var p in ayar.GetSection("Veri:Yahoo:Pazarlar").GetChildren())
+                if (!Pazarlar.Contains(p.Value, StringComparer.OrdinalIgnoreCase))
+                    h.Add($"Veri:Yahoo:Pazarlar:{p.Key} '{p.Value}' geçerli bir pazar değil ({string.Join(", ", Pazarlar)}).");
+        }
 
         // Bağlayıcı kültüre göre "29.10.2026"yı da kabul edebilir; gün/ay karışmasın diye biçim katı denetlenir.
         foreach (var bolum in new[] { "Seans:Tatiller", "Seans:YarimGunler" })

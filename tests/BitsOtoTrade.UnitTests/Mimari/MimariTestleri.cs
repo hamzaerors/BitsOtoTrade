@@ -17,12 +17,13 @@ public sealed class MimariTestleri
         ["BitsOtoTrade.Infrastructure"] = ["BitsOtoTrade.Application"],
         ["BitsOtoTrade.Adapters.Simulation"] = ["BitsOtoTrade.Application"],
         ["BitsOtoTrade.Adapters.Notifications"] = ["BitsOtoTrade.Application"],
+        ["BitsOtoTrade.Adapters.Yahoo"] = ["BitsOtoTrade.Application"],
         ["BitsOtoTrade.Contracts"] = [],
         ["BitsOtoTrade.Api"] = ["BitsOtoTrade.Application", "BitsOtoTrade.Infrastructure", "BitsOtoTrade.Contracts"],
         ["BitsOtoTrade.Worker"] =
         [
             "BitsOtoTrade.Application", "BitsOtoTrade.Infrastructure",
-            "BitsOtoTrade.Adapters.Simulation", "BitsOtoTrade.Adapters.Notifications",
+            "BitsOtoTrade.Adapters.Simulation", "BitsOtoTrade.Adapters.Notifications", "BitsOtoTrade.Adapters.Yahoo",
         ],
         ["BitsOtoTrade.Ui"] = ["BitsOtoTrade.Contracts"],
         ["BitsOtoTrade.Web"] = ["BitsOtoTrade.Ui", "BitsOtoTrade.Contracts"],

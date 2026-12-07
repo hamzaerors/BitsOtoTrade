@@ -15,6 +15,10 @@
     {
         <Etiket Tur="uyari">YAPAY VERİ</Etiket>
     }
+    else if (_ortam?.VeriKaynagi == "yahoo")
+    {
+        <Etiket Tur="notr" data-test="gecikmeli-etiketi">GECİKMELİ VERİ · ~15 DK</Etiket>
+    }
 </div>
 
 <ServisBandi Durum="_servis" />
@@ -22,6 +26,13 @@
 {
     <div class="bo-serit bilgi" data-test="yapay-bandi">
         Yapay veri: fiyatlar ve uyarılar yazılım testi için üretilmiştir; öngörü gücü yoktur. Gerçek veri aracı kurum seçilince bağlanacak.
+    </div>
+}
+else if (_ortam?.VeriKaynagi == "yahoo")
+{
+    <div class="bo-serit bilgi" data-test="gecikmeli-bandi">
+        Gecikmeli veri: fiyatlar Yahoo Finance'tan ücretsiz ve yaklaşık 15 dakika gecikmeli gelir. Yalnız test ve Demo içindir; uyarılar
+        piyasanın gerisinde kalır.
     </div>
 }
 

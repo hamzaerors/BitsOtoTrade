@@ -95,6 +95,29 @@ public sealed class BilesenTestleri
         Assert.Equal("demo", oturum.SeciliHesap?.Tur);
     }
 
+    [Theory]
+    [InlineData("yahoo", false, "gecikmeli-bandi", "yapay-bandi")]
+    [InlineData("yapay", true, "yapay-bandi", "gecikmeli-bandi")]
+    public async Task Pano_veri_kaynagina_gore_bant_gosterir(string kaynak, bool yapay, string gorunen, string gorunmeyen)
+    {
+        // T25: Yahoo verisi gerçek ama gecikmeli; "yapay" denmez, gecikmeli olduğu söylenir.
+        await using var b = Baglam();
+        var api = new SahteApi()
+            .Yanit("GET api/v1/kullanici/ben", HttpStatusCode.OK, new KullaniciYaniti(Guid.NewGuid(), "Hamza", "ben@ornek.invalid"))
+            .Yanit("GET api/v1/hesaplar", HttpStatusCode.OK, Array.Empty<HesapYaniti>())
+            .Yanit("GET api/v1/uyarilar", HttpStatusCode.OK, Array.Empty<UyariYaniti>())
+            .Yanit("GET api/v1/servis", HttpStatusCode.OK, new ServisDurumuYaniti("analiz", An, An, "çalışıyor", false))
+            .Yanit("GET api/v1/ortam", HttpStatusCode.OK, new OrtamYaniti(kaynak, yapay))
+            .Yanit("GET api/v1/profil/uyari-filtresi", HttpStatusCode.OK, new UyariFiltresiYaniti(70m, true, ["5dk", "1s"], 60m, 75m));
+        b.Services.AddSingleton(api.Istemci());
+        b.Services.AddSingleton<OturumDurumu>();
+        b.Services.AddSingleton(new CanliUyariServisi(new Uri("http://test/hub")));
+        await b.Services.GetRequiredService<OturumDurumu>().YukleAsync();
+        var k = b.Render<Pano>();
+        k.WaitForAssertion(() => Assert.NotNull(k.Find($"[data-test={gorunen}]")));
+        Assert.Empty(k.FindAll($"[data-test={gorunmeyen}]"));
+    }
+
     [Fact]
     public async Task Pano_yapay_veri_ve_demo_etiketini_gosterir()
     {

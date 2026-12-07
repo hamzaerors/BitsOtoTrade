@@ -189,6 +189,8 @@ public sealed class TersOboDedektoru : IFormasyonDedektoru
 
             var t1 = Grafik.EnYuksekIndeks(s, so.Indeks, bas.Indeks);
             var t2 = Grafik.EnYuksekIndeks(s, bas.Indeks, sa.Indeks);
+            // Baş mumunun fitili iki aralığın da en yükseğiyse iki boyun tepesi aynı mumdur: boyun çizgisi tanımsız (gerçek veride görüldü).
+            if (t2 <= t1) continue;
             var (y1, y2) = (s[t1].EnYuksek, s[t2].EnYuksek);
             var yukseklik = (y1 + y2) / 2 - bas.Fiyat;
             if (yukseklik <= 0 || Math.Abs(y2 - y1) >= 0.3m * yukseklik) continue;

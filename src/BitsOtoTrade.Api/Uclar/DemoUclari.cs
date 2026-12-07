@@ -1,3 +1,4 @@
+using BitsOtoTrade.Infrastructure.Isletim;
 using System.Security.Claims;
 using BitsOtoTrade.Api.Guvenlik;
 using BitsOtoTrade.Application.Zaman;
@@ -142,7 +143,7 @@ public static class DemoUclari
         catch (Microsoft.EntityFrameworkCore.DbUpdateException) { return Results.Conflict(new HataYaniti("Bu hesapta çalışan bir Demo oturumu var.")); }
     }
 
-    private static async Task<IResult> DurumAsync(Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, IConfiguration ayar, CancellationToken c)
+    private static async Task<IResult> DurumAsync(Guid hesapId, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, RiskAyarlari a, VeriKaynagiBilgisi vk, CancellationToken c)
     {
         if (await DemoHesabiAsync(p, hesapId, h, c) is null) return Results.NotFound();
         if (await d.SonDurumAsync(hesapId, c) is not { } son) return Results.NotFound();
@@ -157,7 +158,7 @@ public static class DemoUclari
             Math.Round(durum.Zirve, 2), Math.Round(gunBasi, 2), durum.Gun is null ? 0 : Math.Round(durum.GunKari(a), 6), durum.KorumaCizgisi,
             Math.Round(gunBasi * (1 - a.GunlukKayipSiniri), 2), Math.Round(durum.Zirve * (1 - a.ToplamKayipSiniri), 2),
             durum.GunKapandi, durum.GunKapanisNedeni, durum.Durduruldu, durum.BugunAlim, pozisyonlar, bekleyenler,
-            (ayar["Veri:Kaynak"] ?? "yapay") == "yapay", durum.AlimDurduruldu, durum.Kapatiliyor));
+            await vk.YapayMiAsync(c), durum.AlimDurduruldu, durum.Kapatiliyor));
     }
 
     /// <summary>Durumu kilitli okuyup motor işlemini uygular; çalışan oturum yoksa 409, işlem kuralı reddederse 400.</summary>

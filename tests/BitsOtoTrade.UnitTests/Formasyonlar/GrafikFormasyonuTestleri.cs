@@ -128,6 +128,17 @@ public sealed class GrafikFormasyonuTestleri
         Assert.Null(Ilk(new TersOboDedektoru(), TersObo(bas: 99.8m).Seri()));
 
     [Fact]
+    public void Ters_obo_bas_mumu_en_yuksek_oldugunda_hata_vermez()
+    {
+        // Gerçek veride (Yahoo, T25) görüldü: baş mumunun uzun üst fitili iki boyun aralığının da en yükseği olunca boyun tepeleri
+        // aynı mum çıkıyor ve eğim sıfıra bölünüyordu. Böyle bir "boyun" formasyon sayılmaz; tarama hatasız sürmeli.
+        var s = new SeriKurucu().Rota(1, 110m).Rota(30, 100m).Rota(8, 102.5m).Rota(9, 98m).Mum(98m, 107m, 97m, 98.1m)
+            .Rota(10, 102.5m).Rota(8, 100m).Rota(10, 104m).Seri();
+        var hata = Record.Exception(() => FormasyonTarayici.Tumu().TumSeri(s));
+        Assert.Null(hata);
+    }
+
+    [Fact]
     public void Ters_obo_omuzlar_esit_degilse_bulunmaz() =>
         Assert.Null(Ilk(new TersOboDedektoru(), TersObo(sagOmuz: 101.5m).Seri()));
 
