@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: 5da6962
+last_verified_commit: b3a7b8b
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -25,6 +25,7 @@ flowchart LR
     G[Giriş /giris] -->|e-posta + parola + 2FA| P[Pano /]
     P -->|pay adı| H[Hisse /hisse/SEMBOL]
     P -->|menü| D[Demo /demo]
+    P -->|menü| GT[Geriye dönük test /geri-test]
     P -->|menü| R[Uyarı başarısı /rapor]
     P -->|menü| B[Bildirim ayarları /profil]
     P -->|menü| A[Ayarlar /ayarlar]
@@ -43,7 +44,7 @@ flowchart LR
 
 ## Üst menü (her ekranda) · `AnaYerlesim.razor`
 
-- Üst çubukta marka, hesap seçimi, tema, kullanıcı adı ve çıkış; sol menü Piyasa (Pano, Uyarı başarısı), İşlem (Demo), Hesap (Ayarlar, Profil ve bildirimler) bölümlerinde; telefonda menü düğmesiyle açılır.
+- Üst çubukta marka, hesap seçimi, tema, kullanıcı adı ve çıkış; sol menü Piyasa (Pano, Uyarı başarısı), İşlem (Demo, Geriye dönük test), Hesap (Ayarlar, Profil ve bildirimler) bölümlerinde; telefonda menü düğmesiyle açılır.
 - Sol üstte BitsOtoTrade yazısı panoya döner. Çıkışta bu tarayıcının bildirim aboneliği sunucudan silinir (paylaşılan cihazda başkasının uyarısı gelmez).
 - Tema düğmesi (`Servisler/TemaDurumu.cs`): sistem → açık → koyu; seçim tarayıcıda saklanır (`bitsoto.tema`), sistem modunda
   cihazın ayarı canlı izlenir; depolama kapalıysa sistem varsayılır. Grafik de temaya uyar.
@@ -102,6 +103,21 @@ flowchart LR
   para hareketi, Demo başladı/bitti; renkle ayrılmış (kırmızı sınır/stop, turuncu ret/iptal, yeşil koruma/kâr). Retler anahtarla gizlenir.
 - **Önceki denemeler**: tarih aralığı, başlangıç → sonuç, getiri, bitiş nedeni.
 - Ekran 15 saniyede bir tazelenir.
+
+## 4a. Geriye dönük test · `Sayfalar/GeriTest.razor`, `Servisler/IslemIsaretleri.cs`, `wwwroot/islem-grafigi.js` (G-18, PRJ-0004 T26)
+
+- "Geriye dönük test · sanal para" ve "gecikmeli veri · Yahoo Finance" etiketleri (veri her zaman Yahoo'dan).
+- **Yeni test**: paylar (varsayılan seçili hesabın izleme listesi), başlangıç/bitiş (boşsa mümkün en uzun dönem), sanal tutar, alım oranı
+  (boşsa 1 ÷ pay). `POST /api/v1/geri-testler`; bekleyen test varken düğme kapalı (sunucu 409).
+- **Testler**: kullanıcının son 20 testi, durum (sırada, çalışıyor, tamamlandı, hata ve nedeni), silme. Bekleyen test varken liste 3 sn'de
+  bir tazelenir; başlatılan test bitince sonucu kendiliğinden açılır.
+- **Sonuç**: özet (net K/Z, getiri ve düşüş, işlem ve kazanan/kaybeden, kazanma oranı, kâr faktörü, komisyon); pay sekmeli 5 dakikalık
+  grafik (`GET .../{id}/mumlar/{sembol}`), alışlar yeşil ▲ `AL #n fiyat` mumun altında, satışlar kırmızı ▼ `SAT #n fiyat` üstünde; numara
+  tablo sırasıyla aynı, kısmi satış "(kısmi)", test sonunda açık kalan "(açık)". Zaman ekseni İstanbul saati (+3 sa kaydırma).
+- **İşlem hareketleri**: gidiş-dönüş (ilk alıştan pozisyon sıfırlanana kadar) satırları: pay, alış/satış zamanı ve ortalama fiyatı, adet,
+  süre, çıkış nedeni, brüt, komisyon, net; toplam satırı. Satıra tıklamak gerekirse sekmeyi değiştirir, grafiği o işleme yakınlaştırır
+  (alıştan 3 sa önce – satıştan 2 sa sonra) ve alış/satış fiyatını kesikli çizgiyle gösterir; "Tüm dönem" geri döner.
+- **Risk olayları ve alım retleri**: seçili payın olayları (neden işlem açılmadığı dahil).
 
 ## 5. Uyarı başarısı · `Sayfalar/Rapor.razor` (G-19, K-031)
 

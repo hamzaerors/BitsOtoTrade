@@ -8,8 +8,8 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: 0eef139
-last_verified_at: 2026-12-01
+last_verified_commit: b3a7b8b
+last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
 
@@ -94,6 +94,12 @@ hesaba ait her tabloda RLS vardır (`rules/database-rules.md`). Servis yeniden b
 testin saatine göre verilir. Sonuç dönem başına (ayrım tarihiyle örneklem içi/dışı) performans (`Application/Rapor/Performans`),
 başarı kapısı (`Application/Rapor/BasariKapisi`, K-031) ve uyarı başarısıdır. Komut: Worker `geri-test`. Aynı mumlar CSV'den okununca
 yapay veriyle birebir aynı işlemleri ürettiği testle doğrulandı.
+
+**Ekrandan geri test (PRJ-0004 T26).** API geri test motoruna ve dış veri kaynağına bağlanamaz (mimari tablo), bu yüzden iş kuyruğu
+deseni kullanılır: `POST /api/v1/geri-testler` isteği `geri_testler` tablosuna yazar (kullanıcı kapsamı, RLS); tetikleyici kimliği
+`bekleyen_geri_testler` keşif tablosuna koyar; Worker `GeriTestArkaPlanServisi` 5 sn'de bir okur, veriyi Yahoo'dan indirir (pay başına
+15 dk önbellek), `GeriTestRaporlayici` ile aynı motoru çalıştırır ve raporu (gidiş-dönüş işlemler, gerçekleşmeler, olaylar, test dönemi
+5 dk mumları) jsonb olarak yazar. Veri her zaman Yahoo'dandır; Worker'ın canlı kaynağından bağımsızdır. `GeriTest:Acik=false` kapatır.
 
 ## Uyarı başarısı (T17, G-19)
 

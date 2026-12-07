@@ -4,8 +4,8 @@ source_paths:
   - src/BitsOtoTrade.Infrastructure/Veri/**
   - src/BitsOtoTrade.Infrastructure/Depolar/**
 owner: architect
-last_verified_commit: 0eef139
-last_verified_at: 2026-12-01
+last_verified_commit: b3a7b8b
+last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
 

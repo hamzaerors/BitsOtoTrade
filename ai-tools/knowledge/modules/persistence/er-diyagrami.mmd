@@ -5,6 +5,7 @@ erDiagram
     kullanicilar ||--o{ bildirim_kuyrugu : "alıcı"
     kullanicilar ||--o{ oturumlar : "giriş"
     kullanicilar ||--o{ kullanici_ayarlari : "ayar"
+    kullanicilar ||--o{ geri_testler : "geri test"
     kullanicilar ||--o{ kullanici_ayar_gecmisi : "ayar değişikliği"
     uyarilar ||--o{ bildirim_kuyrugu : "gönderilen uyarı"
     hesaplar ||--o{ izleme_listesi : "izlenen paylar"
@@ -68,6 +69,15 @@ erDiagram
         timestamptz olusturma
         timestamptz son_yenileme
         timestamptz iptal
+    }
+    geri_testler {
+        bigint id PK
+        uuid kullanici_id FK
+        smallint durum
+        varchar paylar
+        date baslangic
+        date bitis
+        jsonb sonuc
     }
     kullanici_ayarlari {
         uuid kullanici_id PK,FK

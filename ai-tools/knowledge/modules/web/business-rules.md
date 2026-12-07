@@ -5,7 +5,7 @@ source_paths:
   - src/BitsOtoTrade.Web/**
   - src/BitsOtoTrade.Contracts/**
 owner: frontend-specialist
-last_verified_commit: 5da6962
+last_verified_commit: b3a7b8b
 last_verified_at: 2026-12-07
 staleness_policy: update-when-source-path-changes
 ---
@@ -15,6 +15,7 @@ staleness_policy: update-when-source-path-changes
 | Kural | Ekran | Kaynak |
 |---|---|---|
 | Yapay veri her ekranda açıkça etiketlenir; gerçek veri gibi sunulmaz | Pano, Hisse, Demo, Uyarı başarısı | Kırmızı çizgi 7 |
+| Geri test sonucu her zaman "geriye dönük test · sanal para" ve "gecikmeli veri" etiketiyle gösterilir; kurallar ekrandan değiştirilemez (motor canlıdakiyle aynı) | Geriye dönük test | G-18, T26 |
 | Yahoo verisi gerçek ama ~15 dk gecikmeli: Panoda "gecikmeli veri" bandı; "yapay" etiketi gösterilmez. Etiket, Worker'ın kaydettiği kaynağa göre (bilinmeyen kaynak yapay sayılır) | Pano | K-036, T25 |
 | Demo verisi "Demo · sanal para" etiketiyle gösterilir | Pano, Demo | G-11 |
 | Gerçek hesap ekrandan açılamaz; yalnız Demo hesabı açılır | Pano | Kırmızı çizgi 1 |
