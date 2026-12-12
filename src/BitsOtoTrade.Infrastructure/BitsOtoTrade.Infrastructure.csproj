@@ -7,6 +7,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <!-- Design paketi PrivateAssets=all olduğu için EF Core sürümü tüketicilere geçmez; Npgsql'in en düşük
+         bağımlılığı (10.0.15) kalırdı. EF Core açıkça sabitlenir ki tüm projeler güvenlik yamalı aynı sürümü kullansın. -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.16" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.4" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.16" />
   </ItemGroup>
