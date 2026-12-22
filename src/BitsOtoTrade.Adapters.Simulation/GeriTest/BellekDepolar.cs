@@ -138,8 +138,8 @@ public sealed class BellekIslemDeposu(HesapDurumu durum, IReadOnlyDictionary<Sem
 }
 
 /// <summary>
-/// Verilen mumlardan (CSV) piyasa verisi. CSV'de pazar, tedbir ve sıra durumu yoktur: Yıldız Pazar, tedbirsiz ve sürekli işlemde
-/// varsayılır (raporda yazılır). Canlı akış yoktur.
+/// Verilen mumlardan (CSV) piyasa verisi. CSV'de pazar, tedbir ve sıra durumu yoktur: Yıldız Pazar ve tedbirsiz
+/// varsayılır, devre kesici mumlardan tahmin edilir (raporda yazılır). Canlı akış yoktur.
 /// </summary>
 public sealed class ListePiyasaVerisi(IEnumerable<Mum> mumlar) : IPiyasaVerisi
 {
@@ -156,7 +156,7 @@ public sealed class ListePiyasaVerisi(IEnumerable<Mum> mumlar) : IPiyasaVerisi
         _depo.OkuAsync(sembol, dilim, baslangic, bitis, iptal);
 
     public Task<PayDurumu?> PayDurumuAsync(Sembol sembol, CancellationToken iptal) =>
-        Task.FromResult<PayDurumu?>(new PayDurumu(new Pay(sembol, Pazar.YildizPazar), SiraDurumu.SurekliIslem));
+        Task.FromResult<PayDurumu?>(new PayDurumu(new Pay(sembol, Pazar.YildizPazar), SiraDurumu.SurekliIslem, SiraTahmini: true));
 
     public IAsyncEnumerable<Mum> CanliMumlarAsync(IReadOnlyCollection<Sembol> semboller, DateTimeOffset sonra, CancellationToken iptal) =>
         throw new NotSupportedException("Geriye dönük testte canlı akış yoktur.");

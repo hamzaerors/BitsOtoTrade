@@ -21,7 +21,7 @@ public sealed record SistemAlarmAyarlari
 /// </summary>
 public sealed class SistemAlarmServisi(
     IServisDurumuDeposu servis, IBildirimDeposu depo, IEnumerable<IBildirimKanali> kanallar, SeansTakvimi takvim, ISaat saat,
-    SistemAlarmAyarlari? ayarlar = null, ILogger<SistemAlarmServisi>? log = null)
+    SistemAlarmAyarlari? ayarlar = null, ILogger<SistemAlarmServisi>? log = null, TimeSpan veriGecikmesi = default)
 {
     private readonly Dictionary<string, IBildirimKanali> _kanallar = kanallar.ToDictionary(k => k.Ad);
     private readonly SistemAlarmAyarlari _a = ayarlar ?? new SistemAlarmAyarlari();
@@ -36,7 +36,7 @@ public sealed class SistemAlarmServisi(
     {
         var simdi = saat.SimdiUtc;
         var durum = await servis.OkuAsync(AnalizDongusu.ServisAdi, iptal);
-        var gecikme = AnalizGecikmesi.Gecikme(durum, takvim, simdi);
+        var gecikme = AnalizGecikmesi.Gecikme(durum, takvim, simdi, veriGecikmesi);
         var (_, an) = IstanbulSaati.TarihVeSaat(simdi);
         var seansta = takvim.Saatler(IstanbulSaati.TarihVeSaat(simdi).Tarih)?.SurekliIslemde(an) == true;
 

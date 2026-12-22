@@ -130,7 +130,7 @@ public static class GeriTestMotoru
             var (tarih, an) = IstanbulSaati.TarihVeSaat(saat.SimdiUtc);
             var surekli = takvim.Saatler(tarih)?.SurekliIslemde(an) == true;
             var pay = (await ic.PayDurumuAsync(s, i))?.Pay ?? new Pay(s, Pazar.YildizPazar);
-            return new PayDurumu(pay, surekli ? SiraDurumu.SurekliIslem : SiraDurumu.Kapali);
+            return new PayDurumu(pay, surekli ? SiraDurumu.SurekliIslem : SiraDurumu.Kapali, SiraTahmini: true);
         }
 
         public IAsyncEnumerable<Mum> CanliMumlarAsync(IReadOnlyCollection<Sembol> s, DateTimeOffset sonra, CancellationToken i) => ic.CanliMumlarAsync(s, sonra, i);
@@ -157,7 +157,7 @@ public static class GeriTestMotoru
         if (a.VeriKaynagi == "yapay")
             r.AppendLine("> **Yapay veri:** fiyatlar yazılım testi için üretilmiştir; bu sonuçlar strateji başarısını göstermez.").AppendLine();
         else
-            r.AppendLine("> Bu veride (CSV ya da Yahoo) pazar, tedbir ve sıra durumu yoktur: Yıldız Pazar, tedbirsiz ve sürekli işlemde varsayıldı.").AppendLine();
+            r.AppendLine("> Bu veride (CSV ya da Yahoo) pazar, tedbir ve sıra durumu yoktur: Yıldız Pazar ve tedbirsiz varsayıldı; devre kesici (%5) mumlardan tahmin edildi, endeks devre kesicisi yok.").AppendLine();
 
         foreach (var d in s.Donemler)
         {

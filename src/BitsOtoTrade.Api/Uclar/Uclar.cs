@@ -312,13 +312,14 @@ public static class Uclar
             gunler.Count, await vk.YapayMiAsync(c)));
     }
 
-    private static async Task<IResult> ServisAsync(IServisDurumuDeposu d, SeansTakvimi takvim, ISaat saat, CancellationToken c)
+    private static async Task<IResult> ServisAsync(IServisDurumuDeposu d, SeansTakvimi takvim, ISaat saat, VeriKaynagiBilgisi vk, CancellationToken c)
     {
         var s = await d.OkuAsync(AnalizDongusu.ServisAdi, c);
+        var veriGecikmesi = KaynakGecikmesi.Bul(await vk.KaynakAsync(c));
         if (s is null) return Results.Ok(new ServisDurumuYaniti(AnalizDongusu.ServisAdi, null, DateTimeOffset.MinValue, "hiç çalışmadı",
-            AnalizGecikmesi.GecikmedeMi(null, takvim, saat.SimdiUtc)));
+            AnalizGecikmesi.GecikmedeMi(null, takvim, saat.SimdiUtc, veriGecikmesi)));
         // Sistem alarmıyla aynı kural (seans başı dikkate alınır).
-        var gecikmede = AnalizGecikmesi.GecikmedeMi(s, takvim, saat.SimdiUtc);
+        var gecikmede = AnalizGecikmesi.GecikmedeMi(s, takvim, saat.SimdiUtc, veriGecikmesi);
         return Results.Ok(new ServisDurumuYaniti(s.Ad, s.SonMum, s.SonCalisma, s.Durum, gecikmede));
     }
 

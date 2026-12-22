@@ -169,6 +169,18 @@ public sealed class YahooTestleri
     }
 
     [Fact]
+    public async Task Sira_durumu_verinin_ait_oldugu_ana_gore()
+    {
+        // T30: 17:45 mumu ~18:05'te gelir; o an "kapalı" sayılırsa gün sonu satışı dolmaz ve pozisyon ertesi güne kalırdı.
+        async Task<SiraDurumu> Sira(int saat, int dakika) => (await new YahooPiyasaVerisi(new HttpClient(), Takvim,
+            new SanalSaat(IstanbulSaati.Utc(Gun, new TimeOnly(saat, dakika))), new YahooAyarlari { Pazarlar = new Dictionary<string, Pazar> { ["THYAO"] = Pazar.YildizPazar } })
+            .PayDurumuAsync(Thy, default))!.Sira;
+        Assert.Equal(SiraDurumu.SurekliIslem, await Sira(18, 6));
+        Assert.Equal(SiraDurumu.Kapali, await Sira(18, 15));
+        Assert.Equal(SiraDurumu.Kapali, await Sira(10, 10));
+    }
+
+    [Fact]
     public async Task Canli_akis_yeni_kapanan_mumlari_bir_kez_verir()
     {
         var saat = new SanalSaat(IstanbulSaati.Utc(Gun, new TimeOnly(10, 20)));

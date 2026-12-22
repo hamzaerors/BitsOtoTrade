@@ -20,6 +20,9 @@ public sealed class SeansTakvimi
         _ayar = ayar ?? OtomatikIslemSaatAyarlari.Varsayilan;
     }
 
+    /// <summary>Yılın tatil listesi girilmiş mi (her yıl en az bir resmî tatil vardır).</summary>
+    public bool YilTanimli(int yil) => _tatiller.Any(t => t.Year == yil);
+
     public SeansGunuTuru GunTuru(DateOnly tarih)
     {
         if (tarih.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday || _tatiller.Contains(tarih))

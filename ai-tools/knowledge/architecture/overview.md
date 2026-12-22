@@ -8,8 +8,8 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: 7b35f07
-last_verified_at: 2026-12-07
+last_verified_commit: 2d75482
+last_verified_at: 2026-12-23
 staleness_policy: update-when-source-path-changes
 ---
 
@@ -48,6 +48,9 @@ Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
    Akış son işlenen mumdan sonrasını ister (`IPiyasaVerisi.CanliMumlarAsync(…, sonra)`, `AnalizDongusu.AkisBaslangici`): akış yeniden
    kurulurken ya da servis kapalıyken kaçan mumlar önce gelir; tekrarlar toplayıcıda ayıklanır. Kapanışından 5 dakikadan geç işlenen mum
    gecikmiş sayılır: analiz edilir ama işlem kararı vermez, Demo o mumla dolum, stop ya da alım yapmaz (N-03).
+   Gecikmeli kaynakta (`IPiyasaVerisi.VeriGecikmesi`; Yahoo 15 dk) sınıra kaynağın gecikmesi eklenir: Demo piyasayı bu kadar geriden izler;
+   uyarı kaydı yine "gecikmiş" işaretlenir ve dış kanala bildirilmez. Gün, son mumlar gelsin diye aynı gecikme kadar geç kapatılır (T30).
+   Kaynak sıra durumunu vermiyorsa (`PayDurumu.SiraTahmini`) devre kesici mumlardan tahmin edilir; durmada alım yok, emir dolmaz.
 2. Göstergeler güncellenir, formasyonlar taranır; her tespit grafik noktalarıyla kaydedilir.
 3. Uyarı kuralı her hisse ve dilim için puan üretir; eşiği geçen, bekleme süresine takılmayan uyarı kaydedilir.
 4. Uyarı panele (ekran) düşer; gerçek hesap uyarısı kullanıcının açtığı kanallara da gönderilir. Demo uyarıları yalnız ekranda.
@@ -139,7 +142,7 @@ Rapor kullanıcının izlediği paylarla sınırlıdır (`GET /api/v1/rapor/uyar
 - **Sistem alarmı** (`Application/Bildirim/SistemAlarmi.cs`, Worker'da dakikada bir): seansta analiz gecikirse sistem sahiplerine açtıkları
   kanallardan (e-posta, tarayıcı) "ALARM" gider; gecikme sürerse `Alarm:TekrarDakika` (60) aralığında hatırlatılır, düzelince "Düzeldi".
   Seans kapanınca alarm sessizce kapanır. Gecikme kuralı ekran bandıyla ortaktır (`Application/Analiz/AnalizGecikmesi.cs`): beklenen an,
-  son mumun kapanışı ile bugünkü sürekli işlem başlangıcının geç olanıdır; 10 dakikayı aşarsa gecikme. Alarm durumu bellektedir
+  son mumun kapanışı ile bugünkü sürekli işlem başlangıcının geç olanıdır; 10 dakikayı (gecikmeli kaynakta + kaynağın gecikmesi, T30) aşarsa gecikme. Alarm durumu bellektedir
   (Worker yeniden başlarsa süren gecikme bir kez daha bildirilir). Worker tamamen durursa alarm gidemez; bunu ekrandaki gecikme
   bandı ve Windows hizmet kurtarma ayarı karşılar.
 - **Metrikler** (PRJ-0004 T16, `Application/Isletim/Metrikler.cs`, ölçer adı `BitsOtoTrade`): `bitsoto.mum.islenen` (durum),

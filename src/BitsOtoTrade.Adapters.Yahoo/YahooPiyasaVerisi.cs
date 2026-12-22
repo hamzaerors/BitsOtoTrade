@@ -22,6 +22,9 @@ public sealed record YahooAyarlari
     /// </summary>
     public IReadOnlyDictionary<string, Pazar> Pazarlar { get; init; } = new Dictionary<string, Pazar>();
 
+    /// <summary>Yahoo'nun BIST yayın gecikmesi.</summary>
+    public TimeSpan VeriGecikmesi { get; init; } = KaynakGecikmesi.Yahoo;
+
     /// <summary>Sıradan denenen sunucular (biri hata verirse diğeri).</summary>
     public IReadOnlyList<string> Sunucular { get; init; } = ["query1.finance.yahoo.com", "query2.finance.yahoo.com"];
 
@@ -42,6 +45,8 @@ public sealed class YahooPiyasaVerisi(HttpClient http, SeansTakvimi takvim, ISaa
     public const string KullaniciAjani = "BitsOtoTrade/0.4 (+gecikmeli veri; test)";
     private readonly YahooAyarlari _a = ayarlar ?? new YahooAyarlari();
     private readonly ILogger _log = (ILogger?)log ?? NullLogger.Instance;
+
+    public TimeSpan VeriGecikmesi => _a.VeriGecikmesi;
 
     public async Task<IReadOnlyList<Mum>> GecmisMumlarAsync(Sembol sembol, ZamanDilimi dilim, DateTimeOffset baslangic, DateTimeOffset bitis, CancellationToken iptal)
     {
@@ -77,9 +82,10 @@ public sealed class YahooPiyasaVerisi(HttpClient http, SeansTakvimi takvim, ISaa
             _log.LogWarning("{Sembol} için pazar bilgisi yok (Veri:Yahoo:Pazarlar); otomatik alım yapılmaz.", sembol);
             return Task.FromResult<PayDurumu?>(null);
         }
-        var (tarih, s) = IstanbulSaati.TarihVeSaat(saat.SimdiUtc);
+        // Sıra durumu verinin ait olduğu ana göredir: 17:45 mumu 18:05'te gelir, o an "kapalı" sayılsa gün sonu satışı dolmazdı (T30).
+        var (tarih, s) = IstanbulSaati.TarihVeSaat(saat.SimdiUtc - _a.VeriGecikmesi);
         var sira = takvim.Saatler(tarih)?.SurekliIslemde(s) == true ? SiraDurumu.SurekliIslem : SiraDurumu.Kapali;
-        return Task.FromResult<PayDurumu?>(new PayDurumu(new Pay(sembol, pazar), sira));
+        return Task.FromResult<PayDurumu?>(new PayDurumu(new Pay(sembol, pazar), sira, SiraTahmini: true));
     }
 
     /// <summary>

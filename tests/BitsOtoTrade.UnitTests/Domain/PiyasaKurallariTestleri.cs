@@ -2,12 +2,12 @@ using BitsOtoTrade.Domain.Piyasa;
 
 namespace BitsOtoTrade.UnitTests.Domain;
 
-/// <summary>Pay Piyasası Prosedürü (rev. 54) Tablo-4, 5.1.11 ve 5.3.4'ten gelen kurallar.</summary>
+/// <summary>Pay Piyasası Prosedürü 5.1.11 ve 5.3.4 ile fiilen uygulanan marj ve devre kesici oranları (T30).</summary>
 public sealed class PiyasaKurallariTestleri
 {
     [Theory]
-    [InlineData(Pazar.YildizPazar, "0.10")]
-    [InlineData(Pazar.AnaPazar, "0.075")]
+    [InlineData(Pazar.YildizPazar, "0.05")]
+    [InlineData(Pazar.AnaPazar, "0.05")]
     [InlineData(Pazar.AltPazar, "0.05")]
     public void Devre_kesici_tetikleme_oranlari(Pazar pazar, string oran) =>
         Assert.Equal(decimal.Parse(oran, Kultur), PazarKurallari.DevreKesiciOrani(pazar));
@@ -24,9 +24,9 @@ public sealed class PiyasaKurallariTestleri
     [Fact]
     public void Kapanis_seansi_araligi_son_fiyatin_yuzde_ucu()
     {
-        var gunluk = FiyatLimiti.Hesapla(100m, Pazar.YildizPazar); // 80–120
-        var kapanis = gunluk.KapanisSeansiAraligi(110m);
-        Assert.Equal(new FiyatLimiti(106.70m, 113.30m), kapanis);
+        var gunluk = FiyatLimiti.Hesapla(100m, Pazar.YildizPazar); // 90–110
+        var kapanis = gunluk.KapanisSeansiAraligi(105m);                // ham 101,85–108,15; adım 0,10 içeri
+        Assert.Equal(new FiyatLimiti(101.90m, 108.10m), kapanis);
     }
 
     [Fact]

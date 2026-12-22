@@ -32,7 +32,8 @@ public sealed class AnalizDongusu(
     SeansTakvimi takvim,
     ISaat saat,
     UyariPuanlayici? puanlayici = null,
-    ILogger<AnalizDongusu>? log = null)
+    ILogger<AnalizDongusu>? log = null,
+    TimeSpan veriGecikmesi = default)
 {
     public const string ServisAdi = "analiz";
 
@@ -41,7 +42,8 @@ public sealed class AnalizDongusu(
 
     /// <summary>
     /// Kapanışından bu kadar sonra işlenen mum (kesinti sonrası tamamlama) gecikmiş sayılır: analiz edilir, uyarısı "gecikmiş"
-    /// işaretlenir, işlem kararı vermez (N-03). Canlı mum kapanıştan saniyeler sonra gelir.
+    /// işaretlenir, işlem kararı vermez (N-03). Canlı mum kapanıştan saniyeler sonra gelir; gecikmeli kaynakta (Yahoo) işlem
+    /// kararının sınırına kaynağın bilinen gecikmesi eklenir (T30), yoksa Demo hiç işlem yapamaz.
     /// </summary>
     public static readonly TimeSpan GecikmeSiniri = TimeSpan.FromMinutes(5);
 
@@ -114,17 +116,20 @@ public sealed class AnalizDongusu(
 
         // Gecikmiş mum da analiz edilir (kendi zamanına göre) ama uyarısı "gecikmiş" işaretlenir: işlem kararı vermez (N-03).
         // Düzeltilen mum yalnız kaydedilir; o mumun kararı zaten verildi.
-        var gecikmis = kabul.Durum == MumKabulDurumu.Gecikmis || saat.SimdiUtc - besDakika.Baslangic.AddMinutes(5) > GecikmeSiniri;
+        var yas = saat.SimdiUtc - besDakika.Baslangic.AddMinutes(5);
+        var gecikmis = kabul.Durum == MumKabulDurumu.Gecikmis || yas > GecikmeSiniri + veriGecikmesi;
+        // Kayıttaki işaret gerçek saate göredir: gecikmeli kaynağın uyarısı ekranda "gecikmiş" görünür ve dış kanala bildirilmez.
+        var uyariGecikmis = gecikmis || yas > GecikmeSiniri;
         var tumFormasyonlar = new List<FormasyonTespiti>();
         var tumUyarilar = new List<Uyari>();
         if (kabul.Durum != MumKabulDurumu.Duzeltildi)
         {
-            var sonucBes = await DilimiAnalizEtAsync(besDakika.Sembol, ZamanDilimi.BesDakika, besDakika.Baslangic.AddMinutes(5), gecikmis, iptal);
+            var sonucBes = await DilimiAnalizEtAsync(besDakika.Sembol, ZamanDilimi.BesDakika, besDakika.Baslangic.AddMinutes(5), uyariGecikmis, iptal);
             tumFormasyonlar.AddRange(sonucBes.Formasyonlar);
             tumUyarilar.AddRange(sonucBes.Uyarilar);
             foreach (var saatlik in kabul.KapananSaatlikMumlar)
             {
-                var sonucSaat = await DilimiAnalizEtAsync(saatlik.Sembol, ZamanDilimi.BirSaat, saatlik.Baslangic.AddHours(1), gecikmis, iptal);
+                var sonucSaat = await DilimiAnalizEtAsync(saatlik.Sembol, ZamanDilimi.BirSaat, saatlik.Baslangic.AddHours(1), uyariGecikmis, iptal);
                 tumFormasyonlar.AddRange(sonucSaat.Formasyonlar);
                 tumUyarilar.AddRange(sonucSaat.Uyarilar);
             }

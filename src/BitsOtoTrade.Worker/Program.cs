@@ -87,7 +87,7 @@ builder.Services.AddSingleton<UyariSonucServisi>();
 builder.Services.AddSingleton(sp => new AnalizDongusu(
     sp.GetRequiredService<IMumDeposu>(), sp.GetRequiredService<IFormasyonDeposu>(), sp.GetRequiredService<IUyariDeposu>(),
     sp.GetRequiredService<IServisDurumuDeposu>(), sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<ISaat>(),
-    log: sp.GetRequiredService<ILogger<AnalizDongusu>>()));
+    log: sp.GetRequiredService<ILogger<AnalizDongusu>>(), veriGecikmesi: sp.GetRequiredService<IPiyasaVerisi>().VeriGecikmesi));
 // ---- Demo (T14/T15): aynı işlem motoru, sanal aracı kurum. Gerçek aracı kurum 2. fazda ve kullanıcı onayıyla. ----
 builder.Services.AddSingleton(RiskAyarlari.Varsayilan);
 builder.Services.AddSingleton<IIslemDeposu, IslemDeposu>();
@@ -115,7 +115,7 @@ builder.Services.AddHostedService<BildirimArkaPlanServisi>();
 builder.Services.AddSingleton(sp => new SistemAlarmServisi(sp.GetRequiredService<IServisDurumuDeposu>(), sp.GetRequiredService<IBildirimDeposu>(),
     sp.GetServices<IBildirimKanali>(), sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<ISaat>(),
     new SistemAlarmAyarlari { TekrarAraligi = TimeSpan.FromMinutes(builder.Configuration.GetValue("Alarm:TekrarDakika", 60)) },
-    sp.GetRequiredService<ILogger<SistemAlarmServisi>>()));
+    sp.GetRequiredService<ILogger<SistemAlarmServisi>>(), sp.GetRequiredService<IPiyasaVerisi>().VeriGecikmesi));
 builder.Services.AddHostedService<SistemAlarmArkaPlanServisi>();
 builder.Services.AddHostedService<MetrikOzetiServisi>();
 
@@ -136,6 +136,11 @@ foreach (var k in await host.Services.GetRequiredService<HazirlikDenetimi>().Cal
     if (k.Ad is "veritabani" or "migration") throw new InvalidOperationException($"Worker başlatılmadı: {k.Ad}: {k.Aciklama}.");
     baslangicLog.Log(k.Durum == KontrolDurumu.Hata ? LogLevel.Error : LogLevel.Warning, "Denetim {Ad}: {Aciklama}", k.Ad, k.Aciklama);
 }
+// Tatil listesi eksikse yarım gün tam gün sanılır ve pozisyon 12:15'te kapatılmaz (T30, GAP-003): 30 gün önceden uyarılır.
+var bugunTarih = IstanbulSaati.TarihVeSaat(DateTimeOffset.UtcNow).Tarih;
+foreach (var yil in new[] { bugunTarih.Year, bugunTarih.AddDays(30).Year }.Distinct())
+    if (!host.Services.GetRequiredService<SeansTakvimi>().YilTanimli(yil))
+        baslangicLog.LogError("{Yil} yılı için tatil listesi boş (Seans:Tatiller, Seans:YarimGunler): Borsa İstanbul duyurusundan girin", yil);
 // Yapay ve gerçek (gecikmeli) mumlar aynı veritabanında karışmaz (kırmızı çizgi 7, T25).
 await VeriKaynagiBilgisi.DogrulaVeKaydetAsync(host.Services.GetRequiredService<VeriTabaniFabrikasi>(), veriKaynagi, DateTimeOffset.UtcNow, CancellationToken.None);
 host.Run();

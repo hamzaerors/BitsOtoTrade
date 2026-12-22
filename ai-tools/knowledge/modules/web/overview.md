@@ -60,7 +60,7 @@ flowchart LR
 
 ## 2. Pano · `Sayfalar/Pano.razor` (G-06, G-07, N-04)
 
-- **Servis bandı** (`Bilesenler/ServisBandi.razor`): sürekli işlemde beklenen son mumdan (seans başı ya da son mum kapanışı) bu yana 10 dakikadan fazla geçtiyse "analiz gecikmede" uyarısı; sistem alarmıyla aynı kural (`AnalizGecikmesi`).
+- **Servis bandı** (`Bilesenler/ServisBandi.razor`): sürekli işlemde beklenen son mumdan (seans başı ya da son mum kapanışı) bu yana 10 dakikadan fazla geçtiyse "analiz gecikmede" uyarısı; sistem alarmıyla aynı kural (`AnalizGecikmesi`; Yahoo kaynağında 15 dk düşülür, T30).
 - **Yapay veri bandı**: veri kaynağı yapaysa her zaman görünür (kırmızı çizgi 7).
 - **Gecikmeli veri bandı** (`gecikmeli-bandi`, başlıkta "GECİKMELİ VERİ · ~15 DK"): kaynak Yahoo Finance ise (T25, K-036). Kaynak `/api/v1/ortam`dan gelir; API bunu Worker'ın veritabanına yazdığı kayıttan okur (`VeriKaynagiBilgisi`), kendi ayarından değil.
 - **Demo hesabı açma**: hesap yoksa ad ve sanal tutarla (en az 1.000 ₺) Demo hesabı açılır. Gerçek hesap ekrandan açılamaz (2. faz).

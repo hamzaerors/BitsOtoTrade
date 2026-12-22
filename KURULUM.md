@@ -67,7 +67,8 @@ dotnet user-secrets --project src\BitsOtoTrade.Api set "Kurulum:Anahtar" "<rastg
 ```
 
 Tatil ve yarım günler (arife) `src\BitsOtoTrade.Worker\appsettings.json` ve `src\BitsOtoTrade.Api\appsettings.json` içindeki
-`Seans:Tatiller` ve `Seans:YarimGunler` listelerine Borsa İstanbul duyurusundan girilir (GAP-003). Boşsa her hafta içi tam gün sayılır.
+`Seans:Tatiller` ve `Seans:YarimGunler` listelerine Borsa İstanbul duyurusundan girilir (GAP-003). 2026 ve 2027 girilidir. Yıl eksikse
+her hafta içi tam gün sayılır ve Worker başlarken logda hata yazar. İki dosyadaki liste aynı olmalıdır.
 
 ## 6. Çalıştırma (üç pencere)
 
@@ -105,6 +106,8 @@ dotnet run --project src\BitsOtoTrade.Worker -- geri-test --csv "$PWD\yahoo.csv"
 Yollar tam verilmeli (`$PWD\...`): `dotnet run` programı proje klasöründe çalıştırır. Yahoo 5 dakikalık veriyi yalnız **son 60 gün**
 için verir; göstergelerin ısınması ~33 işlem günü yediği için Yahoo ile test dönemi şimdilik son ~8 işlem günüdür. Worker Yahoo ile
 çalıştıkça 5 dakikalık mumlar veritabanında birikir.
+
+**Demo bu veriyle piyasayı ~15 dakika geriden izler** (T30): kararlar ve dolumlar verinin kendi saatine göredir. Gerçek emirde kullanılamaz.
 
 **Canlı (gecikmeli) çalıştırma: ayrı veritabanı gerekir.** Yapay ve gerçek mumlar karışmasın diye Worker, yapay veri bulunan
 veritabanında Yahoo ile **başlamaz** (kırmızı çizgi 7). Mevcut `bitsoto` veritabanınız yapay veri içerir; Yahoo için ikinci bir

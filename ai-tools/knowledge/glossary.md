@@ -15,7 +15,7 @@ Terimler [BistBot Analiz Dokümanı](https://claude.ai/artifact/MABUA4WNUSUbJs8f
 |---|---|
 | BIST | Borsa İstanbul. Saatler İstanbul yerel saatidir. |
 | Seans | Açılış 09:40–10:00, sürekli işlem 10:00–18:00, kapanış 18:00–18:10 (yarım gün: sürekli işlem 12:30'a kadar). İlk 15 dk otomatik alım yok, son alım 17:30, kapatma 17:45 (G-16). |
-| Fiyat marjı | Baz fiyattan günlük en çok değişim: Yıldız ±%20, Ana ±%15, Alt/YİP/PÖİP ±%10. |
+| Fiyat marjı | Baz fiyattan günlük en çok değişim: fiilen tüm pazarlarda ±%10 (prosedür Tablo-4: Yıldız ±%20, Ana ±%15). |
 | Devre kesici | Pay ya da endeks belirli oranda oynayınca sıranın geçici olarak tek fiyat emir toplamaya alınması ya da durdurulması. |
 | İzleme listesi | Kullanıcının analiz edilmesini seçtiği hisseler; en fazla 50 (G-01). |
 | Zaman dilimi | 5 dakika (giriş zamanı), 1 saat (ara yön), 1 gün (ana trend) (G-02). |

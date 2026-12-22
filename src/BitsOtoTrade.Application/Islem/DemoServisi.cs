@@ -124,7 +124,7 @@ public sealed class DemoServisi(
         var seans = takvim.Saatler(tarih);
         if (seans is null) return 0;
 
-        var baglam = await BaglamAsync(mum, sonuc, an, demolar.Any(x => StratejiAyari(x).Ufuk != AnalizUfku.GunIci), iptal);
+        var baglam = await BaglamAsync(mum, sonuc, an, seans, demolar.Any(x => StratejiAyari(x).Ufuk != AnalizUfku.GunIci), iptal);
         // T28: BIST 100 durumu yalnız AL uyarısı varken ve endeks filtresi kullanan oturum varsa okunur (mum anı başına bir kez).
         var endeks = baglam.Uyarilar.Any(u => u.Yon == IslemYonu.Al) && demolar.Any(x => StratejiAyari(x).Endeks != EndeksFiltresi.Kapali)
             ? await EndeksAsync(an, iptal) : null;
@@ -153,7 +153,7 @@ public sealed class DemoServisi(
                     // İzleme listesinden çıkarılmış olsa da elde ya da emirde olan pay işlenmeye devam eder (stop, gün sonu).
                     if (!izleniyor && !d.Pozisyonlar.ContainsKey(mum.Sembol) && d.Bekleyenler.All(e => e.Sembol != mum.Sembol)) return null;
                     var motor = Motor(demo);
-                    var dolumlar = kurum.Doldur(d, mum, baglam.Bilgi.Sira, baglam.Bilgi.Limit);
+                    var dolumlar = kurum.Doldur(d, mum, baglam.DolumSirasi, baglam.Bilgi.Limit);
                     foreach (var g in dolumlar) motor.Gerceklesti(d, g);
                     var r = motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null,
                         baglam.Vwap, baglam.Atr, endeks));
@@ -198,10 +198,11 @@ public sealed class DemoServisi(
 
     private static HashSet<Sembol> Eldekiler(HesapDurumu d) => [.. d.Pozisyonlar.Keys, .. d.Bekleyenler.Select(e => e.Sembol)];
 
-    private sealed record Baglam(PayBilgisi Bilgi, IReadOnlyList<UyariGirdisi> Uyarilar, UstTrend Trend, decimal? Vwap, decimal? Atr);
+    /// <param name="DolumSirasi">Mumun açılışındaki sıra durumu: bekleyen emirler buna göre dolar.</param>
+    private sealed record Baglam(PayBilgisi Bilgi, SiraDurumu DolumSirasi, IReadOnlyList<UyariGirdisi> Uyarilar, UstTrend Trend, decimal? Vwap, decimal? Atr);
 
     /// <summary>Mumun tüm hesaplar için ortak piyasa bağlamı: pay bilgisi, likidite, fiyat limiti, uyarılar, üst trend.</summary>
-    private async Task<Baglam> BaglamAsync(Mum mum, AnalizSonucu sonuc, DateTimeOffset an, bool uzunVade, CancellationToken iptal)
+    private async Task<Baglam> BaglamAsync(Mum mum, AnalizSonucu sonuc, DateTimeOffset an, SeansSaatleri seans, bool uzunVade, CancellationToken iptal)
     {
         var s = mum.Sembol;
         var durum = await veri.PayDurumuAsync(s, iptal);
@@ -226,6 +227,10 @@ public sealed class DemoServisi(
         var bugun = son5.Where(m => m.Baslangic >= gununBasi).ToList();
         var hacim = bugun.Sum(m => (decimal)m.Hacim);
         decimal? vwap = hacim > 0 ? Math.Round(bugun.Sum(m => (m.EnYuksek + m.EnDusuk + m.Kapanis) / 3 * m.Hacim) / hacim, 4) : null;
+        // T30: kaynak sıra durumunu vermiyorsa devre kesici günün mumlarından tahmin edilir; durma sürerken alım yok, emir dolmaz.
+        var dolumSirasi = sira;
+        if (durum is { SiraTahmini: true } && sira == SiraDurumu.SurekliIslem)
+            (dolumSirasi, sira) = DevreKesiciTahmini.Hesapla([.. bugun.Where(m => m.Baslangic < mum.Baslangic), mum], seans, pay.Pazar);
         var atrSerisi = BitsOtoTrade.Analysis.Gostergeler.Atr.Hesapla(son5);
         var atr = atrSerisi.Length > 0 ? atrSerisi[^1] : null;
 
@@ -243,6 +248,6 @@ public sealed class DemoServisi(
             }
             trend = new UstTrend(saatlik.Uyumlu(FYon.Sat), gun.Uyumlu(FYon.Sat), saatlik.Bilinmiyor || gun.Bilinmiyor, haftalik, aylik);
         }
-        return new Baglam(new PayBilgisi(pay, sira, limit, likidite), girdiler, trend, vwap, atr);
+        return new Baglam(new PayBilgisi(pay, sira, limit, likidite), dolumSirasi, girdiler, trend, vwap, atr);
     }
 }

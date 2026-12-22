@@ -112,9 +112,9 @@ public sealed class ArkaPlanServisi(
 
     private async Task GunSonuGerekirseAsync(IReadOnlyList<Sembol> semboller, CancellationToken iptal)
     {
-        var (bugun, simdi) = IstanbulSaati.TarihVeSaat(saat.SimdiUtc);
+        var bugun = IstanbulSaati.TarihVeSaat(saat.SimdiUtc).Tarih;
         var seans = takvim.Saatler(bugun);
-        if (seans is null || simdi < seans.KapanisBitis || _kapatilanGun == bugun) return;
+        if (seans is null || _kapatilanGun == bugun || !AnalizGecikmesi.GunKapatilabilir(seans, saat.SimdiUtc, veri.VeriGecikmesi)) return;
         var uyarilar = await dongu.GunuKapatAsync(bugun, semboller, iptal);
         _kapatilanGun = bugun;
         log.LogInformation("{Adet} uyarının sonucu yazıldı (G-19)", await sonuclar.SonuclandirAsync(iptal));
