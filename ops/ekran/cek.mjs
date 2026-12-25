@@ -16,7 +16,12 @@ const cek = async (ad, tam = true) => { await s.waitForTimeout(2500); await s.sc
 // Geliştirme ortamının depodaki test kullanıcısı (appsettings.Development.json, K-035).
 const { readFileSync } = await import('node:fs');
 const kul = JSON.parse(readFileSync('../../src/BitsOtoTrade.Api/appsettings.Development.json', 'utf8').replace(/^\uFEFF/, '')).Gelistirme.TestKullanicisi;
-await istek('POST', 'oturum/giris', { ePosta: kul.EPosta, parola: kul.Parola, kod: '', istemci: 'web' });
+await s.goto(`${WEB}/`);
+const alan = ad => s.locator(`input[data-test=${ad}], [data-test=${ad}] input`).first();
+await alan('eposta').fill(kul.EPosta);
+await alan('parola').fill(kul.Parola);
+await s.locator('[data-test=giris-dugme]').click();
+await s.waitForSelector('[data-test=giris-dugme]', { state: 'detached' });
 const hesaplar = await istek('GET', 'hesaplar');
 const hesap = hesaplar[0] ?? await istek('POST', 'hesaplar', { ad: 'Demo', tur: 'demo', yatirimTutari: 100000 });
 for (const p of ['THYAO', 'GARAN', 'ASELS', 'AKBNK']) await istek('PUT', `hesaplar/${hesap.id}/izleme/${p}`, { alimOrani: 0.25 });
