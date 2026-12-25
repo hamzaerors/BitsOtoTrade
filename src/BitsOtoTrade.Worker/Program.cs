@@ -90,11 +90,14 @@ builder.Services.AddSingleton(sp => new AnalizDongusu(
     log: sp.GetRequiredService<ILogger<AnalizDongusu>>(), veriGecikmesi: sp.GetRequiredService<IPiyasaVerisi>().VeriGecikmesi));
 // ---- Demo (T14/T15): aynı işlem motoru, sanal aracı kurum. Gerçek aracı kurum 2. fazda ve kullanıcı onayıyla. ----
 builder.Services.AddSingleton(RiskAyarlari.Varsayilan);
+// T31: seçimli modüller; hepsi kapalı gelir, yalnız alıma ek koşul getirir.
+var moduller = builder.Configuration.GetSection("Moduller").Get<ModulAyarlari>() ?? ModulAyarlari.Kapali;
+if (moduller.Dogrula() is { } modulHatasi) throw new InvalidOperationException($"Moduller ayarı: {modulHatasi}");
 builder.Services.AddSingleton<IIslemDeposu, IslemDeposu>();
 builder.Services.AddSingleton<IEmirDoldurucu>(sp => new SanalAraciKurum(sp.GetRequiredService<RiskAyarlari>()));
 builder.Services.AddSingleton(sp => new DemoServisi(sp.GetRequiredService<IIslemDeposu>(), sp.GetRequiredService<IEmirDoldurucu>(),
     sp.GetRequiredService<IPiyasaVerisi>(), sp.GetRequiredService<IMumDeposu>(), sp.GetRequiredService<IUyariDeposu>(),
-    sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<RiskAyarlari>(), sp.GetRequiredService<ILogger<DemoServisi>>()));
+    sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<RiskAyarlari>(), sp.GetRequiredService<ILogger<DemoServisi>>(), moduller: moduller));
 builder.Services.AddHostedService<ArkaPlanServisi>();
 
 // ---- Bildirimler (T13) ----
@@ -136,6 +139,8 @@ foreach (var k in await host.Services.GetRequiredService<HazirlikDenetimi>().Cal
     if (k.Ad is "veritabani" or "migration") throw new InvalidOperationException($"Worker başlatılmadı: {k.Ad}: {k.Aciklama}.");
     baslangicLog.Log(k.Durum == KontrolDurumu.Hata ? LogLevel.Error : LogLevel.Warning, "Denetim {Ad}: {Aciklama}", k.Ad, k.Aciklama);
 }
+baslangicLog.LogInformation("Modüller: rejim {Rejim}, trend gücü {TrendGucu}, göreceli güç {GoreceliGuc}, olağandışı hacim {Hacim}",
+    moduller.RejimFiltresi, moduller.TrendGucu, moduller.GoreceliGuc, moduller.OlaganDisiHacim);
 // Tatil listesi eksikse yarım gün tam gün sanılır ve pozisyon 12:15'te kapatılmaz (T30, GAP-003): 30 gün önceden uyarılır.
 var bugunTarih = IstanbulSaati.TarihVeSaat(DateTimeOffset.UtcNow).Tarih;
 foreach (var yil in new[] { bugunTarih.Year, bugunTarih.AddDays(30).Year }.Distinct())

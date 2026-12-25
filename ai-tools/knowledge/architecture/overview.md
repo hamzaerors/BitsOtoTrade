@@ -8,8 +8,8 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: 2d75482
-last_verified_at: 2026-12-23
+last_verified_commit: dfbba77
+last_verified_at: 2026-12-26
 staleness_policy: update-when-source-path-changes
 ---
 
@@ -56,6 +56,9 @@ Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
 4. Uyarı panele (ekran) düşer; gerçek hesap uyarısı kullanıcının açtığı kanallara da gönderilir. Demo uyarıları yalnız ekranda.
 5. Otomatik işlem (Demo ve 2. faz), her hesap için sabit sırayla: toplam sınır → günlük sınır → kâr koruma → stoplar → sat uyarıları → gün sonu → yeni alımlar.
 6. Yeni alım yalnız 5 dakikalık AL uyarısıyla ve risk kapısından geçerse; emir önce kaydedilir, sonra gönderilir.
+   Seçimli modüller (T31, `Domain/Islem/ModulAyarlari.cs`; Worker `Moduller` ayarı, hepsi kapalı gelir) alıma ek koşul getirir: BIST 100
+   rejimi (`PiyasaRejimiTespiti`), saatlik trend gücü (ADX), BIST 100'e göre 20 günlük güç ve aynı saate göre olağandışı hacim
+   (`ModulOlculeri`). Alım başlatmaz, stop ve risk kuralını değiştirmez; verisi yoksa alım yaptırmaz. Klasik profile uygulanmaz.
 7. Her karar gerekçesiyle yazılır; panel birkaç saniye içinde gösterir (N-08, N-10).
 
 ## Durum ve kalıcılık

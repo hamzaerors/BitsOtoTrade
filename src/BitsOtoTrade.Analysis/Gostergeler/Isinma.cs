@@ -13,6 +13,9 @@ public static class Isinma
     public const int Macd = 60;
     public const int Atr14 = 15;
 
+    /// <summary>ADX 28. mumda hesaplanır; başlangıç etkisi sönsün diye 50 mum beklenir.</summary>
+    public const int Adx14 = 50;
+
     /// <summary>Tetik mumundan önceki 20 mum + tetik mumunun kendisi.</summary>
     public const int HacimOrtalamasi20 = 21;
 

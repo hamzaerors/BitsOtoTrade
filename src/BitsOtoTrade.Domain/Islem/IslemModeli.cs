@@ -79,6 +79,9 @@ public enum RiskOlayiTuru
     HedefSatisi,
     GunHedefi,
     GeceTasima,
+
+    /// <summary>T31: payda olağandışı hacim (modül açıksa, günde bir kez). Sayı değeri veritabanındadır; yeni tür sona eklenir.</summary>
+    HacimUyarisi,
 }
 
 /// <summary>Her karar gerekçesiyle kaydedilir (N-08): zaman, hesap, pay, tür, açıklama.</summary>

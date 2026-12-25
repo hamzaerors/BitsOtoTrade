@@ -51,6 +51,7 @@ def main():
         "ema50": talib.EMA(k, 50), "ema100": talib.EMA(k, 100), "ema200": talib.EMA(k, 200),
         "rsi14": talib.RSI(k, 14), "atr14": talib.ATR(y, d, k, 14),
         "macd": macd, "sinyal": sinyal, "histogram": macd - sinyal, "hacim_ort20": hacim_ort,
+        "adx14": talib.ADX(y, d, k, 14), "arti_di14": talib.PLUS_DI(y, d, k, 14), "eksi_di14": talib.MINUS_DI(y, d, k, 14),
     }
     CIKTI.parent.mkdir(parents=True, exist_ok=True)
     with CIKTI.open("w", newline="", encoding="utf-8") as f:

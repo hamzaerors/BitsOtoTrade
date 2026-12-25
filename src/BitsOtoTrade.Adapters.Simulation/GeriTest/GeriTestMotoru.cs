@@ -238,6 +238,10 @@ public static class GeriTestMotoru
             _ => null,
         },
         s.GeceTasima ? $"gece taşıma ({(s.Tasima == TasimaKosulu.Kardakiler ? "kârdakiler, " : "")}en çok {s.EnCokTasimaGunu} gün)" : "gün içinde kapanış",
+        s.Moduller.RejimFiltresi ? "modül: sert düşüşte alım yok" : null,
+        s.Moduller.TrendGucu ? $"modül: saatlik trend yukarı ve ADX ≥ {s.Moduller.EnAzAdx.ToString("0.#", Tr)}" : null,
+        s.Moduller.GoreceliGuc ? "modül: 20 günde BIST 100'den güçlü" : null,
+        s.Moduller.OlaganDisiHacim ? $"modül: hacim olağanın ≥ {s.Moduller.HacimKati.ToString("0.#", Tr)} katı" : null,
     }.OfType<string>());
 
     private static string DilimAdi(string d) => d switch { "BesDakika" => "5 dk", "BirSaat" => "1 saat", "BirGun" => "Günlük", _ => d };

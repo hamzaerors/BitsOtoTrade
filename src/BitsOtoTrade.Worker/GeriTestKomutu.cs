@@ -19,6 +19,7 @@ namespace BitsOtoTrade.Worker;
 ///     [--ayrim 2026-11-01] [--tutar 100000] [--oran 0,2] [--csv mumlar.csv | --yahoo] [--cikti klasör]
 ///     [--strateji varsayilan|klasik] [--ufuk gunici|haftalik|aylik] [--puan 70] [--vwap 1|0] [--ters her|guclu|kapali]
 ///     [--hedef 2|yok] [--iz 2|yok] [--gunhedef 0,01|yok] [--sonalim 16:00|yok]
+///     [--rejim 1|0] [--adx 20|yok] [--goreceli 1|0] [--hacim 2|yok]      (T31 modülleri; varsayılan hepsi kapalı)
 /// </code>
 /// Strateji seçenekleri (T27) önce <c>--strateji</c> ile seçilen ayara uygulanır; risk kurallarını değiştirmez.
 /// CSV verilmezse yapay veri kullanılır (yalnız yazılım denemesi). CSV, göstergelerin ısınması için başlangıçtan önceki geçmişi de
@@ -58,7 +59,18 @@ public static class GeriTestKomutu
             GeceTasima = al("--gece") is { } g ? g == "1" : s.GeceTasima,
             Tasima = al("--tasima") switch { null => s.Tasima, "hepsi" => TasimaKosulu.Hepsi, "kar" => TasimaKosulu.Kardakiler, var x => throw new ArgumentException($"--tasima: hepsi ya da kar (verilen {x}).") },
             EnCokTasimaGunu = al("--tasimagun") is { } tg ? int.Parse(tg, CultureInfo.InvariantCulture) : s.EnCokTasimaGunu,
+            Moduller = ModulOku(s.Moduller),
         };
+        ModulAyarlari ModulOku(ModulAyarlari m)
+        {
+            bool Acik(string ad) => al(ad) switch { null or "0" => false, "1" => true, var x => throw new ArgumentException($"{ad}: 1 ya da 0 (verilen {x}).") };
+            var (adx, hacim) = (Ondalik("--adx", null), Ondalik("--hacim", null));
+            return m with
+            {
+                RejimFiltresi = Acik("--rejim"), GoreceliGuc = Acik("--goreceli"),
+                TrendGucu = adx is not null, EnAzAdx = adx ?? m.EnAzAdx, OlaganDisiHacim = hacim is not null, HacimKati = hacim ?? m.HacimKati,
+            };
+        }
         return s.Dogrula() is { } hata ? throw new ArgumentException($"Strateji: {hata}") : s;
     }
 

@@ -78,6 +78,7 @@ public static class IslemOzeti
         "HedefSatisi" => "Hedefte yarım satış",
         "GunHedefi" => "Günlük hedef",
         "GeceTasima" => "Gece taşıma",
+        "HacimUyarisi" => "Olağandışı hacim",
         _ => tur,
     };
 

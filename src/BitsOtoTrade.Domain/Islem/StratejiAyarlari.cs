@@ -109,6 +109,9 @@ public sealed record StratejiAyarlari
     /// <summary>Taşınan pozisyon bu kadar işlem günü sonra gün sonunda satılır.</summary>
     public int EnCokTasimaGunu { get; init; } = 10;
 
+    /// <summary>T31: seçimli modüller (rejim, trend gücü, göreceli güç, olağandışı hacim); varsayılan kapalı.</summary>
+    public ModulAyarlari Moduller { get; init; } = ModulAyarlari.Kapali;
+
     /// <summary>T27 öncesi davranış: her SAT uyarısında çıkış, ek filtre yok.</summary>
     public static StratejiAyarlari Klasik { get; } = new();
 
@@ -144,7 +147,7 @@ public sealed record StratejiAyarlari
         if (IzSurenStopAtr is { } k && (k < 0.5m || k > 10m)) return "İz süren stop 0,5–10 ATR arasında olmalı.";
         if (GunlukHedef is { } g && (g <= 0m || g > 0.10m)) return "Günlük hedef %0–%10 arasında olmalı.";
         if (EnCokTasimaGunu is < 1 or > 30) return "En çok taşıma 1–30 işlem günü olmalı.";
-        return null;
+        return Moduller.Dogrula();
     }
 }
 

@@ -27,14 +27,19 @@ public sealed class DemoServisi(
     SeansTakvimi takvim,
     RiskAyarlari? ayarlar = null,
     ILogger<DemoServisi>? log = null,
-    StratejiAyarlari? strateji = null)
+    StratejiAyarlari? strateji = null,
+    ModulAyarlari? moduller = null)
 {
     private readonly IslemMotoru _motor = new(ayarlar, strateji);
     // T27: strateji verilmediyse her oturum kendi seçimiyle (ufuk + profil) çalışır; aynı ayar için motor bir kez kurulur.
     private readonly StratejiAyarlari? _sabitStrateji = strateji;
     private readonly Dictionary<StratejiAyarlari, IslemMotoru> _motorlar = [];
 
-    private StratejiAyarlari StratejiAyari(AktifDemo d) => _sabitStrateji ?? d.Strateji.Ayarlar;
+    // T31: modüller Worker ayarından gelir ve yalnız geliştirilmiş profile uygulanır; klasik profil karşılaştırma için değişmez.
+    private readonly ModulAyarlari _moduller = moduller ?? ModulAyarlari.Kapali;
+
+    private StratejiAyarlari StratejiAyari(AktifDemo d) => _sabitStrateji
+        ?? (d.Strateji.Profil == StratejiProfili.Klasik ? d.Strateji.Ayarlar : d.Strateji.Ayarlar with { Moduller = _moduller });
 
     private IslemMotoru Motor(AktifDemo d)
     {
@@ -64,6 +69,16 @@ public sealed class DemoServisi(
     /// <summary>BIST 100 endeksi (T28 piyasa yönü filtresi). Veri kaynağı bu kodla endeks mumlarını verir (Yahoo: XU100.IS).</summary>
     public static readonly Sembol EndeksSembolu = new("XU100");
 
+    /// <summary>Olağan hacim için okunan 5 dakikalık geçmiş (≈ 13 işlem günü).</summary>
+    private const int HacimMumu = 1300;
+
+    /// <summary>Rejim için okunan günlük endeks geçmişi (takvim günü; oynaklık ortancası 120 işlem günü + ısınma).</summary>
+    private const int EndeksGunu = 300;
+
+    // T31: olağandışı hacim kaydı hesap ve pay başına günde bir kez (bellekte; Worker yeniden başlarsa bir kez daha yazılabilir).
+    private readonly Dictionary<(Guid Hesap, Sembol Pay), DateOnly> _hacimUyarilari = [];
+    private IReadOnlyList<Mum> _endeksGunluk = [];
+
     private DateTimeOffset? _endeksAni;
     private EndeksDurumu? _endeks;
 
@@ -76,6 +91,7 @@ public sealed class DemoServisi(
         if (_endeksAni == an) return _endeks;
         _endeksAni = an;
         _endeks = null;
+        _endeksGunluk = [];
         try
         {
             var gunBasi = IstanbulSaati.Utc(IstanbulSaati.TarihVeSaat(an).Tarih, TimeOnly.MinValue);
@@ -84,21 +100,46 @@ public sealed class DemoServisi(
             if (bes.Count == 0 || an - bes[^1].Baslangic > TimeSpan.FromMinutes(30)) return null;
             var ema = BitsOtoTrade.Analysis.Gostergeler.Ema.Hesapla(bes.Select(m => m.Kapanis).ToList(), 20)[^1];
             var once = bes.LastOrDefault(m => m.Baslangic < gunBasi)?.Kapanis;
-            var gunluk = (await veri.GecmisMumlarAsync(EndeksSembolu, ZamanDilimi.BirGun, an.AddDays(-120), gunBasi, iptal))
-                .Where(m => m.Baslangic < gunBasi).OrderBy(m => m.Baslangic).Select(m => m.Kapanis).ToList();
+            _endeksGunluk = [.. (await veri.GecmisMumlarAsync(EndeksSembolu, ZamanDilimi.BirGun, an.AddDays(-EndeksGunu), gunBasi, iptal))
+                .Where(m => m.Baslangic < gunBasi).OrderBy(m => m.Baslangic)];
+            var gunluk = _endeksGunluk.Where(m => m.Baslangic >= an.AddDays(-120)).Select(m => m.Kapanis).ToList();
             bool? yukari = null;
             if (gunluk.Count >= 31)
             {
                 var (k, u) = (BitsOtoTrade.Analysis.Gostergeler.Ema.Hesapla(gunluk, 10)[^1], BitsOtoTrade.Analysis.Gostergeler.Ema.Hesapla(gunluk, 30)[^1]);
                 if (k is { } kk && u is { } uu) yukari = kk > uu;
             }
-            _endeks = new EndeksDurumu(bes[^1].Kapanis, ema, once, yukari);
+            _endeks = new EndeksDurumu(bes[^1].Kapanis, ema, once, yukari, PiyasaRejimiTespiti.Hesapla(_endeksGunluk, bes[^1].Kapanis));
         }
         catch (Exception hata) when (hata is not OperationCanceledException)
         {
             _log.LogWarning(hata, "BIST 100 verisi okunamadı; endeks filtresi bu mumda alım yaptırmaz");
         }
         return _endeks;
+    }
+
+    private static readonly System.Globalization.CultureInfo Tr = System.Globalization.CultureInfo.GetCultureInfo("tr-TR");
+
+    /// <summary>
+    /// T31 modül ölçüleri; yalnız açık modülün verisi okunur. Hacim her mumda (uyarı kaydı için), diğerleri yalnız AL uyarısında.
+    /// Endeks durumu önceden okunmuş olmalı (göreceli güç aynı günlük mumları kullanır).
+    /// </summary>
+    private async Task<ModulOlcumu> OlcumAsync(Sembol s, DateTimeOffset an, bool alVar, List<StratejiAyarlari> ayarlari, CancellationToken iptal)
+    {
+        var o = new ModulOlcumu();
+        if (ayarlari.Any(x => x.Moduller.OlaganDisiHacim))
+            o = o with { GoreceliHacim = ModulOlculeri.GoreceliHacim(await mumlar.SonMumlarAsync(s, ZamanDilimi.BesDakika, HacimMumu, an, iptal)) };
+        if (!alVar) return o;
+        if (ayarlari.Any(x => x.Moduller.TrendGucu)
+            && ModulOlculeri.TrendGucu([.. (await mumlar.SonMumlarAsync(s, ZamanDilimi.BirSaat, AnalizDongusu.GecmisMumSayisi, an, iptal))
+                .Where(m => m.Baslangic.AddHours(1) <= an)]) is { } t)
+            o = o with { Adx = t.Adx, TrendYukari = t.Yukari };
+        if (ayarlari.Any(x => x.Moduller.GoreceliGuc))
+        {
+            var gunBasi = IstanbulSaati.Utc(IstanbulSaati.TarihVeSaat(an).Tarih, TimeOnly.MinValue);
+            o = o with { GoreceliGuc = ModulOlculeri.GoreceliGuc(await mumlar.SonMumlarAsync(s, ZamanDilimi.BirGun, 60, gunBasi, iptal), _endeksGunluk) };
+        }
+        return o;
     }
 
     /// <summary>İşlenemeyen hesap-mum sayısı (servis durumu ve testler için).</summary>
@@ -125,9 +166,12 @@ public sealed class DemoServisi(
         if (seans is null) return 0;
 
         var baglam = await BaglamAsync(mum, sonuc, an, seans, demolar.Any(x => StratejiAyari(x).Ufuk != AnalizUfku.GunIci), iptal);
-        // T28: BIST 100 durumu yalnız AL uyarısı varken ve endeks filtresi kullanan oturum varsa okunur (mum anı başına bir kez).
-        var endeks = baglam.Uyarilar.Any(u => u.Yon == IslemYonu.Al) && demolar.Any(x => StratejiAyari(x).Endeks != EndeksFiltresi.Kapali)
+        // T28: BIST 100 durumu yalnız AL uyarısı varken ve endeksi kullanan oturum varsa okunur (mum anı başına bir kez).
+        var alVar = baglam.Uyarilar.Any(u => u.Yon == IslemYonu.Al);
+        var ayarlari = demolar.Select(StratejiAyari).ToList();
+        var endeks = alVar && ayarlari.Any(x => x.Endeks != EndeksFiltresi.Kapali || x.Moduller.RejimFiltresi || x.Moduller.GoreceliGuc)
             ? await EndeksAsync(an, iptal) : null;
+        var olcum = ayarlari.Any(x => x.Moduller.AcikVar) ? await OlcumAsync(mum.Sembol, an, alVar, ayarlari, iptal) : null;
         var islenen = 0;
         foreach (var demo in demolar)
         {
@@ -145,6 +189,7 @@ public sealed class DemoServisi(
                 if (!izleniyor && _eldekiler.TryGetValue(demo.HesapId, out var elde) && !elde.Contains(mum.Sembol)) continue;
                 HashSet<Sembol>? yeniEldekiler = null;
                 var kapatmaTamam = false;
+                var hacimUyarisi = false;
                 IReadOnlyList<Gerceklesme> sonDolumlar = [];
                 IReadOnlyList<RiskOlayi> sonOlaylar = [];
                 var oldu = await depo.GuncelleAsync(demo.HesapId, (_, d) =>
@@ -156,15 +201,22 @@ public sealed class DemoServisi(
                     var dolumlar = kurum.Doldur(d, mum, baglam.DolumSirasi, baglam.Bilgi.Limit);
                     foreach (var g in dolumlar) motor.Gerceklesti(d, g);
                     var r = motor.MumKapandi(d, new MumGuncellemesi(mum, seans, baglam.Bilgi, baglam.Uyarilar, baglam.Trend, izleniyor ? oran : null,
-                        baglam.Vwap, baglam.Atr, endeks));
+                        baglam.Vwap, baglam.Atr, endeks, olcum));
+                    var olaylar = r.Olaylar;
+                    var modul = motor.Strateji.Moduller;
+                    hacimUyarisi = izleniyor && modul.OlaganDisiHacim && olcum?.GoreceliHacim >= modul.HacimKati
+                        && _hacimUyarilari.GetValueOrDefault((demo.HesapId, mum.Sembol)) != tarih;
+                    if (hacimUyarisi) olaylar = [.. olaylar, new RiskOlayi(an, RiskOlayiTuru.HacimUyarisi, mum.Sembol,
+                        string.Create(Tr, $"Son 15 dakikanın hacmi olağanın {olcum!.GoreceliHacim:0.0} katı (son fiyat {mum.Kapanis:N2}). Yönü göstermez."))];
                     yeniEldekiler = Eldekiler(d);
                     kapatmaTamam = d.KapatmaTamam;
-                    (sonDolumlar, sonOlaylar) = (dolumlar, r.Olaylar);
-                    return new IslemKaydi(dolumlar, r.Olaylar, Gunluk: d.GunlukSonuc(Ayarlar));
+                    (sonDolumlar, sonOlaylar) = (dolumlar, olaylar);
+                    return new IslemKaydi(dolumlar, olaylar, Gunluk: d.GunlukSonuc(Ayarlar));
                 }, iptal);
                 // Önbellek yalnız kayıt başarıyla yazıldıktan sonra güncellenir; geri alınan durum önbelleğe girmez.
                 if (oldu && yeniEldekiler is not null) _eldekiler[demo.HesapId] = yeniEldekiler;
                 else _eldekiler.Remove(demo.HesapId);
+                if (oldu && hacimUyarisi) _hacimUyarilari[(demo.HesapId, mum.Sembol)] = tarih;
                 // K-033: "hepsini sat ve durdur" tamamlandı: deneme biter, sonuç saklanır.
                 if (oldu && kapatmaTamam) await depo.OturumuBitirAsync(demo.HesapId, "kullanıcı: hepsi satıldı ve durduruldu", an, Ayarlar, iptal);
                 if (oldu)

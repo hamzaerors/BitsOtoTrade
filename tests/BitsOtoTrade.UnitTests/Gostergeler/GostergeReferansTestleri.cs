@@ -27,6 +27,15 @@ public sealed class GostergeReferansTestleri
         Karsilastir(Atr.Hesapla(Veri.Mumlar), Veri.Kolonlar["atr14"], "atr14");
 
     [Fact]
+    public void Adx14_ve_yon_cizgileri_referansla_eslesir()
+    {
+        var sonuc = Adx.Hesapla(Veri.Mumlar);
+        Karsilastir(sonuc.Adx, Veri.Kolonlar["adx14"], "adx14");
+        Karsilastir(sonuc.ArtiDi, Veri.Kolonlar["arti_di14"], "arti_di14");
+        Karsilastir(sonuc.EksiDi, Veri.Kolonlar["eksi_di14"], "eksi_di14");
+    }
+
+    [Fact]
     public void Macd_12_26_9_referansla_eslesir()
     {
         var sonuc = Macd.Hesapla(Veri.Kapanislar);

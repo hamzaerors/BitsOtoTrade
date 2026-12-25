@@ -109,6 +109,12 @@ için verir; göstergelerin ısınması ~33 işlem günü yediği için Yahoo il
 
 **Demo bu veriyle piyasayı ~15 dakika geriden izler** (T30): kararlar ve dolumlar verinin kendi saatine göredir. Gerçek emirde kullanılamaz.
 
+**Seçimli modüller** (T31, hepsi kapalı gelir). Geriye dönük testte tek tek açıp modülsüz sonuçla karşılaştırın:
+`--rejim 1` (BIST 100 sert düşüşteyse alım yok), `--adx 20` (saatlik trend yukarı ve yeterince güçlü), `--goreceli 1` (pay 20 günde
+BIST 100'den iyi), `--hacim 2` (hacim aynı saatin olağan düzeyinin 2 katı). Sonucu iki ayrı hisse grubunda da iyileştiren modülü Demo'da açmak için
+Worker `appsettings.json` içindeki `Moduller` bölümünde ilgili değeri `true` yapıp Worker'ı yeniden başlatın. Ayar geliştirilmiş profildeki tüm
+Demo oturumlarına uygulanır; ekrandan yapılan geri testlere uygulanmaz.
+
 **Canlı (gecikmeli) çalıştırma: ayrı veritabanı gerekir.** Yapay ve gerçek mumlar karışmasın diye Worker, yapay veri bulunan
 veritabanında Yahoo ile **başlamaz** (kırmızı çizgi 7). Mevcut `bitsoto` veritabanınız yapay veri içerir; Yahoo için ikinci bir
 veritabanı açın (bir kez):
