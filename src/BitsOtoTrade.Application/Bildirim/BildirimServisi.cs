@@ -10,13 +10,16 @@ namespace BitsOtoTrade.Application.Bildirim;
 /// Uyarıları kullanıcıların açtığı kanallardan gönderir (G-07, N-07). Önce kuyruğa yazılır (aynı uyarı aynı kanala
 /// bir kez), sonra gönderilir; geçici hata yeniden denenir. Kanal başına saatlik üst sınır SMS maliyetini ve
 /// rahatsızlığı sınırlar. Gecikmiş uyarılar bildirilmez (işlem kararı değildir). Demo hesabın alım-satım olayları bu
-/// servise hiç gelmez; yalnız ekranda gösterilir (G-11).
+/// servise hiç gelmez; yalnız ekranda gösterilir (G-11). Gecikmeli kaynak anlık veri gibi işlenir (K-039): geriye bakış
+/// kaynağın gecikmesi kadar uzar ve mesajda verinin gecikmeli olduğu yazar.
 /// </summary>
 public sealed class BildirimServisi(
-    IBildirimDeposu depo, IEnumerable<IBildirimKanali> kanallar, ISaat saat, BildirimAyarlari? ayarlar = null, ILogger<BildirimServisi>? log = null)
+    IBildirimDeposu depo, IEnumerable<IBildirimKanali> kanallar, ISaat saat, BildirimAyarlari? ayarlar = null, ILogger<BildirimServisi>? log = null,
+    TimeSpan veriGecikmesi = default)
 {
     private readonly Dictionary<string, IBildirimKanali> _kanallar = kanallar.ToDictionary(k => k.Ad);
     private readonly BildirimAyarlari _a = ayarlar ?? new BildirimAyarlari();
+    private readonly TimeSpan _geriyeBakis = (ayarlar ?? new BildirimAyarlari()).GeriyeBakis + veriGecikmesi;
     private readonly ILogger _log = log ?? NullLogger<BildirimServisi>.Instance;
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");
 
@@ -29,7 +32,7 @@ public sealed class BildirimServisi(
         var simdi = saat.SimdiUtc;
         var kullanicilar = new HashSet<Guid>();
         var filtreler = new Dictionary<Guid, UyariFiltresi>();
-        foreach (var u in await depo.YeniUyarilarAsync(simdi - _a.GeriyeBakis, iptal))
+        foreach (var u in await depo.YeniUyarilarAsync(simdi - _geriyeBakis, iptal))
         foreach (var k in await depo.PayiIzleyenlerAsync(u.Sembol, iptal))
         {
             kullanicilar.Add(k);
@@ -62,7 +65,7 @@ public sealed class BildirimServisi(
     {
         var simdi = saat.SimdiUtc;
         var hedefler = await depo.HedeflerAsync(kullanici, iptal);
-        var uyarilar = (await depo.YeniUyarilarAsync(simdi - _a.GeriyeBakis, iptal)).ToDictionary(u => u.Id);
+        var uyarilar = (await depo.YeniUyarilarAsync(simdi - _geriyeBakis, iptal)).ToDictionary(u => u.Id);
         var gonderilen = 0;
         foreach (var kayit in await depo.BekleyenlerAsync(kullanici, iptal))
         {
@@ -77,7 +80,7 @@ public sealed class BildirimServisi(
                 continue;
             }
 
-            var mesaj = Mesaj(uyari);
+            var mesaj = Mesaj(uyari, veriGecikmesi);
             var basarili = false;
             string? sonHata = null;
             foreach (var hedef in hedefler.Where(h => h.Kanal == kayit.Kanal).ToList())
@@ -107,13 +110,13 @@ public sealed class BildirimServisi(
         return gonderilen;
     }
 
-    public static BildirimMesaji Mesaj(BildirilecekUyari u)
+    public static BildirimMesaji Mesaj(BildirilecekUyari u, TimeSpan veriGecikmesi = default)
     {
         var yon = u.Yon == "al" ? "AL" : "SAT";
         var dilim = u.Dilim switch { "5dk" => "5 dk", "1s" => "1 saat", _ => "günlük" };
         return new BildirimMesaji(
             $"{yon} {u.Sembol} · {dilim} · {u.Puan.ToString("0", Tr)} puan",
-            $"Giriş {u.Giris.ToString("N2", Tr)} · Stop {u.Stop.ToString("N2", Tr)} · İlk hedef {u.IlkHedef.ToString("N2", Tr)} ({(u.Guc == "guclu" ? "güçlü" : "orta")}). Yatırım tavsiyesi değildir.",
+            $"Giriş {u.Giris.ToString("N2", Tr)} · Stop {u.Stop.ToString("N2", Tr)} · İlk hedef {u.IlkHedef.ToString("N2", Tr)} ({(u.Guc == "guclu" ? "güçlü" : "orta")}). {(veriGecikmesi > TimeSpan.Zero ? $"Fiyatlar ~{(int)veriGecikmesi.TotalMinutes} dk gecikmeli. " : "")}Yatırım tavsiyesi değildir.",
             $"/hisse/{u.Sembol}");
     }
 }

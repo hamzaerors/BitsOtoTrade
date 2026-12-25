@@ -39,6 +39,14 @@ if (args.Contains("geri-test"))
     Environment.ExitCode = await GeriTestKomutu.CalistirAsync(args, takvimAyari);
     return;
 }
+// Modül varyantlarını iki hisse grubunda karşılaştırma (PRJ-0004 T33): veritabanı gerekmez.
+if (args.Contains("karsilastir"))
+{
+    var takvimAyari = new SeansTakvimi(builder.Configuration.GetSection("Seans:Tatiller").Get<DateOnly[]>() ?? [],
+        builder.Configuration.GetSection("Seans:YarimGunler").Get<DateOnly[]>() ?? []);
+    Environment.ExitCode = await KarsilastirKomutu.CalistirAsync(args, takvimAyari);
+    return;
+}
 // Yahoo'dan gecikmeli geçmiş veriyi CSV'ye indirme (PRJ-0004 T25): veritabanı gerekmez.
 if (args.Contains("veri-indir"))
 {
@@ -113,7 +121,7 @@ builder.Services.AddSingleton<IBildirimKanali>(sp => new TarayiciKanali(pushIste
 builder.Services.AddSingleton<IBildirimKanali>(new EPostaKanali(smtp, ayar["UygulamaAdresi"] ?? "http://localhost:5090"));
 builder.Services.AddSingleton<IBildirimKanali, SmsKanali>();
 builder.Services.AddSingleton(sp => new BildirimServisi(sp.GetRequiredService<IBildirimDeposu>(), sp.GetServices<IBildirimKanali>(),
-    sp.GetRequiredService<ISaat>(), log: sp.GetRequiredService<ILogger<BildirimServisi>>()));
+    sp.GetRequiredService<ISaat>(), log: sp.GetRequiredService<ILogger<BildirimServisi>>(), veriGecikmesi: sp.GetRequiredService<IPiyasaVerisi>().VeriGecikmesi));
 builder.Services.AddHostedService<BildirimArkaPlanServisi>();
 builder.Services.AddSingleton(sp => new SistemAlarmServisi(sp.GetRequiredService<IServisDurumuDeposu>(), sp.GetRequiredService<IBildirimDeposu>(),
     sp.GetServices<IBildirimKanali>(), sp.GetRequiredService<SeansTakvimi>(), sp.GetRequiredService<ISaat>(),
@@ -124,7 +132,8 @@ builder.Services.AddHostedService<MetrikOzetiServisi>();
 
 // ---- Ekrandan başlatılan geriye dönük test (PRJ-0004 T26): veri Yahoo'dan (gecikmeli), canlı veri kaynağından bağımsız. ----
 builder.Services.AddSingleton<BitsOtoTrade.Application.Rapor.IGeriTestDeposu, GeriTestDeposu>();
-if (builder.Configuration.GetValue("GeriTest:Acik", true)) builder.Services.AddHostedService<GeriTestArkaPlanServisi>();
+if (builder.Configuration.GetValue("GeriTest:Acik", true)) builder.Services.AddHostedService(sp => ActivatorUtilities.CreateInstance<GeriTestArkaPlanServisi>(sp,
+    builder.Environment.IsDevelopment() && builder.Configuration.GetValue("GeriTest:YapayVeri", false)));
 
 builder.Services.AddSingleton<HazirlikDenetimi>();
 var host = builder.Build();

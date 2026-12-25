@@ -112,9 +112,20 @@ için verir; göstergelerin ısınması ~33 işlem günü yediği için Yahoo il
 **Seçimli modüller** (T31, hepsi kapalı gelir). Geriye dönük testte tek tek açıp modülsüz sonuçla karşılaştırın:
 `--rejim 1` (BIST 100 sert düşüşteyse alım yok), `--adx 20` (saatlik trend yukarı ve yeterince güçlü), `--goreceli 1` (pay 20 günde
 BIST 100'den iyi), `--hacim 2` (hacim aynı saatin olağan düzeyinin 2 katı). Birden çok modül açıkken `--onay hepsi` (varsayılan)
-hepsinin onayını, `--onay 2` en az ikisininkini ister; rejim oy vermez, sert düşüşte her zaman durdurur. Sonucu iki ayrı hisse grubunda da iyileştiren modülü Demo'da açmak için
-Worker `appsettings.json` içindeki `Moduller` bölümünde ilgili değeri `true` yapıp (oylama için `Koordinasyon`: `Oylama`, `EnAzOnay`) Worker'ı yeniden başlatın. Ayar geliştirilmiş profildeki tüm
-Demo oturumlarına uygulanır; ekrandan yapılan geri testlere uygulanmaz.
+hepsinin onayını, `--onay 2` en az ikisininkini ister; rejim oy vermez, sert düşüşte her zaman durdurur. `--fren 3` gün içinde üst üste 3 zararda yeni
+alımı keser, `--maliyet 0,25` maliyeti riskinin dörtte birini aşan işlemi reddeder (T33; ikisi de veto). Sonucu iki ayrı hisse grubunda da iyileştiren modülü Demo'da
+yeni deneme formundan açın (T33). Seçimi olmayan eski oturumlar için Worker `appsettings.json` içindeki `Moduller` bölümünde ilgili değeri `true` yapıp (oylama için `Koordinasyon`: `Oylama`, `EnAzOnay`) Worker'ı yeniden başlatın. Geriye dönük test ekranında da aynı seçim vardır.
+
+**Modülleri topluca karşılaştırma** (T33): önce veri indirilir, sonra on varyant iki ayrı 16'lı hisse grubunda denenir. Her deneme
+`denemeler.csv` dosyasına eklenir; bu dosyayı silmeyin, çok deneme yapınca şansla iyi görünen sonucu ayırt etmeye yarar.
+
+```powershell
+dotnet run --project src\BitsOtoTrade.Worker -- veri-indir --cikti yahoo.csv --paylar GARAN,THYAO,ASELS,ENERY,SKBNK,EDATA,AKBNK,BIMAS,KCHOL,EREGL,TUPRS,SISE,YKBNK,SAHOL,PGSUS,FROTO,TCELL,TOASO,ARCLK,PETKM,KOZAL,HEKTS,SASA,ISCTR,VAKBN,HALKB,TAVHL,MGROS,ULKER,DOHOL,ENKAI,OYAKC,XU100
+dotnet run --project src\BitsOtoTrade.Worker -- karsilastir --csv yahoo.csv --baslangic <ilk gün> --bitis <son gün>
+```
+
+İlk gün, indirilen 5 dakikalık verinin başından en az 33 işlem günü sonra olmalı (göstergeler ısınsın). Rapor `karsilastirma.md`:
+aday olmak için iki grupta da kâr, modülsüz tabandan iyi sonuç ve günlük getiride t ≥ 3 gerekir.
 
 **Canlı (gecikmeli) çalıştırma: ayrı veritabanı gerekir.** Yapay ve gerçek mumlar karışmasın diye Worker, yapay veri bulunan
 veritabanında Yahoo ile **başlamaz** (kırmızı çizgi 7). Mevcut `bitsoto` veritabanınız yapay veri içerir; Yahoo için ikinci bir

@@ -113,14 +113,15 @@ public sealed record TarayiciAboneligiIstegi(string Adres, string P256dh, string
 /// T27: ufuk "gunici" (varsayılan), "haftalik" ya da "aylik"; strateji "gelismis" (varsayılan) ya da "klasik".
 /// T28: BIST 100 filtresi (boşsa açık) ve gece taşıma (boşsa kapalı); ikisi yalnız geliştirilmiş stratejide geçerlidir.
 /// </summary>
-public sealed record DemoBaslatIstegi(decimal Tutar, string? Ufuk = null, string? Strateji = null, bool? BistFiltresi = null, bool? GeceTasima = null);
+public sealed record DemoBaslatIstegi(decimal Tutar, string? Ufuk = null, string? Strateji = null, bool? BistFiltresi = null, bool? GeceTasima = null,
+    string? Moduller = null);
 
 /// <summary>R-15: pozitif ekleme, negatif çekme; kâr/zarar sayılmaz.</summary>
 public sealed record ParaHareketiIstegi(decimal Tutar);
 
 public sealed record DemoOturumuYaniti(long Id, decimal BaslangicTutari, DateTimeOffset Baslangic, DateTimeOffset? BitisSiniri,
     DateTimeOffset? Bitis, string? BitisNedeni, decimal? SonucTutari, string Ufuk = "gunici", string Strateji = "gelismis",
-    bool BistFiltresi = true, bool GeceTasima = false);
+    bool BistFiltresi = true, bool GeceTasima = false, string? Moduller = null);
 
 public sealed record PozisyonYaniti(string Sembol, long Adet, decimal OrtalamaMaliyet, decimal SonFiyat, decimal Stop, decimal KarZarar,
     DateTimeOffset GirisZamani, long? UyariId);
@@ -175,7 +176,11 @@ public sealed record BasariKapisiYaniti(string Genel, IReadOnlyList<KapiKriteriY
 // ---- Demo performansı (P3-1) ----
 
 public sealed record PerformansYaniti(decimal BaslangicTutari, decimal SonTutar, decimal ToplamGetiri, decimal EnBuyukDusus, int IslemSayisi,
-    decimal? KazanmaOrani, decimal? KarFaktoru, decimal OrtalamaKazanc, decimal OrtalamaKayip, decimal ToplamKomisyon, int GunSayisi);
+    decimal? KazanmaOrani, decimal? KarFaktoru, decimal OrtalamaKazanc, decimal OrtalamaKayip, decimal ToplamKomisyon, int GunSayisi, GunKarnesiYaniti? Karne = null);
+
+/// <summary>"Günü kârla kapatma" karnesi (T33). Oranlar 0–1; T: günlük getirinin t değeri (3'ün altı şanstan ayırt edilemez).</summary>
+public sealed record GunKarnesiYaniti(int KarliGun, int ZararliGun, int IslemsizGun, decimal? KarliOran, decimal? BasabasOrani,
+    decimal OrtalamaKarliGun, decimal OrtalamaZararliGun, decimal EnIyiGun, decimal EnKotuGun, int EnUzunZararSerisi, decimal? T);
 
 // ---- Ekrandan geriye dönük test (PRJ-0004 T26). Veri Yahoo'dan gecikmeli; sanal para. Ekranda "geriye dönük test" etiketi zorunlu. ----
 
@@ -183,14 +188,15 @@ public sealed record PerformansYaniti(decimal BaslangicTutari, decimal SonTutar,
 /// <summary>
 /// T27: ufuk "gunici" (varsayılan), "haftalik" ya da "aylik"; strateji "gelismis" (varsayılan) ya da "klasik".
 /// T28: BIST 100 filtresi (boşsa açık) ve gece taşıma (boşsa kapalı); ikisi yalnız geliştirilmiş stratejide geçerlidir.
+/// T33: modüller, örnek <c>rejim;adx=20;goreceli;hacim=2;fren=3;maliyet=0.25;onay=2</c>; boş metin hepsi kapalı.
 /// </summary>
 public sealed record GeriTestIstegi(IReadOnlyList<string> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar, decimal? AlimOrani = null,
-    string? Ufuk = null, string? Strateji = null, bool? BistFiltresi = null, bool? GeceTasima = null);
+    string? Ufuk = null, string? Strateji = null, bool? BistFiltresi = null, bool? GeceTasima = null, string? Moduller = null);
 
 /// <summary>Durum: "bekliyor", "calisiyor", "tamamlandi", "hata". Tamamlanınca tarihler testin fiilen kapsadığı dönemdir.</summary>
 public sealed record GeriTestOzetiYaniti(long Id, string Durum, IReadOnlyList<string> Paylar, DateOnly? Baslangic, DateOnly? Bitis, decimal Tutar,
     decimal AlimOrani, DateTimeOffset Olusturma, DateTimeOffset Guncelleme, string? Hata, string Ufuk = "gunici", string Strateji = "gelismis",
-    bool BistFiltresi = true, bool GeceTasima = false);
+    bool BistFiltresi = true, bool GeceTasima = false, string? Moduller = null);
 
 /// <summary>Gidiş-dönüş işlem: ilk alıştan pozisyon sıfırlanana kadar; fiyatlar adet ağırlıklı ortalama, net = brüt − komisyon.</summary>
 public sealed record GidisDonusYaniti(string Sembol, DateTimeOffset Alis, decimal AlisFiyati, DateTimeOffset Satis, decimal SatisFiyati, long Adet,
@@ -208,4 +214,6 @@ public sealed record GeriTestYaniti(
     IReadOnlyList<GidisDonusYaniti> Islemler,
     IReadOnlyList<IslemYaniti> Gerceklesmeler,
     IReadOnlyList<RiskOlayiYaniti> Olaylar,
-    string? StratejiOzeti = null);
+    string? StratejiOzeti = null,
+    decimal? AlTutGetirisi = null,
+    decimal? EndeksGetirisi = null);

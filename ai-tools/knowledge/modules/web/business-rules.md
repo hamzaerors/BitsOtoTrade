@@ -42,4 +42,6 @@ staleness_policy: update-when-source-path-changes
 - İzleme listesi değişince yeni payın canlı uyarıları sayfa yenilenene kadar gelmez (canlı grup bağlantıda kurulur).
 | Analiz ufku ve strateji seçimi yalnız alımı sıkılaştırır; pozisyonlar her zaman gün içinde kapanır, risk kuralları değişmez. Geçersiz kod API'de 400 döner | Demo, Geriye dönük test | PRJ-0004 T27 |
 | BIST 100 filtresi ve gece taşıma yalnız geliştirilmiş stratejide seçilebilir (klasikte onay kutuları kapalı); API'de boş değer filtre açık, gece taşıma kapalı demektir | Demo, Geriye dönük test | PRJ-0004 T28, K-037 |
+| Modüller yalnız geliştirilmiş stratejide seçilebilir; klasikte kutular kapalı ve istek modül taşımaz. Bilinmeyen ya da sınır dışı modül kodu API'de 400 döner | Demo, Geriye dönük test | PRJ-0004 T33 |
+| Kârlı gün oranı hiçbir ekranda tek başına gösterilmez: başabaş oranı, en kötü gün ve t değeri yanındadır | Demo, Geriye dönük test | PRJ-0004 T33, K-039 |
 | Ayarlar ekranı R-08 maliyetini kalemleriyle gösterir: komisyon, BSMV, borsa payı, bir yönde toplam ve fiyat adımı cinsinden kayma | Ayarlar | K-037 |

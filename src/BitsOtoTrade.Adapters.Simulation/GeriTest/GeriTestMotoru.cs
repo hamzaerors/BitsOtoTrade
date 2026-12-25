@@ -45,7 +45,9 @@ public sealed record GeriTestSonucu(
     int AcikKalanUyari,
     IReadOnlyList<DonemSonucu> Donemler,
     IReadOnlyList<Gerceklesme> Gerceklesmeler,
-    IReadOnlyList<RiskOlayi> Olaylar);
+    IReadOnlyList<RiskOlayi> Olaylar,
+    IReadOnlyList<GunlukSonuc> Gunler,
+    Kiyas Kiyas);
 
 /// <summary>
 /// Geriye dönük test (G-18). Canlıdakiyle aynı analiz döngüsü, Demo servisi, işlem motoru (R-01–R-15, K-032), sanal aracı kurum
@@ -115,7 +117,22 @@ public static class GeriTestMotoru
             donemler.Add(new DonemSonucu(ad, b, s, dUyari.Count, dUyari.Count(u => u.Dilim == ZamanDilimi.BesDakika),
                 Performans.Hesapla(baslangicTutari, dGun, dIslem), BasariKapisi.Hesapla(dUyari, dGun, risk), UyariBasariRaporu.Hesapla(dUyari)));
         }
-        return new GeriTestSonucu(a, gunSayisi, mumSayisi, formasyonlar.Sayi, uyarilar.AcikSayisi, donemler, islem.Gerceklesmeler, islem.Olaylar);
+        return new GeriTestSonucu(a, gunSayisi, mumSayisi, formasyonlar.Sayi, uyarilar.AcikSayisi, donemler, islem.Gerceklesmeler, islem.Olaylar, gunler,
+            await KiyasAsync(kaynak, a, risk, iptal));
+    }
+
+    /// <summary>Al-tut ve BIST 100: dönemin ilk 5 dakikalık mumunun açılışından son mumunun kapanışına.</summary>
+    private static async Task<Kiyas> KiyasAsync(IPiyasaVerisi kaynak, GeriTestAyarlari a, RiskAyarlari risk, CancellationToken iptal)
+    {
+        async Task<decimal?> Getiri(Sembol s)
+        {
+            var m = await kaynak.GecmisMumlarAsync(s, ZamanDilimi.BesDakika, IstanbulSaati.Utc(a.Baslangic, TimeOnly.MinValue), IstanbulSaati.Utc(a.Bitis.AddDays(1), TimeOnly.MinValue), iptal);
+            return m.Count == 0 ? null : m.MaxBy(x => x.Baslangic)!.Kapanis / m.MinBy(x => x.Baslangic)!.Acilis - 1;
+        }
+        var paylar = new List<decimal>();
+        foreach (var p in a.Paylar) if (await Getiri(p) is { } g) paylar.Add(g);
+        var endeks = await Getiri(DemoServisi.EndeksSembolu);
+        return new Kiyas(paylar.Count == 0 ? null : Math.Round(paylar.Average() - 2 * (risk.Komisyon + risk.Kayma), 6), endeks is { } e ? Math.Round(e, 6) : null);
     }
 
     private static DateOnly Tarih(DateTimeOffset an) => IstanbulSaati.TarihVeSaat(an).Tarih;
@@ -159,6 +176,13 @@ public static class GeriTestMotoru
         else
             r.AppendLine("> Bu veride (CSV ya da Yahoo) pazar, tedbir ve sıra durumu yoktur: Yıldız Pazar ve tedbirsiz varsayıldı; devre kesici (%5) mumlardan tahmin edildi, endeks devre kesicisi yok.").AppendLine();
 
+        static string Y(decimal? v) => v is { } x ? $"%{(x * 100).ToString("0.##", Tr)}" : "—";
+        r.AppendLine("## Hiçbir şey yapmamakla kıyas (tüm dönem)").AppendLine();
+        r.AppendLine("| Seçenek | Getiri |").AppendLine("|---|---|");
+        r.AppendLine($"| Bu strateji | {Y(s.Gunler.Count == 0 ? 0 : s.Gunler[^1].Son / s.Gunler[0].GunBasi - 1)} |");
+        r.AppendLine($"| Payları eşit ağırlıkla al-tut (maliyet dahil) | {Y(s.Kiyas.AlTut)} |");
+        r.AppendLine($"| BIST 100 | {Y(s.Kiyas.Endeks)} |").AppendLine();
+
         foreach (var d in s.Donemler)
         {
             var p = d.Performans;
@@ -173,6 +197,14 @@ public static class GeriTestMotoru
             r.AppendLine($"| Ortalama kazanç / kayıp | {p.OrtalamaKazanc.ToString("N2", Tr)} / {p.OrtalamaKayip.ToString("N2", Tr)} ₺ |");
             r.AppendLine($"| Toplam komisyon | {p.ToplamKomisyon.ToString("N2", Tr)} ₺ |");
             r.AppendLine($"| Uyarı (sonuçlanmış) | {d.UyariSayisi} (5 dk: {d.BesDakikaUyari}) |").AppendLine();
+            var karne = GunKarnesi.Hesapla([.. s.Gunler.Where(g => g.Gun >= d.Baslangic && g.Gun <= d.Bitis)]);
+            r.AppendLine("**Günü kârla kapatma karnesi**").AppendLine();
+            r.AppendLine("| Ölçü | Değer |").AppendLine("|---|---|");
+            r.AppendLine($"| Kârlı / zararlı / işlemsiz gün | {karne.KarliGun} / {karne.ZararliGun} / {karne.IslemsizGun} |");
+            r.AppendLine($"| Kârlı gün oranı (başabaş için gereken) | {Y(karne.KarliOran)} ({Y(karne.BasabasOrani)}) |");
+            r.AppendLine($"| Ortalama kârlı / zararlı gün | {Y(karne.OrtalamaKarliGun)} / {Y(karne.OrtalamaZararliGun)} |");
+            r.AppendLine($"| En iyi / en kötü gün | {Y(karne.EnIyiGun)} / {Y(karne.EnKotuGun)} |");
+            r.AppendLine($"| Günlük getirinin t değeri (3'ün altı şanstan ayırt edilemez) | {(karne.T is { } t0 ? t0.ToString("0.00", Tr) : "—")} |").AppendLine();
             var sinirlar = s.Olaylar.Where(o => o.Tur is RiskOlayiTuru.GunlukSinir or RiskOlayiTuru.ToplamSinir && Tarih(o.Zaman) >= d.Baslangic && Tarih(o.Zaman) <= d.Bitis).ToList();
             if (sinirlar.Count > 0)
             {
@@ -242,6 +274,8 @@ public static class GeriTestMotoru
         s.Moduller.TrendGucu ? $"modül: saatlik trend yukarı ve ADX ≥ {s.Moduller.EnAzAdx.ToString("0.#", Tr)}" : null,
         s.Moduller.GoreceliGuc ? "modül: 20 günde BIST 100'den güçlü" : null,
         s.Moduller.OlaganDisiHacim ? $"modül: hacim olağanın ≥ {s.Moduller.HacimKati.ToString("0.#", Tr)} katı" : null,
+        s.Moduller.ZararFreni ? $"modül: üst üste {s.Moduller.EnCokArdisikZarar} zararda gün boyu alım yok" : null,
+        s.Moduller.MaliyetFiltresi ? $"modül: maliyet ≤ {s.Moduller.EnCokMaliyetR.ToString("0.##", Tr)} R" : null,
         s.Moduller is { AcikVar: true, Koordinasyon: KoordinasyonKurali.Oylama } ? $"koordinasyon: {s.Moduller.OySayisi} modülden en az {s.Moduller.EnAzOnay} onay" : null,
     }.OfType<string>());
 

@@ -94,8 +94,7 @@ public static class DemoUclari
             var gunler = (await d.GunlukSonuclarAsync(hesapId, o.Id, c)).Select(x => new GunlukSonuc(x.Gun, x.GunBasi, x.Son, x.EnYuksek, x.EnDusuk, x.Zirve)).ToList();
             var gerceklesmeler = (await d.IslemlerAsync(hesapId, o.Id, c)).Select(Gerceklesme).ToList();
             var s = Application.Rapor.Performans.Hesapla(o.BaslangicTutari, gunler, gerceklesmeler);
-            return Results.Ok(new PerformansYaniti(s.BaslangicTutari, s.SonTutar, s.ToplamGetiri, s.EnBuyukDusus, s.IslemSayisi, s.KazanmaOrani, s.KarFaktoru,
-                s.OrtalamaKazanc, s.OrtalamaKayip, s.ToplamKomisyon, s.GunSayisi));
+            return Results.Ok(RaporDonusumu.Performans(s, gunler));
         }).Produces<PerformansYaniti>().Produces(StatusCodes.Status404NotFound);
         // Dışa aktarma (P3-2): Excel'in Türkçe açabileceği CSV (';' ayırıcı, Türkçe ondalık, UTF-8 BOM).
         g.MapGet("/disa-aktar/islemler.csv", async (Guid hesapId, long? oturum, ClaimsPrincipal p, HesapDeposu h, IslemDeposu d, CancellationToken c) =>
@@ -133,12 +132,11 @@ public static class DemoUclari
         var kullanici = await k.KullaniciAsync(p.KullaniciId(), c);
         if (kullanici is null) return Results.NotFound();
         var an = saat.SimdiUtc;
-        if (StratejiSecimi.Coz(istek.Ufuk, istek.Strateji) is not { } secim)
-            return Results.BadRequest(new HataYaniti("Analiz ufku gunici, haftalik ya da aylik; strateji gelismis ya da klasik olmalı."));
+        var (secim, secimHatasi) = RaporDonusumu.Secim(istek.Ufuk, istek.Strateji, istek.BistFiltresi, istek.GeceTasima, istek.Moduller);
+        if (secim is null) return Results.BadRequest(new HataYaniti(secimHatasi!));
         try
         {
-            var id = await d.OturumBaslatAsync(hesapId, istek.Tutar, an, DemoKurallari.BitisSiniri(an, kullanici.SistemSahibi), c,
-                secim with { BistFiltresi = istek.BistFiltresi ?? true, GeceTasima = istek.GeceTasima ?? false });
+            var id = await d.OturumBaslatAsync(hesapId, istek.Tutar, an, DemoKurallari.BitisSiniri(an, kullanici.SistemSahibi), c, secim);
             return Results.Created($"/api/v1/hesaplar/{hesapId}/demo", new { Id = id });
         }
         catch (ArgumentOutOfRangeException e) { return Results.BadRequest(new HataYaniti(e.Message.Split(" (Parameter")[0])); }
@@ -198,7 +196,7 @@ public static class DemoUclari
 
     private static DemoOturumuYaniti Oturum(DemoOturumuKaydi o) =>
         new(o.Id, o.BaslangicTutari, o.Baslangic, o.BitisSiniri, o.Bitis, o.BitisNedeni, o.SonucTutari,
-            StratejiSecimi.UfukKodu((AnalizUfku)o.AnalizUfku), StratejiSecimi.ProfilKodu((StratejiProfili)o.StratejiProfili), o.BistFiltresi, o.GeceTasima);
+            StratejiSecimi.UfukKodu((AnalizUfku)o.AnalizUfku), StratejiSecimi.ProfilKodu((StratejiProfili)o.StratejiProfili), o.BistFiltresi, o.GeceTasima, o.Moduller);
 
     private static string Yon(IslemYonu y) => y == IslemYonu.Al ? "al" : "sat";
 

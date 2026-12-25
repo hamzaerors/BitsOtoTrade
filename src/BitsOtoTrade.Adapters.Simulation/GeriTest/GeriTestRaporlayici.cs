@@ -59,7 +59,7 @@ public static class GeriTestRaporlayici
             [.. mumlar.Where(m => m.Dilim == ZamanDilimi.BesDakika && paylar.Contains(m.Sembol) && m.Baslangic >= ilk && m.Baslangic < son)
                 .OrderBy(m => m.Sembol.Kod).ThenBy(m => m.Baslangic)
                 .Select(m => new GeriTestMumu(m.Sembol.Kod, m.Baslangic, m.Acilis, m.EnYuksek, m.EnDusuk, m.Kapanis, m.Hacim))],
-            GeriTestMotoru.StratejiMetni(strateji));
+            GeriTestMotoru.StratejiMetni(strateji), s.Gunler, s.Kiyas);
     }
 
     public static DateOnly IslemGunuSonra(SeansTakvimi takvim, DateOnly gun, int islemGunu)

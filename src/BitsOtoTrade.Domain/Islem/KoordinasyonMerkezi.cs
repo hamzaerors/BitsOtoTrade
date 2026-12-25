@@ -11,7 +11,7 @@ public enum KoordinasyonKurali
 }
 
 /// <summary>Bir modülün alım hakkındaki görüşü.</summary>
-/// <param name="Veto">Olumsuzsa oylamaya bakılmadan alımı durdurur (piyasa rejimi).</param>
+/// <param name="Veto">Olumsuzsa oylamaya bakılmadan alımı durdurur (piyasa rejimi, zarar freni, maliyet).</param>
 /// <param name="Aciklama">Onayda ölçülen değer, redde gerekçe.</param>
 public sealed record ModulGorusu(string Modul, bool Onay, string Aciklama, bool Veto = false);
 
@@ -25,7 +25,7 @@ public sealed record KoordinasyonKarari(string? Ret, IReadOnlyList<ModulGorusu> 
 /// <summary>
 /// Koordinasyon merkezi (PRJ-0004 T32). Seçimli modüllerin (T31) görüşlerini toplar, tek karara indirir ve gerekçesini yazar.
 /// Yetkisi yalnız alımı REDDETMEKTİR: alım başlatamaz, boyutu artıramaz, stopu ya da risk kuralını (R-01–R-15, K-032) geçersiz
-/// kılamaz. Piyasa rejimi oy vermez, veto eder. Verisi olmayan modül onay vermemiş sayılır. Durumu yoktur: aynı girdi aynı karar.
+/// kılamaz. Piyasa rejimi, zarar freni ve maliyet (T33) oy vermez, veto eder. Verisi olmayan modül onay vermemiş sayılır. Durumu yoktur: aynı girdi aynı karar.
 /// </summary>
 public static class KoordinasyonMerkezi
 {
@@ -45,7 +45,7 @@ public static class KoordinasyonMerkezi
             ret = $"koordinasyon: {onay}/{oylar.Count} onay, en az {m.EnAzOnay} gerekli ({string.Join("; ", oylar.Where(g => !g.Onay).Select(g => g.Aciklama))})";
 
         var parcalar = new List<string>();
-        if (gorusler.FirstOrDefault(g => g.Veto) is { } rejim) parcalar.Add($" {rejim.Modul}: {rejim.Aciklama}.");
+        parcalar.AddRange(gorusler.Where(g => g.Veto).Select(g => $" {g.Modul}: {g.Aciklama}."));
         if (oylar.Count > 0) parcalar.Add($" Koordinasyon: {onay}/{oylar.Count} onay ({string.Join("; ", oylar.Select(g => $"{(g.Onay ? "+" : "−")} {g.Aciklama}"))}).");
         return new(ret, gorusler, string.Concat(parcalar));
     }
@@ -54,6 +54,8 @@ public static class KoordinasyonMerkezi
     {
         var liste = new List<ModulGorusu>();
         if (m.RejimFiltresi) liste.Add(Rejim(endeks?.Rejim));
+        if (m.ZararFreni) liste.Add(Fren(o?.ArdisikZarar ?? 0, m.EnCokArdisikZarar));
+        if (m.MaliyetFiltresi) liste.Add(Maliyet(o?.MaliyetR, m.EnCokMaliyetR));
         if (m.TrendGucu) liste.Add(Trend(o, m.EnAzAdx));
         if (m.GoreceliGuc) liste.Add(GoreceliGuc(o?.GoreceliGuc));
         if (m.OlaganDisiHacim) liste.Add(Hacim(o?.GoreceliHacim, m.HacimKati));
@@ -68,6 +70,14 @@ public static class KoordinasyonMerkezi
         PiyasaRejimi.Gergin => new("Rejim", true, "gergin", Veto: true),
         _ => new("Rejim", true, "sakin", Veto: true),
     };
+
+    private static ModulGorusu Fren(int zarar, int enCok) => zarar >= enCok
+        ? new("Zarar freni", false, $"zarar freni: bugün üst üste {zarar} zarar, yeni alım yok", Veto: true)
+        : new("Zarar freni", true, $"üst üste {zarar} zarar", Veto: true);
+
+    private static ModulGorusu Maliyet(decimal? r, decimal enCok) => r is not { } x
+        ? new("Maliyet", false, "işlem maliyeti hesaplanamadı (stop girişin altında değil)", Veto: true)
+        : x > enCok ? new("Maliyet", false, M($"maliyet yüksek ({x:0.00} R > {enCok:0.00} R)"), Veto: true) : new("Maliyet", true, M($"{x:0.00} R"), Veto: true);
 
     private static ModulGorusu Trend(ModulOlcumu? o, decimal enAz)
     {

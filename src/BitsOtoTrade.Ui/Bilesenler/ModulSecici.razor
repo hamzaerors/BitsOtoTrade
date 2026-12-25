@@ -1,0 +1,51 @@
+@* PRJ-0004 T33: alıma ek koşul getiren modüller (Demo başlatma ve geriye dönük test). Hiçbiri risk kurallarını gevşetmez. *@
+<div class="mt-3" data-test="@($"{Onek}-moduller")">
+    <div class="ikincil" style="font-size: .8rem">Modüller (alımı yalnız zorlaştırır; hepsi kapalıyken strateji değişmez)</div>
+    <div class="bo-form-satir">
+        @foreach (var (kod, ad, aciklama, acik, yaz) in Satirlar())
+        {
+            <MudTooltip Text="@aciklama">
+                <MudCheckBox T="bool" Value="@(acik && !Kapali)" ValueChanged="@(v => Degistir(yaz, v))" Disabled="Kapali" Dense="true" Color="Color.Primary"
+                             Label="@ad" data-test="@($"{Onek}-modul-{kod}")" />
+            </MudTooltip>
+        }
+        @if (Secim.OySayisi > 1 && !Kapali)
+        {
+            <MudSelect T="int" Value="@(Secim.Onay < Secim.OySayisi ? Secim.Onay : 0)" ValueChanged="@(n => { Secim.Onay = n; return SecimChanged.InvokeAsync(Secim); })" Label="Koordinasyon" Variant="Variant.Outlined"
+                       Margin="Margin.Dense" Dense="true" Style="max-width: 200px" data-test="@($"{Onek}-onay")">
+                <MudSelectItem Value="0">Hepsi onaylasın</MudSelectItem>
+                @for (var n = 1; n < Secim.OySayisi; n++)
+                {
+                    var x = n;
+                    <MudSelectItem Value="x">@($"En az {x} onay")</MudSelectItem>
+                }
+            </MudSelect>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ModulSecimi Secim { get; set; } = new();
+    [Parameter] public EventCallback<ModulSecimi> SecimChanged { get; set; }
+
+    /// <summary>Klasik stratejide modül uygulanmaz.</summary>
+    [Parameter] public bool Kapali { get; set; }
+
+    [Parameter] public string Onek { get; set; } = "strateji";
+
+    private IEnumerable<(string Kod, string Ad, string Aciklama, bool Acik, Action<bool> Yaz)> Satirlar() =>
+    [
+        ("rejim", "Rejim filtresi", "BIST 100 sert düşüşteyse alım yok (veto).", Secim.Rejim, v => Secim.Rejim = v),
+        ("trend", "Trend gücü", "Saatlik trend yukarı ve ADX en az 20 olmalı.", Secim.Trend, v => Secim.Trend = v),
+        ("goreceli", "Göreceli güç", "Pay son 20 günde BIST 100'den güçlü olmalı.", Secim.Goreceli, v => Secim.Goreceli = v),
+        ("hacim", "Olağandışı hacim", "Son 15 dakikanın hacmi aynı saatlerin ortalamasının en az 2 katı olmalı.", Secim.Hacim, v => Secim.Hacim = v),
+        ("fren", "Zarar freni", "Gün içinde üst üste 3 işlem zararla kapanırsa o gün yeni alım yok (veto).", Secim.Fren, v => Secim.Fren = v),
+        ("maliyet", "Maliyet filtresi", "Gidiş-dönüş maliyet işlem riskinin dörtte birini aşıyorsa alım yok (veto).", Secim.Maliyet, v => Secim.Maliyet = v),
+    ];
+
+    private Task Degistir(Action<bool> yaz, bool deger)
+    {
+        yaz(deger);
+        return SecimChanged.InvokeAsync(Secim);
+    }
+}

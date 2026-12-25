@@ -55,6 +55,8 @@ Terimler [BistBot Analiz Dokümanı](https://claude.ai/artifact/MABUA4WNUSUbJs8f
 | Sanal aracı kurum | Demo emirlerini sonraki mumun açılışından gerçekleştiren yazılım: alışta 1 fiyat adımı kayma, komisyon + BSMV + borsa payı (R-08). |
 | Gece taşıma | Kullanıcının seçtiği, pozisyonun gün sonunda satılmayıp ertesi güne kaldığı strateji seçeneği (en çok 10 işlem günü; K-037). |
 | BIST 100 filtresi | Endeks bugün önceki kapanışının altındaysa yeni alım yapılmaması (geliştirilmiş strateji, varsayılan açık; K-037). |
+| Günü kârla kapatma karnesi | Kârlı gün oranı, başabaş için gereken oran, ortalama ve uç günler ve günlük getirinin t değeri (T33). |
+| Zarar freni | Gün içinde üst üste N işlem zararla kapanınca o gün yeni alım yapılmaması (seçimli modül, T33). |
 | Gerçek hesap | 2. fazda aracı kurum ve gerçek parayla çalışan hesap. Varsayılan kapalı; kırmızı çizgi 1. |
 | İstemci emir kimliği | Emir gönderilmeden üretilip kaydedilen benzersiz kimlik; aynı emrin iki kez gerçekleşmesini önler (G-14). |
 | Mutabakat | Açılışta kayıtlardaki pozisyonlarla aracı kurumdakilerin karşılaştırılması; farkta yeni alım kilitlenir (G-15). |

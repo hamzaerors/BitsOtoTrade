@@ -38,7 +38,8 @@ public sealed class IslemDeposuTestleri(VeriTabaniOrtami ortam)
         Assert.False(await d.GuncelleAsync(hesap, (_, _) => throw new InvalidOperationException("bitmiş oturum işlenmemeli"), default));
 
         // T27/T28: oturum seçtiği ufuk, strateji, BIST 100 filtresi ve gece taşımayla başlar; Worker bunu keşif tablosundan okur.
-        var secim = new StratejiSecimi(AnalizUfku.Haftalik, StratejiProfili.Gelismis, BistFiltresi: false, GeceTasima: true);
+        var secim = new StratejiSecimi(AnalizUfku.Haftalik, StratejiProfili.Gelismis, BistFiltresi: false, GeceTasima: true,
+            Moduller: new ModulAyarlari { RejimFiltresi = true, ZararFreni = true });
         var ikinci = await d.OturumBaslatAsync(hesap, 20_000m, An.AddDays(8), null, default, secim);
         Assert.NotEqual(id, ikinci);
         Assert.Equal(secim, Assert.Single(await d.AktifDemolarAsync(default), a => a.HesapId == hesap).Strateji);

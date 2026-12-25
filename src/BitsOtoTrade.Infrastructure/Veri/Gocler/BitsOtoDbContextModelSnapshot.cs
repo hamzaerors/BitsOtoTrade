@@ -214,6 +214,11 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                         .HasColumnType("uuid")
                         .HasColumnName("hesap_id");
 
+                    b.Property<string>("Moduller")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("moduller");
+
                     b.Property<decimal?>("SonucTutari")
                         .HasPrecision(20, 6)
                         .HasColumnType("numeric(20,6)")
@@ -349,6 +354,11 @@ namespace BitsOtoTrade.Infrastructure.Veri.Gocler
                     b.Property<Guid>("KullaniciId")
                         .HasColumnType("uuid")
                         .HasColumnName("kullanici_id");
+
+                    b.Property<string>("Moduller")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("moduller");
 
                     b.Property<DateTimeOffset>("Olusturma")
                         .HasColumnType("timestamp with time zone")

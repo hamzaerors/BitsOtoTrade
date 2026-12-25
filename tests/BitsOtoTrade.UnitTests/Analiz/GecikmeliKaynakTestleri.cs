@@ -40,12 +40,12 @@ public sealed class GecikmeliKaynakTestleri
     }
 
     [Fact]
-    public async Task Bilinen_gecikmeyle_gelen_mum_islem_kararina_girer_uyari_kaydi_gecikmis_kalir()
+    public async Task Bilinen_gecikmeyle_gelen_mum_islem_kararina_girer_ve_uyarisi_anlik_sayilir()
     {
         var (sonuclar, uyarilar) = await OynatAsync(16, KaynakGecikmesi.Yahoo);
         Assert.All(sonuclar, s => Assert.False(s.Gecikmis));
         Assert.NotEmpty(uyarilar.Kayitlar);
-        Assert.All(uyarilar.Kayitlar, k => Assert.True(k.Gecikmis));        // ekranda etiketli, dış kanala bildirilmez
+        Assert.All(uyarilar.Kayitlar, k => Assert.False(k.Gecikmis));       // K-039: bildirilir; verinin gecikmeli olduğu ekranda ve mesajda yazar
     }
 
     [Fact]

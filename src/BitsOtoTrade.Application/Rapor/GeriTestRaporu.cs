@@ -38,7 +38,9 @@ public sealed record GeriTestRaporu(
     IReadOnlyList<GeriTestGerceklesmesi> Gerceklesmeler,
     IReadOnlyList<GeriTestOlayi> Olaylar,
     IReadOnlyList<GeriTestMumu> Mumlar,
-    string? Strateji = null);
+    string? Strateji = null,
+    IReadOnlyList<GunlukSonuc>? Gunler = null,
+    Kiyas? Kiyas = null);
 
 /// <summary>Listede görünen satır; rapor yalnız tamamlanmış testte vardır.</summary>
 public sealed record GeriTestKaydiOzeti(

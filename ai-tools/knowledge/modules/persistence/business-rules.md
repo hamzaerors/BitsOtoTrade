@@ -30,6 +30,7 @@ staleness_policy: update-when-source-path-changes
 | 5 dakikalık mumlar 24 ay saklanır; diğer kayıtlar silinmez | `BakimServisi` | K-030, N-08 |
 | Demo oturumu ve geri test seçilen analiz ufkunu ve strateji profilini saklar; `aktif_demo_izle` bunları keşif tablosuna kopyalar, arka plan servisi her hesabı kendi stratejisiyle işler. İz süren stop için en yüksek kapanış, hedef satışı yapıldı bayrağı ve günlük hedef durumu `islem_durumlari.durum` içinde saklanır | `20261207211312_StratejiSecimi`, `IslemDeposu` | PRJ-0004 T27 |
 | BIST 100 filtresi ve gece taşıma seçimi oturumda ve geri testte saklanır, tetikleyiciyle keşif tablosuna kopyalanır (göçte mevcut satırlar filtre açık, gece taşıma kapalı); taşınan pozisyonun gece sayısı `islem_durumlari.durum` içinde (`tasinanGun`) | `20261207215337_BistFiltresiGeceTasima`, `IslemDeposu` | PRJ-0004 T28, K-037 |
+| Ekrandan seçilen modüller oturumda ve geri testte metin olarak saklanır (`moduller`, `ModulKodu`), tetikleyiciyle keşif tablosuna kopyalanır; null seçim yok demektir (Worker ayarı), çözülemeyen metin tüm modüller kapalı sayılır. Üst üste zarar sayısı `islem_durumlari.durum` içinde (`bugunArdisikZarar`) | `20261225233000_ModulSecimi`, `IslemDeposu` | PRJ-0004 T33 |
 
 ## Bilinen notlar
 

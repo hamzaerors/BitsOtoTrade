@@ -118,18 +118,16 @@ public sealed class AnalizDongusu(
         // Düzeltilen mum yalnız kaydedilir; o mumun kararı zaten verildi.
         var yas = saat.SimdiUtc - besDakika.Baslangic.AddMinutes(5);
         var gecikmis = kabul.Durum == MumKabulDurumu.Gecikmis || yas > GecikmeSiniri + veriGecikmesi;
-        // Kayıttaki işaret gerçek saate göredir: gecikmeli kaynağın uyarısı ekranda "gecikmiş" görünür ve dış kanala bildirilmez.
-        var uyariGecikmis = gecikmis || yas > GecikmeSiniri;
         var tumFormasyonlar = new List<FormasyonTespiti>();
         var tumUyarilar = new List<Uyari>();
         if (kabul.Durum != MumKabulDurumu.Duzeltildi)
         {
-            var sonucBes = await DilimiAnalizEtAsync(besDakika.Sembol, ZamanDilimi.BesDakika, besDakika.Baslangic.AddMinutes(5), uyariGecikmis, iptal);
+            var sonucBes = await DilimiAnalizEtAsync(besDakika.Sembol, ZamanDilimi.BesDakika, besDakika.Baslangic.AddMinutes(5), gecikmis, iptal);
             tumFormasyonlar.AddRange(sonucBes.Formasyonlar);
             tumUyarilar.AddRange(sonucBes.Uyarilar);
             foreach (var saatlik in kabul.KapananSaatlikMumlar)
             {
-                var sonucSaat = await DilimiAnalizEtAsync(saatlik.Sembol, ZamanDilimi.BirSaat, saatlik.Baslangic.AddHours(1), uyariGecikmis, iptal);
+                var sonucSaat = await DilimiAnalizEtAsync(saatlik.Sembol, ZamanDilimi.BirSaat, saatlik.Baslangic.AddHours(1), gecikmis, iptal);
                 tumFormasyonlar.AddRange(sonucSaat.Formasyonlar);
                 tumUyarilar.AddRange(sonucSaat.Uyarilar);
             }

@@ -34,6 +34,7 @@ else
                 <StratejiSecici @bind-Ufuk="_ufuk" @bind-Strateji="_strateji" @bind-BistFiltresi="_bist" @bind-GeceTasima="_gece" Onek="demo" />
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" DropShadow="false" OnClick="BaslatAsync" data-test="demo-baslat-dugme">Başlat</MudButton>
             </div>
+            <ModulSecici @bind-Secim="_moduller" Kapali="@(_strateji == "klasik")" Onek="demo" />
             <p class="ikincil mt-2 mb-0" style="font-size: .8rem" data-test="demo-strateji-aciklama">@StratejiAdlari.Aciklama(_ufuk, _strateji, _bist, _gece)</p>
         </Panel>
     }
@@ -41,7 +42,7 @@ else
     @if (_durum is { } d)
     {
         <DemoOzeti Durum="d" />
-        <div class="ikincil mt-1" style="font-size: .8rem" data-test="demo-strateji">Strateji: <strong>@StratejiAdlari.Ozet(d.Oturum.Ufuk, d.Oturum.Strateji, d.Oturum.BistFiltresi, d.Oturum.GeceTasima)</strong></div>
+        <div class="ikincil mt-1" style="font-size: .8rem" data-test="demo-strateji">Strateji: <strong>@StratejiAdlari.Ozet(d.Oturum.Ufuk, d.Oturum.Strateji, d.Oturum.BistFiltresi, d.Oturum.GeceTasima, d.Oturum.Moduller)</strong></div>
 
         @if (d.Calisiyor)
         {
@@ -107,6 +108,7 @@ else
                 }
             </ChildContent>
         </Panel>
+        <GunKarnesiPaneli Karne="_performans?.Karne" Class="mt-3" />
 
         <MudGrid Spacing="3" Class="mt-0">
             <MudItem xs="12" lg="7">
@@ -319,8 +321,9 @@ else
     private string _strateji = "gelismis";
     private bool _bist = true;
     private bool _gece;
+    private ModulSecimi _moduller = new();
 
-    private Task BaslatAsync() => CalistirAsync(id => Api.DemoBaslatAsync(id, new DemoBaslatIstegi(_baslangicTutari, _ufuk, _strateji, _bist, _gece)), "Demo başladı.");
+    private Task BaslatAsync() => CalistirAsync(id => Api.DemoBaslatAsync(id, new DemoBaslatIstegi(_baslangicTutari, _ufuk, _strateji, _bist, _gece, _strateji == "klasik" ? null : _moduller.Kod)), "Demo başladı.");
     private Task ParaAsync(int isaret) => CalistirAsync(id => Api.DemoParaHareketiAsync(id, isaret * _paraTutari), isaret > 0 ? "Eklendi." : "Çekildi.");
     private Task YenidenBaslatAsync() => CalistirAsync(id => Api.DemoYenidenBaslatAsync(id), "Bot yeniden başladı.");
 

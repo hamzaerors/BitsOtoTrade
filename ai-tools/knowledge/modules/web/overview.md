@@ -86,7 +86,8 @@ flowchart LR
 - "Demo · sanal para" ve "yapay veri" etiketleri.
 - **Yeni deneme**: sanal tutar (1.000 ₺ – 100 milyon ₺), analiz ufku (Gün içi / Haftalık / Aylık) ve strateji (Geliştirilmiş / Klasik;
   `Bilesenler/StratejiSecici.razor`, açıklama `Servisler/StratejiAdlari.cs`, PRJ-0004 T27), "BIST 100 filtresi" (varsayılan açık) ve
-  "Gece taşı" (varsayılan kapalı) onay kutuları (T28; klasikte kapalı) ve Başlat. Çalışan denemede seçim etiketle gösterilir. Son kullanıcıda 7 gün; sistem sahibinde sınırsız. Çalışan deneme
+  "Gece taşı" (varsayılan kapalı) onay kutuları (T28; klasikte kapalı), modüller (`Bilesenler/ModulSecici.razor`, T33: rejim, trend gücü, göreceli güç, olağandışı hacim,
+  zarar freni, maliyet; en az N onay) ve Başlat. Çalışan denemede seçim etiketle gösterilir. Son kullanıcıda 7 gün; sistem sahibinde sınırsız. Çalışan deneme
   varken form görünmez.
 - **Özet kartları**: tutar ve başlangıç; gün kârı ve gün başı; koruma çizgisi (%3 kârda kurulur); günlük sınır (%5); toplam sınır
   (%15) ve zirve; nakit ve bugünkü alım sayısı.
@@ -98,6 +99,8 @@ flowchart LR
   SVG, dış kütüphane yok), toplam getiri, en büyük düşüş, kapanan işlem ve kazanma oranı, kâr faktörü, ortalama kazanç/kayıp,
   komisyon, işlem günü. "İşlemler (CSV)" ve "Olaylar (CSV)" düğmeleri dosyayı indirir (`wwwroot/indir.js`; ';' ayırıcı, Türkçe
   ondalık, UTF-8 BOM; Excel'de doğrudan açılır).
+- **Günü kârla kapatma karnesi** (`Bilesenler/GunKarnesiPaneli.razor`, T33): kârlı gün oranı ve başabaş için gereken oran, kârlı/zararlı gün
+  sayısı ve ortalaması, en iyi ve en kötü gün, zarar serisi, günlük getirinin t değeri.
 - **Açık pozisyonlar**: pay, adet, maliyet, son fiyat, stop, kâr/zarar; altında bekleyen emirler (yön, adet, limit/piyasa, neden).
 - **Hisse bazında işlemler** (`Servisler/IslemOzeti.cs`): her pay için alış/satış adedi ve komisyon dahil gerçekleşen kâr/zarar
   (ortalama maliyet yöntemi); açılınca her işlemin saati, fiyatı, komisyonu, nedeni ve tetikleyen uyarı bağlantısı.
@@ -110,13 +113,14 @@ flowchart LR
 
 - "Geriye dönük test · sanal para" ve "gecikmeli veri · Yahoo Finance" etiketleri (veri her zaman Yahoo'dan).
 - **Yeni test**: paylar (varsayılan seçili hesabın izleme listesi), başlangıç/bitiş (boşsa mümkün en uzun dönem), sanal tutar, alım oranı
-  (boşsa 1 ÷ pay), analiz ufku ve strateji (T27), BIST 100 filtresi ve gece taşıma (T28; listede ve sonuçta gösterilir). Dönem: Yahoo'nun
+  (boşsa 1 ÷ pay), analiz ufku ve strateji (T27), BIST 100 filtresi ve gece taşıma (T28) ve modüller (T33); listede gösterilir. Dönem: Yahoo'nun
   son 60 işlem gününden ısınma (~33 gün) sonrası. `POST /api/v1/geri-testler`; bekleyen test varken düğme kapalı (sunucu 409).
 - **Testler**: kullanıcının son 20 testi, durum (sırada, çalışıyor, tamamlandı, hata ve nedeni), silme. Bekleyen test varken liste 3 sn'de
   bir tazelenir; başlatılan test bitince sonucu kendiliğinden açılır.
 - **Sonuç**: özet (net K/Z, getiri ve düşüş, işlem ve kazanan/kaybeden, kazanma oranı, kâr faktörü, komisyon); pay sekmeli 5 dakikalık
   grafik (`GET .../{id}/mumlar/{sembol}`), alışlar yeşil ▲ `AL #n fiyat` mumun altında, satışlar kırmızı ▼ `SAT #n fiyat` üstünde; numara
   tablo sırasıyla aynı, kısmi satış "(kısmi)", test sonunda açık kalan "(açık)". Zaman ekseni İstanbul saati (+3 sa kaydırma).
+- **Karne ve kıyas** (T33): aynı gün karnesi; altında payları eşit ağırlıkla al-tut ve BIST 100 getirisi. Yapay veriyle çalışan testte uyarı bandı.
 - **İşlem hareketleri**: gidiş-dönüş (ilk alıştan pozisyon sıfırlanana kadar) satırları: pay, alış/satış zamanı ve ortalama fiyatı, adet,
   süre, çıkış nedeni, brüt, komisyon, net; toplam satırı. Satıra tıklamak gerekirse sekmeyi değiştirir, grafiği o işleme yakınlaştırır
   (alıştan 3 sa önce – satıştan 2 sa sonra) ve alış/satış fiyatını kesikli çizgiyle gösterir; "Tüm dönem" geri döner.

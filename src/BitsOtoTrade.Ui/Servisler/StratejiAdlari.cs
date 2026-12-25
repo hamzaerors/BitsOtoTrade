@@ -6,8 +6,8 @@ public static class StratejiAdlari
     public static string Ufuk(string? kod) => kod switch { "haftalik" => "Haftalık trend", "aylik" => "Aylık trend", _ => "Gün içi" };
     public static string Profil(string? kod) => kod == "klasik" ? "Klasik" : "Geliştirilmiş";
 
-    public static string Ozet(string? ufuk, string? profil, bool bist = false, bool gece = false) =>
-        $"{Profil(profil)} · {Ufuk(ufuk)}" + (profil == "klasik" ? "" : (bist ? " · BIST 100" : "") + (gece ? " · gece taşıma" : ""));
+    public static string Ozet(string? ufuk, string? profil, bool bist = false, bool gece = false, string? moduller = null) =>
+        $"{Profil(profil)} · {Ufuk(ufuk)}" + (profil == "klasik" ? "" : (bist ? " · BIST 100" : "") + (gece ? " · gece taşıma" : "") + ModulSecimi.Ozet(moduller));
 
     /// <summary>Seçimin kısa açıklaması (formun altında).</summary>
     public static string Aciklama(string? ufuk, string? profil, bool bist = true, bool gece = false)

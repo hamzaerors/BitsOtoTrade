@@ -267,7 +267,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
                 emirler.Add(emir);
                 d.Bekleyenler.Add(emir);
                 d.BugunAlim++;
-                olaylar.Add(new(an, RiskOlayiTuru.AlimEmri, emir.Sembol, M($"{emir.Adet} lot, limit {emir.LimitFiyat:N2}, stop {emir.Stop:N2}.") + KoordinasyonMerkezi.Degerlendir(_s.Moduller, g.Endeks, g.Moduller).Ozet));
+                olaylar.Add(new(an, RiskOlayiTuru.AlimEmri, emir.Sembol, M($"{emir.Adet} lot, limit {emir.LimitFiyat:N2}, stop {emir.Stop:N2}.") + Koordinasyon(d, g, al).Ozet));
             }
             else olaylar.Add(new(an, RiskOlayiTuru.AlimReddedildi, g.Mum.Sembol, ret!));
         }
@@ -304,7 +304,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
             return (null, g.UstTrend.AylikYukari is null ? "aylık trend bilinmiyor (veri yetersiz)" : "aylık trend yukarı değil");
         if (EndeksReddi(g.Endeks) is { } endeksReddi) return (null, endeksReddi);
         // T32: modüllerin görüşü koordinasyon merkezinde birleşir; risk kuralları ve pozisyon boyutu merkezin dışındadır.
-        var koordinasyon = KoordinasyonMerkezi.Degerlendir(_s.Moduller, g.Endeks, g.Moduller);
+        var koordinasyon = Koordinasyon(d, g, al);
         if (koordinasyon.Ret is { } modulReddi) return (null, modulReddi);
         if (d.Pozisyonlar.ContainsKey(s) || d.Bekleyenler.Any(e => e.Sembol == s)) return (null, "bu payda açık pozisyon ya da bekleyen emir var");
         if (d.Pozisyonlar.Count + d.Bekleyenler.Count(e => e.Yon == IslemYonu.Al) >= _a.EnCokPozisyon) return (null, $"en çok {_a.EnCokPozisyon} pozisyon (R-12)");
@@ -379,7 +379,13 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
             d.Nakit += g.Adet * g.Fiyat - g.Komisyon;
             p.Adet -= g.Adet;
             p.SonFiyat = g.Fiyat;
-            if (p.Adet == 0) d.Pozisyonlar.Remove(g.Sembol);
+            if (p.Adet == 0)
+            {
+                d.Pozisyonlar.Remove(g.Sembol);
+                // T33: hedefte yarısı satılmış işlem, kalanı başaşta kapansa da zarar sayılmaz.
+                var zarar = !p.HedefSatildi && g.Fiyat * (1 - _a.Komisyon) < p.OrtalamaMaliyet * (1 + _a.Komisyon);
+                d.BugunArdisikZarar = zarar ? d.BugunArdisikZarar + 1 : 0;
+            }
         }
         if (emir is not null)
         {
@@ -460,6 +466,19 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
         };
     }
 
+    /// <summary>Modül görüşleri; hesaba ve işleme bağlı ölçüleri (T33: ardışık zarar, maliyet ÷ risk) motor ekler.</summary>
+    private KoordinasyonKarari Koordinasyon(HesapDurumu d, MumGuncellemesi g, UyariGirdisi al)
+    {
+        if (!_s.Moduller.AcikVar) return KoordinasyonMerkezi.Degerlendir(_s.Moduller, null, null);
+        var fiyat = g.Mum.Kapanis;
+        var risk = fiyat - Math.Max(al.OnerilenStop, fiyat * (1 - _a.StopEnCok));
+        return KoordinasyonMerkezi.Degerlendir(_s.Moduller, g.Endeks, (g.Moduller ?? new ModulOlcumu()) with
+        {
+            ArdisikZarar = d.BugunArdisikZarar,
+            MaliyetR = risk > 0 ? 2 * (_a.Komisyon + _a.KaymaOrani(fiyat)) * fiyat / risk : null,
+        });
+    }
+
     private void GunuBaslat(HesapDurumu d, DateOnly tarih, DateTimeOffset an, List<RiskOlayi> olaylar)
     {
         // T28: önceki günden taşınan pozisyonların gece sayısı (gece taşıma kapalıyken gün sonunda pozisyon kalmaz).
@@ -474,6 +493,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
         d.GunKapandi = d.Durduruldu;
         d.GunKapanisNedeni = d.Durduruldu ? "bot durduruldu" : null;
         d.BugunAlim = 0;
+        d.BugunArdisikZarar = 0;
         d.BugunStopOlanlar.Clear();
         olaylar.Add(new(an, RiskOlayiTuru.GunBasladi, null, M($"{tarih:dd.MM.yyyy} gün başı tutarı {d.GunBasiTutari:N2} ₺.")));
     }

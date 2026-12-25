@@ -12,3 +12,4 @@ appsettings.*.local.json
 # ai-tools/setup.ps1 ile kurulan yerel keşif bağlantıları (repoya girmez)
 .claude/skills
 .agents/skills
+node_modules/

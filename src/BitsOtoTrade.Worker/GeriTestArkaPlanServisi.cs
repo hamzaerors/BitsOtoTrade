@@ -1,4 +1,5 @@
 using BitsOtoTrade.Adapters.Simulation.GeriTest;
+using BitsOtoTrade.Adapters.Simulation.Veri;
 using BitsOtoTrade.Adapters.Yahoo;
 using BitsOtoTrade.Application.Islem;
 using BitsOtoTrade.Application.Rapor;
@@ -11,9 +12,11 @@ namespace BitsOtoTrade.Worker;
 /// <summary>
 /// Ekrandan başlatılan geriye dönük testleri çalıştırır (PRJ-0004 T26). Veri her zaman Yahoo'dan gecikmeli gerçek fiyatlardır
 /// (Worker'ın canlı veri kaynağından bağımsız); motor ve kurallar <c>geri-test</c> komutuyla aynıdır. Testler sırayla çalışır.
+/// Yalnız geliştirme ortamında <c>GeriTest:YapayVeri=true</c> ile internetsiz yapay veri kullanılabilir; sonuçta "Yapay veri" yazar (T33).
 /// İndirilen veri pay başına kısa süre önbellekte tutulur: aynı paylarla art arda testler Yahoo'ya yeniden gitmez.
 /// </summary>
-public sealed class GeriTestArkaPlanServisi(IGeriTestDeposu depo, SeansTakvimi takvim, ISaat saat, ILogger<GeriTestArkaPlanServisi> log) : BackgroundService
+public sealed class GeriTestArkaPlanServisi(IGeriTestDeposu depo, SeansTakvimi takvim, ISaat saat, ILogger<GeriTestArkaPlanServisi> log,
+    bool yapayVeri = false) : BackgroundService
 {
     private static readonly TimeSpan Aralik = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan OnbellekSuresi = TimeSpan.FromMinutes(15);
@@ -41,9 +44,9 @@ public sealed class GeriTestArkaPlanServisi(IGeriTestDeposu depo, SeansTakvimi t
         log.LogInformation("Geri test {Id} başladı: {Paylar}", b.Id, string.Join(",", talep.Paylar.Select(p => p.Kod)));
         try
         {
-            var mumlar = await MumlarAsync(talep.Paylar, durdur);
+            var mumlar = yapayVeri ? await YapayMumlarAsync(talep.Paylar, durdur) : await MumlarAsync(talep.Paylar, durdur);
             var kapsam = YahooIndirici.BesDakikaKapsami(mumlar);
-            var kaynak = $"Yahoo Finance, gecikmeli (5 dk {kapsam?.Ilk:dd.MM.yyyy}–{kapsam?.Son:dd.MM.yyyy})";
+            var kaynak = $"{(yapayVeri ? "Yapay veri (yalnız yazılım denemesi)" : "Yahoo Finance, gecikmeli")} (5 dk {kapsam?.Ilk:dd.MM.yyyy}–{kapsam?.Son:dd.MM.yyyy})";
             var rapor = await GeriTestRaporlayici.CalistirAsync(mumlar, kaynak, takvim, talep, durdur);
             await depo.TamamlaAsync(b.KullaniciId, b.Id, rapor, saat.SimdiUtc, durdur);
             log.LogInformation("Geri test {Id} tamamlandı: {Islem} işlem", b.Id, rapor.Islemler.Count);
@@ -59,6 +62,19 @@ public sealed class GeriTestArkaPlanServisi(IGeriTestDeposu depo, SeansTakvimi t
             log.LogError(hata, "Geri test {Id} beklenmeyen hata", b.Id);
             await depo.HataYazAsync(b.KullaniciId, b.Id, "Beklenmeyen hata; ayrıntı Worker logunda.", saat.SimdiUtc, CancellationToken.None);
         }
+    }
+
+    /// <summary>Yahoo'nun kapsamı kadar yapay veri: 59 gün 5 dakikalık, 600 gün günlük.</summary>
+    private async Task<IReadOnlyList<Mum>> YapayMumlarAsync(IReadOnlyList<Sembol> paylar, CancellationToken durdur)
+    {
+        var veri = new YapayPiyasaVerisi(takvim, saat);
+        var liste = new List<Mum>();
+        foreach (var p in paylar.Append(DemoServisi.EndeksSembolu).Distinct())
+        {
+            liste.AddRange(await veri.GecmisMumlarAsync(p, ZamanDilimi.BirGun, saat.SimdiUtc.AddDays(-600), saat.SimdiUtc, durdur));
+            liste.AddRange(await veri.GecmisMumlarAsync(p, ZamanDilimi.BesDakika, saat.SimdiUtc.AddDays(-59), saat.SimdiUtc, durdur));
+        }
+        return liste;
     }
 
     private async Task<IReadOnlyList<Mum>> MumlarAsync(IReadOnlyList<Sembol> paylar, CancellationToken durdur)

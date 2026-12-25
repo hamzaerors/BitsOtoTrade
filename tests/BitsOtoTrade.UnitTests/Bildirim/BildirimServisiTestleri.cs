@@ -141,6 +141,19 @@ public sealed class BildirimServisiTestleri
     }
 
     [Fact]
+    public async Task Gecikmeli_kaynakta_geriye_bakis_gecikme_kadar_uzar_ve_mesaj_bunu_soyler()
+    {
+        var (d, saat) = Kur();
+        d.Hedefler[Ali] = [new(Ali, Kanal.EPosta, "ali@ornek.invalid")];
+        d.Uyarilar.Add(U(1, "THYAO", An.AddMinutes(-30)));                       // 15 dk gecikme + 15 dk
+        d.Uyarilar.Add(U(2, "THYAO", An.AddMinutes(-40)));                       // yine eski
+        var eposta = new SahteKanal(Kanal.EPosta);
+        Assert.Equal(1, await new BildirimServisi(d, [eposta], saat, veriGecikmesi: TimeSpan.FromMinutes(15)).IsleAsync(default));
+        Assert.Contains("~15 dk gecikmeli", BildirimServisi.Mesaj(U(1, "THYAO", An), TimeSpan.FromMinutes(15)).Govde);
+        Assert.DoesNotContain("gecikmeli", BildirimServisi.Mesaj(U(1, "THYAO", An)).Govde);
+    }
+
+    [Fact]
     public async Task Gecici_hata_yeniden_denenir_sinirdan_sonra_birakilir()
     {
         var (d, saat) = Kur();

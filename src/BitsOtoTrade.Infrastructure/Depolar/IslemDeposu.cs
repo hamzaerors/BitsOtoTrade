@@ -21,7 +21,7 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
     public async Task<IReadOnlyList<AktifDemo>> AktifDemolarAsync(CancellationToken iptal)
     {
         await using var db = fabrika.AcPiyasa();
-        return await db.Database.SqlQuery<AktifDemo>($"SELECT hesap_id AS \"HesapId\", oturum_id AS \"OturumId\", bitis_siniri AS \"BitisSiniri\", analiz_ufku AS \"AnalizUfku\", strateji_profili AS \"StratejiProfili\", bist_filtresi AS \"BistFiltresi\", gece_tasima AS \"GeceTasima\" FROM aktif_demolar ORDER BY hesap_id")
+        return await db.Database.SqlQuery<AktifDemo>($"SELECT hesap_id AS \"HesapId\", oturum_id AS \"OturumId\", bitis_siniri AS \"BitisSiniri\", analiz_ufku AS \"AnalizUfku\", strateji_profili AS \"StratejiProfili\", bist_filtresi AS \"BistFiltresi\", gece_tasima AS \"GeceTasima\", moduller AS \"Moduller\" FROM aktif_demolar ORDER BY hesap_id")
             .ToListAsync(iptal);
     }
 
@@ -38,6 +38,7 @@ public sealed class IslemDeposu(VeriTabaniFabrikasi fabrika) : IIslemDeposu
         {
             HesapId = hesapId, BaslangicTutari = tutar, Baslangic = an, BitisSiniri = bitisSiniri,
             AnalizUfku = (short)secim.Ufuk, StratejiProfili = (short)secim.Profil, BistFiltresi = secim.BistFiltresi, GeceTasima = secim.GeceTasima,
+            Moduller = secim.Moduller is { } m ? ModulKodu.Yaz(m) : null,
         };
         db.DemoOturumlari.Add(oturum);
         await db.SaveChangesAsync(iptal);
@@ -173,7 +174,7 @@ internal static class DurumBelgesi
         decimal Nakit, decimal YatirimTutari, decimal Zirve, DateOnly? Gun, decimal GunBasiTutari, decimal GunIciZirveKar, decimal? KorumaCizgisi,
         bool KismiSatisYapildi, bool GunKapandi, string? GunKapanisNedeni, bool Durduruldu, int BugunAlim, List<string> BugunStopOlanlar,
         List<PozisyonB> Pozisyonlar, List<EmirB> Bekleyenler, bool AlimDurduruldu = false, bool Kapatiliyor = false,
-        decimal GunIciEnYuksek = 0, decimal GunIciEnDusuk = 0, bool GunHedefineUlasti = false);
+        decimal GunIciEnYuksek = 0, decimal GunIciEnDusuk = 0, bool GunHedefineUlasti = false, int BugunArdisikZarar = 0);
 
     private static readonly JsonSerializerOptions Secenek = new(JsonSerializerDefaults.Web);
 
@@ -182,7 +183,7 @@ internal static class DurumBelgesi
         d.GunKapanisNedeni, d.Durduruldu, d.BugunAlim, [.. d.BugunStopOlanlar.Select(s => s.Kod)],
         [.. d.Pozisyonlar.Values.Select(p => new PozisyonB(p.Sembol.Kod, p.Adet, p.OrtalamaMaliyet, p.Stop, p.IlkStop, p.SonFiyat, p.GirisZamani, p.UyariId, p.EnYuksekKapanis, p.HedefSatildi, p.TasinanGun))],
         [.. d.Bekleyenler.Select(e => new EmirB(e.IstemciEmirKimligi, e.Sembol.Kod, e.Yon, e.Adet, e.LimitFiyat, e.Stop, e.Verilis, e.GecenMum, e.Neden, e.UyariId))],
-        d.AlimDurduruldu, d.Kapatiliyor, d.GunIciEnYuksek, d.GunIciEnDusuk, d.GunHedefineUlasti), Secenek);
+        d.AlimDurduruldu, d.Kapatiliyor, d.GunIciEnYuksek, d.GunIciEnDusuk, d.GunHedefineUlasti, d.BugunArdisikZarar), Secenek);
 
     public static HesapDurumu Coz(string json, Guid hesapId)
     {
@@ -193,7 +194,7 @@ internal static class DurumBelgesi
             GunIciZirveKar = b.GunIciZirveKar, KorumaCizgisi = b.KorumaCizgisi, KismiSatisYapildi = b.KismiSatisYapildi, GunKapandi = b.GunKapandi,
             GunKapanisNedeni = b.GunKapanisNedeni, Durduruldu = b.Durduruldu, BugunAlim = b.BugunAlim,
             AlimDurduruldu = b.AlimDurduruldu, Kapatiliyor = b.Kapatiliyor, GunIciEnYuksek = b.GunIciEnYuksek, GunIciEnDusuk = b.GunIciEnDusuk,
-            GunHedefineUlasti = b.GunHedefineUlasti,
+            GunHedefineUlasti = b.GunHedefineUlasti, BugunArdisikZarar = b.BugunArdisikZarar,
             BugunStopOlanlar = [.. (b.BugunStopOlanlar ?? []).Select(k => new Sembol(k))],
             Bekleyenler = [.. (b.Bekleyenler ?? []).Select(e => new BekleyenEmir
             {

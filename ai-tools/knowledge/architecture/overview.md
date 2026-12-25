@@ -49,7 +49,7 @@ Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
    kurulurken ya da servis kapalıyken kaçan mumlar önce gelir; tekrarlar toplayıcıda ayıklanır. Kapanışından 5 dakikadan geç işlenen mum
    gecikmiş sayılır: analiz edilir ama işlem kararı vermez, Demo o mumla dolum, stop ya da alım yapmaz (N-03).
    Gecikmeli kaynakta (`IPiyasaVerisi.VeriGecikmesi`; Yahoo 15 dk) sınıra kaynağın gecikmesi eklenir: Demo piyasayı bu kadar geriden izler;
-   uyarı kaydı yine "gecikmiş" işaretlenir ve dış kanala bildirilmez. Gün, son mumlar gelsin diye aynı gecikme kadar geç kapatılır (T30).
+   uyarı anlık sayılır ve bildirilir, mesajda verinin gecikmeli olduğu yazar (K-039, T33). Gün, son mumlar gelsin diye aynı gecikme kadar geç kapatılır (T30).
    Kaynak sıra durumunu vermiyorsa (`PayDurumu.SiraTahmini`) devre kesici mumlardan tahmin edilir; durmada alım yok, emir dolmaz.
 2. Göstergeler güncellenir, formasyonlar taranır; her tespit grafik noktalarıyla kaydedilir.
 3. Uyarı kuralı her hisse ve dilim için puan üretir; eşiği geçen, bekleme süresine takılmayan uyarı kaydedilir.
@@ -60,6 +60,9 @@ Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
    rejimi (`PiyasaRejimiTespiti`), saatlik trend gücü (ADX), BIST 100'e göre 20 günlük güç ve aynı saate göre olağandışı hacim
    (`ModulOlculeri`). Görüşleri koordinasyon merkezi birleştirir (T32, `Domain/Islem/KoordinasyonMerkezi.cs`): "Hepsi" (varsayılan) ya da
    "Oylama" (en az N onay); rejim oy vermez, veto eder. Merkez yalnız reddedebilir ve her görüşü alım kaydına yazar. Alım başlatmaz, stop ve risk kuralını değiştirmez; verisi yoksa alım yaptırmaz. Klasik profile uygulanmaz.
+   T33 iki veto modülü ekler: zarar freni (gün içinde üst üste N zararda yeni alım yok) ve maliyet filtresi (gidiş-dönüş maliyet ÷ işlem
+   riski sınırı). Modüller Demo başlatılırken ve geri testte ekrandan seçilir (`ModulKodu` metni oturumla saklanır); seçimi olmayan eski
+   oturumda Worker `Moduller` ayarı geçerlidir. Sanal aracı kurum mum boyunca tabanda kilitli payda satış, tavanda kilitli payda alım doldurmaz.
 7. Her karar gerekçesiyle yazılır; panel birkaç saniye içinde gösterir (N-08, N-10).
 
 ## Durum ve kalıcılık

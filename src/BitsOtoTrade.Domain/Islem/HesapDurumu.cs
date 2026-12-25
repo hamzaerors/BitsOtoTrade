@@ -33,6 +33,9 @@ public sealed class HesapDurumu
 
     /// <summary>T27: bugün günlük hedefe ulaşıldı; yeni alım yok, kâr hedefin yarısına düşerse gün kapanır.</summary>
     public bool GunHedefineUlasti { get; set; }
+
+    /// <summary>T33: bugün üst üste zararla kapanan işlem sayısı (kârlı işlem sıfırlar).</summary>
+    public int BugunArdisikZarar { get; set; }
     public bool GunKapandi { get; set; }
     public string? GunKapanisNedeni { get; set; }
 

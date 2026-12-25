@@ -1,3 +1,4 @@
+using BitsOtoTrade.Adapters.Simulation.Islem;
 using BitsOtoTrade.Domain.Islem;
 using BitsOtoTrade.Domain.Piyasa;
 using BitsOtoTrade.Domain.Seans;
@@ -287,9 +288,36 @@ public sealed class RiskKurallariTestleri
         s.PozisyonKur(Thy, 100, 100m, stop: 99m);
         s.Limit = new FiyatLimiti(90m, 110m);
         s.Mum(10, 15, 98.5m);                                   // stop
-        s.Mum(10, 20, 90m, acilis: 90m);
+        s.Mum(10, 20, 90.5m, acilis: 90m);                       // tabanda açıldı, sonra taban üstünde işlem gördü
         Assert.Equal(90m, Assert.Single(s.Dolumlar).Fiyat);     // 90 × 0,999 = 89,91 → tabanda
         Assert.True(FiyatAdimi.GecerliMi(s.Dolumlar[0].Fiyat));
+    }
+
+    [Fact]
+    public void Tabanda_kilitli_payda_stop_dolmaz_kilit_acilinca_dolar()
+    {
+        var s = new IslemSenaryosu();
+        s.PozisyonKur(Thy, 100, 100m, stop: 99m);
+        s.Limit = new FiyatLimiti(90m, 110m);
+        s.Mum(10, 15, 98.5m);                                   // stop
+        s.Mum(10, 20, 90m, acilis: 90m, dusuk: 90m);            // mum boyunca tabanda: alıcı yok
+        s.Mum(10, 25, 90m, acilis: 90m, dusuk: 90m);
+        Assert.Empty(s.Dolumlar);
+        Assert.Equal(100, s.Durum.Pozisyonlar[Thy].Adet);       // zarar gerçekçi büyür, pozisyon kapanmış sayılmaz
+        s.Mum(10, 30, 91m, acilis: 90.5m);
+        Assert.True(Assert.Single(s.Dolumlar).Fiyat <= 90.5m);
+    }
+
+    [Fact]
+    public void Tavanda_kilitli_payda_alim_dolmaz()
+    {
+        var kurum = new SanalAraciKurum(RiskAyarlari.Varsayilan);
+        var an = IstanbulSaati.Utc(IslemSenaryosu.Gun1, new TimeOnly(10, 15));
+        var durum = HesapDurumu.Yeni(Guid.NewGuid(), 10_000m);
+        durum.Bekleyenler.Add(new BekleyenEmir { IstemciEmirKimligi = Guid.NewGuid(), Sembol = Thy, Yon = IslemYonu.Al, Adet = 10, LimitFiyat = 110m, Stop = 105m, Verilis = an, Neden = "AL uyarısı" });
+        Mum M(decimal dusuk) => new(Thy, ZamanDilimi.BesDakika, an, 110m, 110m, dusuk, 110m, 1000);
+        Assert.Empty(kurum.Doldur(durum, M(110m), SiraDurumu.SurekliIslem, new FiyatLimiti(90m, 110m)));
+        Assert.Single(kurum.Doldur(durum, M(109.5m), SiraDurumu.SurekliIslem, new FiyatLimiti(90m, 110m)));
     }
 
     // ---- R-09 ----

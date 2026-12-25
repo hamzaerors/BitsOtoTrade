@@ -160,10 +160,10 @@ public enum StratejiProfili : short
 
 /// <summary>
 /// Kullanıcının seçtiği analiz ufku ve strateji profili (Demo oturumu ve ekrandan geri test, T27); T28: BIST 100 filtresi ve gece
-/// taşıma. İki T28 seçimi yalnız geliştirilmiş profilde geçerlidir; klasik profil T27 öncesi davranıştır (karşılaştırma).
+/// taşıma; T33: modüller (null: seçilmedi, Demo'da Worker ayarı geçerli). Bu seçimler yalnız geliştirilmiş profilde geçerlidir; klasik profil T27 öncesi davranıştır (karşılaştırma).
 /// </summary>
 public sealed record StratejiSecimi(AnalizUfku Ufuk = AnalizUfku.GunIci, StratejiProfili Profil = StratejiProfili.Gelismis,
-    bool BistFiltresi = true, bool GeceTasima = false)
+    bool BistFiltresi = true, bool GeceTasima = false, ModulAyarlari? Moduller = null)
 {
     public static StratejiSecimi Varsayilan { get; } = new();
 
@@ -173,6 +173,7 @@ public sealed record StratejiSecimi(AnalizUfku Ufuk = AnalizUfku.GunIci, Stratej
         {
             if (Profil == StratejiProfili.Klasik) return StratejiAyarlari.Klasik with { Ufuk = Ufuk };
             var s = StratejiAyarlari.Varsayilan with { Ufuk = Ufuk, Endeks = BistFiltresi ? EndeksFiltresi.GunDegisimi : EndeksFiltresi.Kapali };
+            if (Moduller is { } m) s = s with { Moduller = m };
             return GeceTasima ? s.GeceTasimali() : s;
         }
     }

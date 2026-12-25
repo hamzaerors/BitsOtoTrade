@@ -83,6 +83,7 @@ netleşmez. Aracı kurumun bu paylarda gün içi satışa izin verip vermediği 
 | Gün sonu | Son alım 17:30, kapatma 17:45 korunur; 17:45'ten sonra devre kesici ya da EBDKS pozisyonu kapanışa kilitleyebilir. Kullanıcı gece taşımayı seçtiyse 17:45'te yalnız bekleyen alımlar iptal edilir, pozisyonlar ertesi güne kalır (en çok 10 işlem günü). | Onaylı kural; gece taşıma K-037 |
 | Yarım gün | Sürekli işlem 12:30'da biter: son alım 12:00, kapatma 12:15. | Onaylı kuraldan (kapanıştan 30/15 dk önce) |
 | Fiyat limiti | Tavana yakınlık pazarın marjıyla hesaplanır (fiilen hepsinde %10); "tavana %1'den yakınsa alım yok" kuralı aynı kalır. | T30: Tablo-4 değerleri yerine fiilen uygulanan |
+| Tavan/taban kilidi | Mum boyunca fiyat tabandaysa satış, tavandaysa alım dolmaz; emir kilit açılana kadar bekler. | T33: `SanalAraciKurum`; stop fiyatının altında kalınabilir |
 | Devre kesici | Sıra tek fiyat ya da durdurma durumundaysa yeni alım yok; stop emri dolmayabilir, bu süre kayıp sınırı izlemesinde "satılamayan pozisyon" sayılır. EBDKS'de tüm hesaplarda yeni alım durur. | Onaylı (K-024) |
 | Pazar filtresi | Otomatik işlem yalnız Yıldız ve Ana Pazar paylarında; Alt Pazar (brüt takas), YİP ve PÖİP (tek fiyat) paylarında uyarı gösterilir, otomatik alım yapılmaz. | Onaylı (K-024) |
 | Fiyat adımı | Fiyatlar Tablo-7'ye yuvarlanır: alım limit fiyatı %0,2 sınırını aşmamak için aşağı adıma, agresif satış fiyatı dolma olasılığını artırmak için aşağı adıma. | Onaylı kuralın ayrıntısı |

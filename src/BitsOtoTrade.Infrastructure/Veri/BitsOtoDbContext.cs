@@ -134,6 +134,7 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.Property(x => x.Tutar).HasPrecision(20, 6);
             e.Property(x => x.AlimOrani).HasPrecision(9, 6);
             e.Property(x => x.Hata).HasMaxLength(500);
+            e.Property(x => x.Moduller).HasMaxLength(120);
             e.Property(x => x.Sonuc).HasColumnType("jsonb");
             e.HasIndex(x => new { x.KullaniciId, x.Id });
             // Kullanıcı başına tek bekleyen/çalışan test (GeriTestKurallari.EnCokBekleyen).
@@ -204,6 +205,7 @@ public sealed class BitsOtoDbContext(DbContextOptions<BitsOtoDbContext> options)
             e.Property(x => x.BaslangicTutari).HasPrecision(20, 6);
             e.Property(x => x.SonucTutari).HasPrecision(20, 6);
             e.Property(x => x.BitisNedeni).HasMaxLength(200);
+            e.Property(x => x.Moduller).HasMaxLength(120);
             // Hesapta aynı anda tek çalışan oturum.
             e.HasIndex(x => x.HesapId).IsUnique().HasFilter("bitis IS NULL").HasDatabaseName("ix_demo_oturumlari_calisan");
             e.HasIndex(x => new { x.HesapId, x.Baslangic });

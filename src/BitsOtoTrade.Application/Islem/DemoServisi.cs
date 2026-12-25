@@ -35,11 +35,11 @@ public sealed class DemoServisi(
     private readonly StratejiAyarlari? _sabitStrateji = strateji;
     private readonly Dictionary<StratejiAyarlari, IslemMotoru> _motorlar = [];
 
-    // T31: modüller Worker ayarından gelir ve yalnız geliştirilmiş profile uygulanır; klasik profil karşılaştırma için değişmez.
+    // T31/T33: oturum başlatılırken seçilen modüller geçerlidir; seçim yoksa (eski oturum) Worker ayarı. Klasik profil değişmez.
     private readonly ModulAyarlari _moduller = moduller ?? ModulAyarlari.Kapali;
 
     private StratejiAyarlari StratejiAyari(AktifDemo d) => _sabitStrateji
-        ?? (d.Strateji.Profil == StratejiProfili.Klasik ? d.Strateji.Ayarlar : d.Strateji.Ayarlar with { Moduller = _moduller });
+        ?? (d.Strateji.Profil == StratejiProfili.Klasik || d.Strateji.Moduller is not null ? d.Strateji.Ayarlar : d.Strateji.Ayarlar with { Moduller = _moduller });
 
     private IslemMotoru Motor(AktifDemo d)
     {

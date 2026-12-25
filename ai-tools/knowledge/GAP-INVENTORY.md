@@ -17,7 +17,7 @@ Kapanan boşluk ilgili bilgi sayfasına taşınır ve buradan silinir.
 
 | ID | Konu | Tür | Etkilediği | Bağlı karar | Nasıl kapanır |
 |---|---|---|---|---|---|
-| GAP-001 | Formasyon ve gösterge eşikleri (fitil oranı, tolerans, hacim katı, puan ağırlıkları; T31 modülleri: rejim eşikleri, ADX, hacim katı) gerçek veriyle ayarlanmadı | Gap | G-04, G-06 | K-016, K-023 | Gerçek veriyle Demo ve uyarı başarısı raporu (G-19) |
+| GAP-001 | Formasyon ve gösterge eşikleri (fitil oranı, tolerans, hacim katı, puan ağırlıkları; T31 ve T33 modülleri: rejim eşikleri, ADX, hacim katı, zarar freni sayısı, maliyet sınırı) gerçek veriyle ayarlanmadı | Gap | G-04, G-06 | K-016, K-023 | Gerçek veriyle Demo ve uyarı başarısı raporu (G-19) |
 | GAP-003 | Tatil, Ramazan/Kurban bayramı ve yarım gün (arife) tarihleri (2026 ve 2027 girildi, T30; 2028 bekliyor) | Gap | G-16 | — | Her yıl Borsa İstanbul duyurusundan |
 | GAP-004 | Veri kaynağının tedbir, pazar, devre kesici ve sıra durumu bilgisini verip vermediği; aracı kurumun brüt takas payında gün içi satışa izni | Doğrulama İhtiyacı | G-16, R-10 | Q-001 | Aracı kurum belgesi |
 | GAP-005 | Aracı kurumun veri ve emir API davranışı (gerçek zamanlı/gecikmeli, düzeltilmiş fiyat, tedbir bilgisi, kısmi gerçekleşme, bekleyen stop, hız sınırı) | Doğrulama İhtiyacı | G-13–G-15, G-18 | Q-001 | Seçilen kurumun belgesinden |

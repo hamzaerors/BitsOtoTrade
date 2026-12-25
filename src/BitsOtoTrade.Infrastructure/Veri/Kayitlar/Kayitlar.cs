@@ -229,6 +229,9 @@ public sealed class DemoOturumuKaydi
     /// <summary>T28: BIST 100 filtresi ve gece taşıma seçimi.</summary>
     public bool BistFiltresi { get; set; } = true;
     public bool GeceTasima { get; set; }
+
+    /// <summary>T33: seçilen modüller (<see cref="Domain.Islem.ModulKodu"/> metni); null: seçim yok.</summary>
+    public string? Moduller { get; set; }
 }
 
 /// <summary>Hesabın işlem durumu anlık görüntüsü (nakit, pozisyonlar, bekleyen emirler, gün başı, zirve, koruma, kilitler; R-09).</summary>
@@ -320,4 +323,7 @@ public sealed class GeriTestKaydi
     /// <summary>T28: BIST 100 filtresi ve gece taşıma seçimi.</summary>
     public bool BistFiltresi { get; set; } = true;
     public bool GeceTasima { get; set; }
+
+    /// <summary>T33: seçilen modüller (<see cref="Domain.Islem.ModulKodu"/> metni); null: seçim yok.</summary>
+    public string? Moduller { get; set; }
 }
