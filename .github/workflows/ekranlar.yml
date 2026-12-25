@@ -39,7 +39,7 @@ jobs:
           YAPILANDIRMA=Release ops/ci/test-veritabani-kur.sh bitsoto_ekran_test
       - run: |
           cd ops/ekran
-          npm install --no-save --no-package-lock playwright@1.55.0
+          npm install --no-save --no-package-lock playwright@1.66.1
           npx playwright install --with-deps chromium
       - run: ops/ekran/calistir.sh docs/ekranlar
       - run: |
