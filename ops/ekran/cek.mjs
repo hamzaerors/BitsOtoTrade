@@ -25,13 +25,20 @@ await s.waitForSelector('[data-test=giris-dugme]', { state: 'detached' });
 const hesaplar = await istek('GET', 'hesaplar');
 const hesap = hesaplar[0] ?? await istek('POST', 'hesaplar', { ad: 'Demo', tur: 'demo', yatirimTutari: 100000 });
 for (const p of ['THYAO', 'GARAN', 'ASELS', 'AKBNK']) await istek('PUT', `hesaplar/${hesap.id}/izleme/${p}`, { alimOrani: 0.25 });
-const { id } = await istek('POST', 'geri-testler', { paylar: ['THYAO', 'GARAN', 'ASELS', 'AKBNK'], baslangic: null, bitis: null, tutar: 100000, moduller: 'fren=3;maliyet=0.25' });
+const { id } = await istek('POST', 'geri-testler', { paylar: ['THYAO', 'GARAN', 'ASELS', 'AKBNK'], baslangic: null, bitis: null, tutar: 100000, moduller: 'fren=3' });
 for (let i = 0; ; i++) {
     const t = (await istek('GET', 'geri-testler')).find(x => x.id === id);
     if (t.durum === 'tamamlandi') break;
     if (t.durum === 'hata' || i > 150) throw new Error(`geri test: ${t.durum} ${t.hata ?? ''}`);
     await s.waitForTimeout(2000);
 }
+
+// Worker izleme listesini dakikada bir okur; pano ve hisse ekranı mumlar yüklendikten sonra çekilir.
+for (let i = 0; (await istek('GET', 'paylar/THYAO/mumlar?dilim=5dk&adet=5')).length === 0; i++) {
+    if (i > 120) throw new Error('mumlar yüklenmedi');
+    await s.waitForTimeout(2000);
+}
+await s.waitForTimeout(20000);
 
 await s.goto(`${WEB}/geri-test`);
 await s.waitForSelector('[data-test=gun-karnesi]');
@@ -56,5 +63,3 @@ await s.waitForSelector('[data-test=gun-karnesi]');
 await s.locator('[data-test=gun-karnesi]').scrollIntoViewIfNeeded();
 await cek('telefon-karne', false);
 await tarayici.close();
-
-

@@ -9,7 +9,14 @@
 <div class="bo-sayfa-baslik">
     <h1>Geriye dönük test</h1>
     <Etiket Tur="bilgi" data-test="geri-test-etiketi">GERİYE DÖNÜK TEST · SANAL PARA</Etiket>
-    <Etiket Tur="uyari" data-test="gecikmeli-etiketi">GECİKMELİ VERİ · YAHOO FINANCE</Etiket>
+    @if (YapayMi(_secili))
+    {
+        <Etiket Tur="uyari" data-test="yapay-etiketi">YAPAY VERİ</Etiket>
+    }
+    else
+    {
+        <Etiket Tur="uyari" data-test="gecikmeli-etiketi">GECİKMELİ VERİ · YAHOO FINANCE</Etiket>
+    }
 </div>
 
 <Panel Baslik="Yeni test" Class="mb-3" data-test="yeni-test">
@@ -90,7 +97,7 @@
         <Gosterge Ad="Komisyon" Deger="@($"{Bicim.Fiyat(pf.ToplamKomisyon)} ₺")" Alt="alış + satış" />
     </div>
 
-    @if (s.VeriKaynagi.StartsWith("Yapay", StringComparison.Ordinal))
+    @if (YapayMi(s))
     {
         <div class="bo-serit uyari mb-3" data-test="gt-yapay">Bu test YAPAY veriyle çalıştı: sonuç yalnız yazılımı dener, strateji başarısını göstermez.</div>
     }
@@ -102,7 +109,7 @@
                 @foreach (var p in s.Ozet.Paylar)
                 {
                     var payNet = s.Islemler.Where(i => i.Sembol == p).Sum(i => i.Net);
-                    <button type="button" class="@(p == _pay ? "secili" : "")" @onclick="() => PaySecAsync(p)" data-test="@($"pay-{p}")">@p <span class="sayi">@Isaretli(payNet)</span></button>
+                    <button type="button" class="@(p == _pay ? "secili" : "")" @onclick="() => PaySecAsync(p)" data-test="@($"pay-{p}")">@p <span class="sayi ml-1">@Isaretli(payNet)</span></button>
                 }
             </div>
             <span class="ikincil" style="font-size: .75rem">5 dakikalık mumlar · <span style="color: #089981">▲ AL</span> · <span style="color: #e1353f">▼ SAT</span></span>
@@ -187,6 +194,8 @@
     private bool _bist = true;
     private bool _gece;
     private ModulSecimi _moduller = new();
+
+    private static bool YapayMi(GeriTestYaniti? t) => t?.VeriKaynagi.StartsWith("Yapay", StringComparison.Ordinal) == true;
     private bool _gonderiliyor;
     private bool _cizilecek;
     private long? _bekleyenId;

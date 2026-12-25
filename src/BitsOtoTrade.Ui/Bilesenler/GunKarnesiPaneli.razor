@@ -7,12 +7,12 @@
     else
     {
         <div class="bo-gostergeler">
-            <Gosterge Ad="Kârlı gün oranı" Deger="@Bicim.Yuzde(k.KarliOran)" Alt="@(k.BasabasOrani is { } b ? $"başabaş için gereken {Bicim.Yuzde(b)}" : "başabaş oranı için hem kârlı hem zararlı gün gerekir")"
+            <Gosterge Ad="Kârlı gün oranı" Deger="@Bicim.Yuzde(k.KarliOran)" Alt="@(k.BasabasOrani is { } b ? $"başabaş: {Bicim.Yuzde(b)}" : "başabaş: veri az")"
                       Renk="@(k.BasabasOrani is { } g && k.KarliOran is { } o ? (o > g ? "yukari" : "asagi") : "")" Test="karne-oran" />
             <Gosterge Ad="Kârlı · zararlı gün" Deger="@($"{k.KarliGun} · {k.ZararliGun}")" Alt="@($"{k.IslemsizGun} gün değişmedi")" Test="karne-gunler" />
             <Gosterge Ad="Ort. kârlı / zararlı gün" Deger="@($"{Bicim.Degisim(k.OrtalamaKarliGun)} / {Bicim.Degisim(k.OrtalamaZararliGun)}")" />
-            <Gosterge Ad="En iyi / en kötü gün" Deger="@($"{Bicim.Degisim(k.EnIyiGun)} / {Bicim.Degisim(k.EnKotuGun)}")" Alt="@($"en uzun zarar serisi {k.EnUzunZararSerisi} gün")" Test="karne-uclar" />
-            <Gosterge Ad="t değeri" Deger="@(k.T is { } t ? t.ToString("0.00", Bicim.Tr) : "—")" Alt="@(k.T >= 3 ? "3 ve üstü: şansla açıklanması zor" : "3'ün altı: şanstan ayırt edilemez")" Test="karne-t" />
+            <Gosterge Ad="En iyi / en kötü gün" Deger="@($"{Bicim.Degisim(k.EnIyiGun)} / {Bicim.Degisim(k.EnKotuGun)}")" Alt="@($"zarar serisi {k.EnUzunZararSerisi} gün")" Test="karne-uclar" />
+            <Gosterge Ad="t değeri" Deger="@(k.T is { } t ? t.ToString("0.00", Bicim.Tr) : "—")" Alt="@(k.T is null ? "veri az" : k.T >= 3 ? "≥ 3: şans zor açıklar" : "< 3: şans olabilir")" Test="karne-t" />
         </div>
     }
     @if (KiyasGoster)
