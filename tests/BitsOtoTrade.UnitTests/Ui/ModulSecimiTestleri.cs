@@ -50,7 +50,7 @@ public sealed class ModulSecimiTestleri
         Assert.Equal(6, kutular.Count);
         await k.InvokeAsync(() => kutular[4].Instance.ValueChanged.InvokeAsync(true));
         Assert.Equal("fren=3", secim.Kod);
-        Assert.All(b.Render<ModulSecici>(p => p.Add(x => x.Secim, secim).Add(x => x.Kapali, true)).FindComponents<MudCheckBox<bool>>(), x => Assert.True(x.Instance.Disabled && !x.Instance.Value));
+        Assert.All(b.Render<ModulSecici>(p => p.Add(x => x.Secim, secim).Add(x => x.Kapali, true)).FindComponents<MudCheckBox<bool>>(), x => Assert.True(x.Instance.Disabled && !x.Instance.GetState(y => y.Value)));
     }
 
     [Fact]

@@ -5,7 +5,7 @@ using BitsOtoTrade.Application.Rapor;
 using BitsOtoTrade.Domain.Islem;
 using BitsOtoTrade.Domain.Seans;
 
-namespace BitsOtoTrade.UnitTests.Rapor;
+namespace BitsOtoTrade.UnitTests.RaporHesaplari;
 
 /// <summary>PRJ-0004 T33: günü kârla kapatma karnesi, kıyas ve varyant karşılaştırması.</summary>
 public sealed class GunKarnesiTestleri

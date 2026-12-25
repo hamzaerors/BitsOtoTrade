@@ -56,3 +56,4 @@ await s.waitForSelector('[data-test=gun-karnesi]');
 await s.locator('[data-test=gun-karnesi]').scrollIntoViewIfNeeded();
 await cek('telefon-karne', false);
 await tarayici.close();
+
