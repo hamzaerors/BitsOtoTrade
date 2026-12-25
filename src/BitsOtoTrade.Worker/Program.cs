@@ -139,8 +139,8 @@ foreach (var k in await host.Services.GetRequiredService<HazirlikDenetimi>().Cal
     if (k.Ad is "veritabani" or "migration") throw new InvalidOperationException($"Worker başlatılmadı: {k.Ad}: {k.Aciklama}.");
     baslangicLog.Log(k.Durum == KontrolDurumu.Hata ? LogLevel.Error : LogLevel.Warning, "Denetim {Ad}: {Aciklama}", k.Ad, k.Aciklama);
 }
-baslangicLog.LogInformation("Modüller: rejim {Rejim}, trend gücü {TrendGucu}, göreceli güç {GoreceliGuc}, olağandışı hacim {Hacim}",
-    moduller.RejimFiltresi, moduller.TrendGucu, moduller.GoreceliGuc, moduller.OlaganDisiHacim);
+baslangicLog.LogInformation("Modüller: rejim {Rejim}, trend gücü {TrendGucu}, göreceli güç {GoreceliGuc}, olağandışı hacim {Hacim}; koordinasyon {Kural}, en az onay {EnAzOnay}",
+    moduller.RejimFiltresi, moduller.TrendGucu, moduller.GoreceliGuc, moduller.OlaganDisiHacim, moduller.Koordinasyon, moduller.EnAzOnay);
 // Tatil listesi eksikse yarım gün tam gün sanılır ve pozisyon 12:15'te kapatılmaz (T30, GAP-003): 30 gün önceden uyarılır.
 var bugunTarih = IstanbulSaati.TarihVeSaat(DateTimeOffset.UtcNow).Tarih;
 foreach (var yil in new[] { bugunTarih.Year, bugunTarih.AddDays(30).Year }.Distinct())

@@ -41,14 +41,27 @@ public sealed record ModulAyarlari
 
     public decimal HacimKati { get; init; } = 2m;
 
+    /// <summary>T32: açık modüllerin görüşü nasıl birleştirilir.</summary>
+    public KoordinasyonKurali Koordinasyon { get; init; } = KoordinasyonKurali.Hepsi;
+
+    /// <summary>Oylamada gereken en az onay (rejim oy vermez, veto eder).</summary>
+    public int EnAzOnay { get; init; } = 2;
+
     public static ModulAyarlari Kapali { get; } = new();
 
     public bool AcikVar => RejimFiltresi || TrendGucu || GoreceliGuc || OlaganDisiHacim;
+
+    /// <summary>Oy veren açık modül sayısı (rejim hariç).</summary>
+    public int OySayisi => (TrendGucu ? 1 : 0) + (GoreceliGuc ? 1 : 0) + (OlaganDisiHacim ? 1 : 0);
 
     public string? Dogrula()
     {
         if (EnAzAdx is < 5m or > 60m) return "En az ADX 5–60 arasında olmalı.";
         if (HacimKati is < 1.1m or > 20m) return "Hacim katı 1,1–20 arasında olmalı.";
+        if (!Enum.IsDefined(Koordinasyon)) return "Koordinasyon Hepsi ya da Oylama olmalı.";
+        // Oy veren modülden çok onay istenirse alım hiç yapılamaz; sessizce işlem yapmayan bot yerine açık hata.
+        if (Koordinasyon == KoordinasyonKurali.Oylama && AcikVar && (EnAzOnay < 1 || EnAzOnay > OySayisi))
+            return $"Oylamada en az onay 1 ile oy veren açık modül sayısı ({OySayisi}) arasında olmalı (rejim oy vermez).";
         return null;
     }
 }

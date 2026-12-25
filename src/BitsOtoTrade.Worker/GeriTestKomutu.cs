@@ -20,6 +20,7 @@ namespace BitsOtoTrade.Worker;
 ///     [--strateji varsayilan|klasik] [--ufuk gunici|haftalik|aylik] [--puan 70] [--vwap 1|0] [--ters her|guclu|kapali]
 ///     [--hedef 2|yok] [--iz 2|yok] [--gunhedef 0,01|yok] [--sonalim 16:00|yok]
 ///     [--rejim 1|0] [--adx 20|yok] [--goreceli 1|0] [--hacim 2|yok]      (T31 modülleri; varsayılan hepsi kapalı)
+///     [--onay hepsi|2]      (T32 koordinasyon: açık modüllerin hepsi ya da en az N onay; rejim her zaman veto eder)
 /// </code>
 /// Strateji seçenekleri (T27) önce <c>--strateji</c> ile seçilen ayara uygulanır; risk kurallarını değiştirmez.
 /// CSV verilmezse yapay veri kullanılır (yalnız yazılım denemesi). CSV, göstergelerin ısınması için başlangıçtan önceki geçmişi de
@@ -65,10 +66,13 @@ public static class GeriTestKomutu
         {
             bool Acik(string ad) => al(ad) switch { null or "0" => false, "1" => true, var x => throw new ArgumentException($"{ad}: 1 ya da 0 (verilen {x}).") };
             var (adx, hacim) = (Ondalik("--adx", null), Ondalik("--hacim", null));
+            int? onay = al("--onay") is null or "hepsi" ? null : int.TryParse(al("--onay"), NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n
+                : throw new ArgumentException($"--onay: hepsi ya da sayı (verilen {al("--onay")}).");
             return m with
             {
                 RejimFiltresi = Acik("--rejim"), GoreceliGuc = Acik("--goreceli"),
                 TrendGucu = adx is not null, EnAzAdx = adx ?? m.EnAzAdx, OlaganDisiHacim = hacim is not null, HacimKati = hacim ?? m.HacimKati,
+                Koordinasyon = onay is null ? KoordinasyonKurali.Hepsi : KoordinasyonKurali.Oylama, EnAzOnay = onay ?? m.EnAzOnay,
             };
         }
         return s.Dogrula() is { } hata ? throw new ArgumentException($"Strateji: {hata}") : s;

@@ -8,7 +8,7 @@ source_paths:
   - src/BitsOtoTrade.Application/Islem/**
   - src/BitsOtoTrade.Domain/Islem/**
 owner: architect
-last_verified_commit: dfbba77
+last_verified_commit: b249e1a
 last_verified_at: 2026-12-26
 staleness_policy: update-when-source-path-changes
 ---
@@ -58,7 +58,8 @@ Referans izinleri ve yasaklar: `rules/architecture-rules.md`.
 6. Yeni alım yalnız 5 dakikalık AL uyarısıyla ve risk kapısından geçerse; emir önce kaydedilir, sonra gönderilir.
    Seçimli modüller (T31, `Domain/Islem/ModulAyarlari.cs`; Worker `Moduller` ayarı, hepsi kapalı gelir) alıma ek koşul getirir: BIST 100
    rejimi (`PiyasaRejimiTespiti`), saatlik trend gücü (ADX), BIST 100'e göre 20 günlük güç ve aynı saate göre olağandışı hacim
-   (`ModulOlculeri`). Alım başlatmaz, stop ve risk kuralını değiştirmez; verisi yoksa alım yaptırmaz. Klasik profile uygulanmaz.
+   (`ModulOlculeri`). Görüşleri koordinasyon merkezi birleştirir (T32, `Domain/Islem/KoordinasyonMerkezi.cs`): "Hepsi" (varsayılan) ya da
+   "Oylama" (en az N onay); rejim oy vermez, veto eder. Merkez yalnız reddedebilir ve her görüşü alım kaydına yazar. Alım başlatmaz, stop ve risk kuralını değiştirmez; verisi yoksa alım yaptırmaz. Klasik profile uygulanmaz.
 7. Her karar gerekçesiyle yazılır; panel birkaç saniye içinde gösterir (N-08, N-10).
 
 ## Durum ve kalıcılık

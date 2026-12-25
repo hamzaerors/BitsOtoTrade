@@ -242,6 +242,7 @@ public static class GeriTestMotoru
         s.Moduller.TrendGucu ? $"modül: saatlik trend yukarı ve ADX ≥ {s.Moduller.EnAzAdx.ToString("0.#", Tr)}" : null,
         s.Moduller.GoreceliGuc ? "modül: 20 günde BIST 100'den güçlü" : null,
         s.Moduller.OlaganDisiHacim ? $"modül: hacim olağanın ≥ {s.Moduller.HacimKati.ToString("0.#", Tr)} katı" : null,
+        s.Moduller is { AcikVar: true, Koordinasyon: KoordinasyonKurali.Oylama } ? $"koordinasyon: {s.Moduller.OySayisi} modülden en az {s.Moduller.EnAzOnay} onay" : null,
     }.OfType<string>());
 
     private static string DilimAdi(string d) => d switch { "BesDakika" => "5 dk", "BirSaat" => "1 saat", "BirGun" => "Günlük", _ => d };

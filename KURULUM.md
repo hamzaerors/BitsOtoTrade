@@ -111,8 +111,9 @@ için verir; göstergelerin ısınması ~33 işlem günü yediği için Yahoo il
 
 **Seçimli modüller** (T31, hepsi kapalı gelir). Geriye dönük testte tek tek açıp modülsüz sonuçla karşılaştırın:
 `--rejim 1` (BIST 100 sert düşüşteyse alım yok), `--adx 20` (saatlik trend yukarı ve yeterince güçlü), `--goreceli 1` (pay 20 günde
-BIST 100'den iyi), `--hacim 2` (hacim aynı saatin olağan düzeyinin 2 katı). Sonucu iki ayrı hisse grubunda da iyileştiren modülü Demo'da açmak için
-Worker `appsettings.json` içindeki `Moduller` bölümünde ilgili değeri `true` yapıp Worker'ı yeniden başlatın. Ayar geliştirilmiş profildeki tüm
+BIST 100'den iyi), `--hacim 2` (hacim aynı saatin olağan düzeyinin 2 katı). Birden çok modül açıkken `--onay hepsi` (varsayılan)
+hepsinin onayını, `--onay 2` en az ikisininkini ister; rejim oy vermez, sert düşüşte her zaman durdurur. Sonucu iki ayrı hisse grubunda da iyileştiren modülü Demo'da açmak için
+Worker `appsettings.json` içindeki `Moduller` bölümünde ilgili değeri `true` yapıp (oylama için `Koordinasyon`: `Oylama`, `EnAzOnay`) Worker'ı yeniden başlatın. Ayar geliştirilmiş profildeki tüm
 Demo oturumlarına uygulanır; ekrandan yapılan geri testlere uygulanmaz.
 
 **Canlı (gecikmeli) çalıştırma: ayrı veritabanı gerekir.** Yapay ve gerçek mumlar karışmasın diye Worker, yapay veri bulunan

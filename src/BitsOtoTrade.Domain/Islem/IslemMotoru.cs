@@ -267,7 +267,7 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
                 emirler.Add(emir);
                 d.Bekleyenler.Add(emir);
                 d.BugunAlim++;
-                olaylar.Add(new(an, RiskOlayiTuru.AlimEmri, emir.Sembol, M($"{emir.Adet} lot, limit {emir.LimitFiyat:N2}, stop {emir.Stop:N2}.{(_s.Moduller.RejimFiltresi ? $" Rejim: {RejimAdi(g.Endeks?.Rejim)}." : "")}")));
+                olaylar.Add(new(an, RiskOlayiTuru.AlimEmri, emir.Sembol, M($"{emir.Adet} lot, limit {emir.LimitFiyat:N2}, stop {emir.Stop:N2}.") + KoordinasyonMerkezi.Degerlendir(_s.Moduller, g.Endeks, g.Moduller).Ozet));
             }
             else olaylar.Add(new(an, RiskOlayiTuru.AlimReddedildi, g.Mum.Sembol, ret!));
         }
@@ -303,7 +303,9 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
         if (_s.Ufuk == AnalizUfku.Aylik && g.UstTrend.AylikYukari != true)
             return (null, g.UstTrend.AylikYukari is null ? "aylık trend bilinmiyor (veri yetersiz)" : "aylık trend yukarı değil");
         if (EndeksReddi(g.Endeks) is { } endeksReddi) return (null, endeksReddi);
-        if (ModulReddi(g) is { } modulReddi) return (null, modulReddi);
+        // T32: modüllerin görüşü koordinasyon merkezinde birleşir; risk kuralları ve pozisyon boyutu merkezin dışındadır.
+        var koordinasyon = KoordinasyonMerkezi.Degerlendir(_s.Moduller, g.Endeks, g.Moduller);
+        if (koordinasyon.Ret is { } modulReddi) return (null, modulReddi);
         if (d.Pozisyonlar.ContainsKey(s) || d.Bekleyenler.Any(e => e.Sembol == s)) return (null, "bu payda açık pozisyon ya da bekleyen emir var");
         if (d.Pozisyonlar.Count + d.Bekleyenler.Count(e => e.Yon == IslemYonu.Al) >= _a.EnCokPozisyon) return (null, $"en çok {_a.EnCokPozisyon} pozisyon (R-12)");
         if (d.BugunAlim >= _a.GunlukEnCokAlim) return (null, $"günlük en çok {_a.GunlukEnCokAlim} alım (R-13)");
@@ -457,39 +459,6 @@ public sealed class IslemMotoru(RiskAyarlari? ayarlar = null, StratejiAyarlari? 
             _ => null,
         };
     }
-
-    /// <summary>T31 seçimli modüller: geçerse null, geçmezse ret gerekçesi. Verisi olmayan açık modül alım yaptırmaz.</summary>
-    private string? ModulReddi(MumGuncellemesi g)
-    {
-        var (m, o) = (_s.Moduller, g.Moduller);
-        if (m.RejimFiltresi)
-        {
-            if (g.Endeks?.Rejim is not { } rejim) return "piyasa rejimi bilinmiyor (veri yetersiz)";
-            if (rejim == PiyasaRejimi.SertDusus) return "piyasa rejimi sert düşüş";
-        }
-        if (m.TrendGucu)
-        {
-            if (o?.Adx is not { } adx || o.TrendYukari is not { } yukari) return "trend gücü (ADX) bilinmiyor (veri yetersiz)";
-            if (!yukari) return "saatlik trend yönü yukarı değil (+DI ≤ −DI)";
-            if (adx < m.EnAzAdx) return M($"trend zayıf (ADX {adx:0.#} < {m.EnAzAdx:0.#})");
-        }
-        if (m.GoreceliGuc)
-        {
-            if (o?.GoreceliGuc is not { } fark) return "BIST 100'e göre güç bilinmiyor (veri yetersiz)";
-            if (fark <= 0) return M($"pay 20 günde BIST 100'den zayıf ({fark * 100:+0.0;-0.0;0} puan)");
-        }
-        if (m.OlaganDisiHacim)
-        {
-            if (o?.GoreceliHacim is not { } kat) return "olağan hacim bilinmiyor (veri yetersiz)";
-            if (kat < m.HacimKati) return M($"hacim olağan ({kat:0.0} kat < {m.HacimKati:0.0})");
-        }
-        return null;
-    }
-
-    private static string RejimAdi(PiyasaRejimi? r) => r switch
-    {
-        PiyasaRejimi.Sakin => "sakin", PiyasaRejimi.Yatay => "yatay", PiyasaRejimi.Gergin => "gergin", PiyasaRejimi.SertDusus => "sert düşüş", _ => "bilinmiyor",
-    };
 
     private void GunuBaslat(HesapDurumu d, DateOnly tarih, DateTimeOffset an, List<RiskOlayi> olaylar)
     {
