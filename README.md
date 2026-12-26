@@ -9,6 +9,16 @@ grafik gösteren ve otomatik işlem kurallarını sanal parayla deneyen (Demo) u
 
 Sıfırdan kurulum ve kabul kontrolü: [KURULUM.md](KURULUM.md).
 
+## Ekranlar
+
+Görüntüler çalışan uygulamadan, **yapay veriyle** alındı (`ops/ekran`); sonuçlar strateji başarısını göstermez.
+
+| Geriye dönük test | Demo başlatma |
+|---|---|
+| ![Geriye dönük test](docs/ekranlar/geri-test.png) | ![Demo başlatma](docs/ekranlar/demo-baslat.png) |
+
+Diğerleri: [Demo](docs/ekranlar/demo.png) · [Pano](docs/ekranlar/pano.png) · [Hisse](docs/ekranlar/hisse.png) · [Telefonda gün karnesi](docs/ekranlar/telefon-karne.png)
+
 ## Derleme ve test (Windows PowerShell)
 
 ```powershell

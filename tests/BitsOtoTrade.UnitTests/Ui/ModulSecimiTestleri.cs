@@ -65,6 +65,7 @@ public sealed class ModulSecimiTestleri
         Assert.Contains("asagi", k.Find("[data-test=karne-oran]").ClassName);      // %80 kârlı gün, başabaşın altında
         Assert.Contains("başabaş: 85,71%", k.Markup);
         Assert.Contains("şans olabilir", k.Markup);
+        Assert.Contains("kalıcı zarar", b.Render<GunKarnesiPaneli>(p => p.Add(x => x.Karne, karne with { T = -5.75m })).Markup);
         Assert.Contains("+2,1%", k.Find("[data-test=kiyas]").TextContent);
         Assert.NotNull(b.Render<GunKarnesiPaneli>().Find("[data-test=karne-yok]"));
     }
